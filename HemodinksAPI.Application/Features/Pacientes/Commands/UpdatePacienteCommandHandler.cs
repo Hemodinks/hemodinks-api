@@ -165,13 +165,15 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
             paciente.CbhpmPorte = procedimentoPrincipal?.Porte;
             paciente.Procedimento = procedimentoPrincipal?.Nome;
             paciente.Autorizacao = PacienteRules.TrimOptional(request.Autorizacao);
+            var pagamentoAnterior = paciente.Pagamento;
+            var glosaAnterior = paciente.RepasseGlosa;
             paciente.Pagamento = PacienteRules.TrimOptional(request.Pagamento);
             paciente.RepasseGlosa = PacienteRules.TrimOptional(request.RepasseGlosa);
             paciente.StatusPago = request.StatusPago;
             paciente.Procedimentos.Clear();
             foreach (var procedimentoItem in PacienteRules.ToPacienteProcedimentos(procedimentos, clinicaId))
                 paciente.Procedimentos.Add(procedimentoItem);
-            var faturamento = FaturamentoMedicoSync.EnsureSynced(paciente, DateTime.UtcNow);
+            var faturamento = FaturamentoMedicoSync.EnsureSynced(paciente, DateTime.UtcNow, pagamentoAnterior, glosaAnterior);
             faturamento.DataPagamento = request.StatusPago ? request.DataPagamento : null;
             await _context.SaveChangesAsync(cancellationToken);
 

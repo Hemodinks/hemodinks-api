@@ -32,6 +32,10 @@ foram copiados para fixtures, logs ou este relatório.
   procedimentos; sem essa soma, usa o valor textual de `Pagamento`, se conversível,
   ou preserva o valor estruturado existente. `RepasseMedico` usa o valor informado
   em `Pagamento`. Por isso, honorários estimados e repasse podem divergir.
+  > **Atualizado pela #441 (dez/2026):** a preservação continua para registros sem texto de origem,
+  > mas, se o texto de `Pagamento` ou `RepasseGlosa` que originava o valor for apagado (ou deixar de
+  > ser numérico) numa atualização, `RepasseMedico`, `ValorGlosa` e o `HonorariosCirurgiao` vindo do
+  > pagamento passam a ser limpos em vez de manter o valor antigo. Sem correção em lote.
 - Glosa não desfaz automaticamente quitação declarada. Diferença entre honorários,
   repasse e glosa exige conciliação contextual, não correção automática dos valores.
 

@@ -80,4 +80,78 @@ public class FaturamentoMedicoFinancialSyncTests
         Assert.False(record.StatusPago);
         Assert.False(result.ConferenciaPagamentoRealizada);
     }
+
+    // #441: apagar o texto que originava o valor limpa o valor derivado, em vez de deixar o antigo gravado.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("a confirmar")]
+    public void EnsureSynced_WhenPaymentAndGlosaAreCleared_ClearsDerivedAmounts(string? pagamentoAtual)
+    {
+        var billing = new FaturamentoMedico { HonorariosCirurgiao = 150m, ValorGlosa = 20m, RepasseMedico = 150m };
+        var record = new Paciente { Pagamento = pagamentoAtual, RepasseGlosa = null, FaturamentoMedico = billing };
+
+        var result = FaturamentoMedicoSync.EnsureSynced(record, DateTime.UtcNow, pagamentoAnterior: "R$ 150,00", glosaAnterior: "20,00");
+
+        Assert.Null(result.HonorariosCirurgiao);
+        Assert.Null(result.ValorGlosa);
+        Assert.Null(result.RepasseMedico);
+    }
+
+    [Fact]
+    public void EnsureSynced_WhenOnlyPaymentIsCleared_KeepsGlosaAndZeroesRepasse()
+    {
+        var billing = new FaturamentoMedico { HonorariosCirurgiao = 150m, ValorGlosa = 20m, RepasseMedico = 150m };
+        var record = new Paciente { Pagamento = null, RepasseGlosa = "20,00", FaturamentoMedico = billing };
+
+        var result = FaturamentoMedicoSync.EnsureSynced(record, DateTime.UtcNow, pagamentoAnterior: "150,00", glosaAnterior: "20,00");
+
+        Assert.Null(result.HonorariosCirurgiao);
+        Assert.Equal(20m, result.ValorGlosa);
+        Assert.Equal(0m, result.RepasseMedico);
+    }
+
+    [Fact]
+    public void EnsureSynced_WhenOnlyGlosaIsCleared_KeepsPaymentAmounts()
+    {
+        var billing = new FaturamentoMedico { HonorariosCirurgiao = 150m, ValorGlosa = 20m, RepasseMedico = 150m };
+        var record = new Paciente { Pagamento = "150,00", RepasseGlosa = "", FaturamentoMedico = billing };
+
+        var result = FaturamentoMedicoSync.EnsureSynced(record, DateTime.UtcNow, pagamentoAnterior: "150,00", glosaAnterior: "20,00");
+
+        Assert.Equal(150m, result.HonorariosCirurgiao);
+        Assert.Null(result.ValorGlosa);
+        Assert.Equal(150m, result.RepasseMedico);
+    }
+
+    [Fact]
+    public void EnsureSynced_WhenPaymentIsClearedButProceduresHaveEstimate_KeepsEstimatedFees()
+    {
+        var billing = new FaturamentoMedico { HonorariosCirurgiao = 300m, RepasseMedico = 150m };
+        var record = new Paciente
+        {
+            Pagamento = null,
+            FaturamentoMedico = billing,
+            Procedimentos = [new PacienteProcedimento { ValorReferencia = 300m }]
+        };
+
+        var result = FaturamentoMedicoSync.EnsureSynced(record, DateTime.UtcNow, pagamentoAnterior: "150,00");
+
+        Assert.Equal(300m, result.HonorariosCirurgiao);
+        Assert.Null(result.RepasseMedico);
+    }
+
+    // Regra da #176 mantida: sem texto anterior que originasse o valor, o valor estruturado não é apagado.
+    [Fact]
+    public void EnsureSynced_WhenPreviousTextWasNotNumeric_PreservesStoredAmounts()
+    {
+        var billing = new FaturamentoMedico { HonorariosCirurgiao = 200m, ValorGlosa = 20m, RepasseMedico = 80m };
+        var record = new Paciente { Pagamento = null, RepasseGlosa = null, FaturamentoMedico = billing };
+
+        var result = FaturamentoMedicoSync.EnsureSynced(record, DateTime.UtcNow, pagamentoAnterior: "a confirmar", glosaAnterior: null);
+
+        Assert.Equal(200m, result.HonorariosCirurgiao);
+        Assert.Equal(20m, result.ValorGlosa);
+        Assert.Equal(80m, result.RepasseMedico);
+    }
 }
