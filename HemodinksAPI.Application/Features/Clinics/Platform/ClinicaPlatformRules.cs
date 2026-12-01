@@ -30,6 +30,35 @@ internal static class ClinicaPlatformRules
         return slug;
     }
 
+    // #444: plano, módulos, assinatura, limite, datas e situação são comerciais/de plataforma: só o SuperAdministrador
+    // os altera. Valores iguais aos gravados não contam como mudança, porque o formulário reenvia todos os campos.
+    internal static bool ChangesPlatformManagedFields(Clinica clinica, UpdateClinicaRequest request)
+    {
+        if (request.Ativa.HasValue && request.Ativa.Value != clinica.Ativa) return true;
+
+        var plano = request.Plano is null ? clinica.Plano : NormalizePlano(request.Plano);
+        if (!string.Equals(plano, clinica.Plano, StringComparison.OrdinalIgnoreCase)) return true;
+
+        if (request.ModulosLiberados is not null && plano == ClinicaPlanos.Parcial)
+        {
+            var requested = NormalizeModulos(plano, request.ModulosLiberados);
+            // Mesma ordem canônica do NormalizeModulos: um valor gravado fora de ordem não pode parecer mudança.
+            var stored = ClinicaModulos.Parse(clinica.ModulosLiberados);
+            var current = string.Join(',', ClinicaModulos.Todos.Where(module => stored.Contains(module, StringComparer.OrdinalIgnoreCase)));
+            if (!string.Equals(requested, current, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        if (request.AssinaturaStatus is not null
+            && !string.Equals(NormalizeOptional(request.AssinaturaStatus, "Trial", 30), clinica.AssinaturaStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (request.LimiteUsuarios.HasValue && request.LimiteUsuarios != clinica.LimiteUsuarios) return true;
+        if (request.TrialAte.HasValue && request.TrialAte.Value.Date != clinica.TrialAte?.Date) return true;
+        return request.AssinaturaValidaAte.HasValue && request.AssinaturaValidaAte.Value.Date != clinica.AssinaturaValidaAte?.Date;
+    }
+
     internal static string NormalizePlano(string? value)
     {
         var plano = string.IsNullOrWhiteSpace(value) ? ClinicaPlanos.Trial : value.Trim();
