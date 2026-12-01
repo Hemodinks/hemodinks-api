@@ -5,7 +5,12 @@ namespace HemodinksAPI.Application.Features.Faturamentos;
 
 public static class FaturamentoMedicoSync
 {
-    public static FaturamentoMedico EnsureSynced(Paciente paciente, DateTime utcNow)
+    // pagamentoAnterior/glosaAnterior: textos de Pagamento e RepasseGlosa antes da atualização (null na criação).
+    public static FaturamentoMedico EnsureSynced(
+        Paciente paciente,
+        DateTime utcNow,
+        string? pagamentoAnterior = null,
+        string? glosaAnterior = null)
     {
         var faturamento = paciente.FaturamentoMedico ?? new FaturamentoMedico
         {
@@ -23,14 +28,18 @@ public static class FaturamentoMedicoSync
         var valorRecebido = ParseCurrency(paciente.Pagamento);
         var glosa = ParseCurrency(paciente.RepasseGlosa);
         var valorEstimado = paciente.Procedimentos.Sum(item => item.ValorReferencia ?? 0m);
+        // #441: um valor que vinha do texto e foi apagado (ou deixou de ser numérico) nesta atualização não
+        // fica gravado. Sem texto anterior (registro legado, #176), o valor estruturado continua preservado.
+        var pagamentoRemovido = valorRecebido is null && ParseCurrency(pagamentoAnterior).HasValue;
+        var glosaRemovida = glosa is null && ParseCurrency(glosaAnterior).HasValue;
 
         faturamento.HonorariosCirurgiao = valorEstimado > 0m
             ? valorEstimado
-            : valorRecebido ?? faturamento.HonorariosCirurgiao;
-        faturamento.ValorGlosa = glosa ?? faturamento.ValorGlosa;
+            : valorRecebido ?? (pagamentoRemovido ? null : faturamento.HonorariosCirurgiao);
+        faturamento.ValorGlosa = glosa ?? (glosaRemovida ? null : faturamento.ValorGlosa);
         faturamento.RepasseMedico = valorRecebido.HasValue || glosa.HasValue
             ? valorRecebido ?? 0m
-            : faturamento.RepasseMedico;
+            : pagamentoRemovido || glosaRemovida ? null : faturamento.RepasseMedico;
         faturamento.GuiaAutorizacaoConvenio = TrimOrCurrent(paciente.Autorizacao, faturamento.GuiaAutorizacaoConvenio);
         faturamento.OpmeMateriaisEspeciais = ResolveOpmeMateriais(paciente, faturamento.OpmeMateriaisEspeciais);
         faturamento.CodigoTussCbhpmAmb = BuildProcedureCodes(paciente) ?? faturamento.CodigoTussCbhpmAmb;
