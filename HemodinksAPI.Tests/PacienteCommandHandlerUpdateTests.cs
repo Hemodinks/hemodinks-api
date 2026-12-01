@@ -140,6 +140,47 @@ public partial class PacienteCommandHandlerTests
         Assert.Equal(storedUser.DataAtualizacao, response.DataAtualizacao);
     }
 
+    // #441: apagar pagamento e glosa no cadastro limpa repasse, glosa e honorários derivados deles.
+    [Fact]
+    public async Task UpdatePaciente_WhenPaymentAndGlosaAreCleared_ClearsStoredBillingAmounts()
+    {
+        await using var context = TestDbContextFactory.Create();
+        var doctor = new User
+        {
+            Nome = "Dra. Ana", Email = "dra.ana.repasse@hemodinks.com", Telefone = "+5581999887766", Cpf = "52998224725",
+            Senha = new PasswordHasher().HashPassword(TestPasswords.Valid), DataNascimento = new DateTime(1985, 1, 1), PerfilId = Perfil.MedicosId
+        };
+        var user = new User
+        {
+            Nome = "Paciente Repasse", Email = "paciente.repasse@hemodinks.com", Telefone = "+5581999999999", Cpf = "11144477735",
+            Senha = new PasswordHasher().HashPassword(TestPasswords.Valid), DataNascimento = new DateTime(1990, 1, 1), PerfilId = Perfil.PacientesId
+        };
+        var paciente = new Paciente { User = user, NomePaciente = user.Nome, MedicoUser = doctor, Medico = doctor.Nome };
+        context.Pacientes.Add(paciente);
+        await context.SaveChangesAsync();
+        var handler = new UpdatePacienteCommandHandler(
+            context, CreateCbhpmCache(context), new FakeProfilePhotoStorage(), NullLogger<UpdatePacienteCommandHandler>.Instance);
+        UpdatePacienteCommand Command(string? pagamento, string? glosa) => new()
+        {
+            Id = paciente.Id, NomePaciente = user.Nome, Email = user.Email, Telefone = user.Telefone, Cpf = user.Cpf!,
+            DataNascimento = user.DataNascimento!.Value, Ativo = true, MedicoUserId = doctor.Id, Medico = doctor.Nome,
+            Pagamento = pagamento, RepasseGlosa = glosa, StatusPago = true, DataPagamento = new DateTime(2026, 6, 21),
+            CurrentUserId = 99, CurrentPerfilId = Perfil.AdministradorId, CurrentUserName = "Admin"
+        };
+
+        await handler.Handle(Command("R$ 2.500,00", "R$ 125,50"), CancellationToken.None);
+        context.ChangeTracker.Clear();
+        var informado = await context.FaturamentosMedicos.SingleAsync();
+        Assert.Equal((2500m, 125.50m, 2500m), (informado.HonorariosCirurgiao, informado.ValorGlosa, informado.RepasseMedico));
+
+        await handler.Handle(Command(null, null), CancellationToken.None);
+        context.ChangeTracker.Clear();
+        var apagado = await context.FaturamentosMedicos.SingleAsync();
+        Assert.Null(apagado.HonorariosCirurgiao);
+        Assert.Null(apagado.ValorGlosa);
+        Assert.Null(apagado.RepasseMedico);
+    }
+
     [Fact]
     public async Task UpdatePaciente_WhenController_UpdatesPaciente()
     {
