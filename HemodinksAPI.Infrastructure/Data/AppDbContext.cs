@@ -28,6 +28,7 @@ public partial class AppDbContext : DbContext,
     IPasswordResetOperationsDbContext,
     ILegalAcceptanceDbContext,
     IPrivacyPreferenceDbContext,
+    ISupportDbContext,
     HemodinksAPI.Application.Auditing.IClinicAuditDbContext,
     HemodinksAPI.Application.Features.Users.Mfa.IMfaDbContext
 {
@@ -59,6 +60,8 @@ public partial class AppDbContext : DbContext,
     public DbSet<UserPrivacyPreference> UserPrivacyPreferences { get; set; } = null!;
 
     public DbSet<AuditoriaPlataforma> AuditoriasPlataforma { get; set; } = null!;
+
+    public DbSet<NotificacaoPlataforma> NotificacoesPlataforma { get; set; } = null!;
 
     public DbSet<AuditoriaClinica> AuditoriasClinica { get; set; } = null!;
 

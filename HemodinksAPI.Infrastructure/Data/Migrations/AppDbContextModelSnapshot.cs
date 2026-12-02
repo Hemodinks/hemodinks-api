@@ -2180,6 +2180,52 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.ToTable("MfaLoginDesafios", (string)null);
                 });
 
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.NotificacaoPlataforma", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("ClinicaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<DateTime?>("LidaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Resumo")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("UsuarioGlobalId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicaId");
+
+                    b.HasIndex("UsuarioGlobalId", "LidaEm", "DataCadastro");
+
+                    b.ToTable("NotificacoesPlataforma", (string)null);
+                });
+
             modelBuilder.Entity("HemodinksAPI.Domain.Models.Observacao", b =>
                 {
                     b.Property<int>("Id")
@@ -3929,6 +3975,24 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Navigation("Clinica");
 
                     b.Navigation("User");
+
+                    b.Navigation("UsuarioGlobal");
+                });
+
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.NotificacaoPlataforma", b =>
+                {
+                    b.HasOne("HemodinksAPI.Domain.Models.Clinica", "Clinica")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HemodinksAPI.Domain.Models.UsuarioGlobal", "UsuarioGlobal")
+                        .WithMany()
+                        .HasForeignKey("UsuarioGlobalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinica");
 
                     b.Navigation("UsuarioGlobal");
                 });
