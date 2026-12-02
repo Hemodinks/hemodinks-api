@@ -313,6 +313,13 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/platform/sessoes-ativas` | SA |
 
+### Plataforma — notificações
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/platform/notificacoes` | SA |
+| `POST` | `/api/platform/notificacoes/marcar-lidas` | SA |
+
 ### Clínicas — público
 
 | Método | Rota | Acesso |
@@ -523,6 +530,12 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/monitoramento/erros` | Adm, SA |
 | `DELETE` | `/api/monitoramento/erros` | Adm, SA |
 | `GET` | `/api/monitoramento/seguranca` | Adm, SA |
+
+### Suporte
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/api/suporte/mensagens` | Autenticado |
 
 ### Infraestrutura
 

@@ -50,6 +50,14 @@ public sealed partial class ClinicaPlatformRequestHandler
         return PlatformUseCaseResult.NotFound();
         }
 
+        // #444: antes de qualquer alteração. O Administrador só chega à própria clínica (filtro do endpoint) e não pode
+        // mudar plano, módulos, assinatura, limite, datas nem a situação dela; reenviar os mesmos valores é permitido.
+        var isSuperAdministrator = requestContext.PerfilId == Perfil.SuperAdministradorId;
+        if (!isSuperAdministrator && ChangesPlatformManagedFields(clinica, request))
+        {
+        return PlatformUseCaseResult.Forbidden();
+        }
+
         var updatesClinicRegistration = request.Cnpj is not null
             || request.Nome is not null
             || request.Slug is not null
@@ -99,6 +107,10 @@ public sealed partial class ClinicaPlatformRequestHandler
         clinica.Cnpj = normalizedCnpj;
         }
 
+        // Campos de plataforma: só o SuperAdministrador chega aqui. Para o Administrador o bloco não roda, o que também
+        // evita apagar AssinaturaValidaAte numa edição parcial (antes ela virava null quando o pedido não a trazia).
+        if (isSuperAdministrator)
+        {
         if (request.Ativa.HasValue) clinica.Ativa = request.Ativa.Value;
         var previousPlan = clinica.Plano;
         var nextPlan = request.Plano != null ? NormalizePlano(request.Plano) : previousPlan;
@@ -136,14 +148,8 @@ public sealed partial class ClinicaPlatformRequestHandler
         
         clinica.LimiteUsuarios = request.LimiteUsuarios;
         }
-        
-        if (request.Ativa.HasValue
-        && request.Ativa.Value != clinica.Ativa
-        && requestContext.PerfilId != Perfil.SuperAdministradorId)
-        {
-        return PlatformUseCaseResult.Forbidden();
         }
-        
+
         if (equipeEmail != null
         && await context.UsuariosGlobais.AnyAsync(item => item.Email == equipeEmail, cancellationToken))
         {
