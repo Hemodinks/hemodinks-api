@@ -202,6 +202,21 @@ public static partial class ApiServiceCollectionExtensions
                         PermitLimit = settings.SessionPermitLimit, Window = TimeSpan.FromSeconds(settings.SessionWindowSeconds), QueueLimit = 0,
                         AutoReplenishment = true
                     }));
+            // "Deixe sua mensagem": 5 envios por hora por identidade (cada envio é um email com anexos).
+            options.AddPolicy(SupportEndpointExtensions.RateLimitPolicy, context =>
+            {
+                var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
+                var partitionKey = actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
+                    new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromHours(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
             options.AddPolicy("PasswordReset", context =>
             {
                 var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;

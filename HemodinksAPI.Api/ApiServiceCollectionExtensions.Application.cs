@@ -114,6 +114,16 @@ public static partial class ApiServiceCollectionExtensions
                 : provider.GetRequiredService<SmtpEventEmailSender>();
         });
         services.AddScoped<EventEmailDeliveryProcessor>();
+        // "Deixe sua mensagem": email com anexos pelo mesmo SMTP e notificação de plataforma aos SuperAdmins.
+        services.AddScoped<HemodinksAPI.Application.Data.ISupportDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<HemodinksAPI.Application.Features.Support.ISupportAttachmentValidator, SupportAttachmentValidator>();
+        services.AddScoped<HemodinksAPI.Application.Features.Support.ISupportEmailSender, SmtpSupportEmailSender>();
+        services.Configure<HemodinksAPI.Application.Features.Support.SupportOptions>(options =>
+        {
+            var toEmail = configuration["Support:ToEmail"]?.Trim();
+            if (!string.IsNullOrWhiteSpace(toEmail)) options.ToEmail = toEmail;
+            options.PlatformNotificationEmails = configuration.GetSection("Platform:SuperAdminEmails").Get<List<string>>() ?? [];
+        });
         services.AddSingleton<RequestActivitySignal>();
         services.AddSingleton(new EventEmailPollingOptions(
             configuration.GetValue<bool?>("EventEmails:PollOnlyAfterAuthenticatedRequest") ?? true,

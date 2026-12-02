@@ -153,6 +153,7 @@ API_MATRIX = [
     ("Clínicas (`/api/platform/clinicas`)", ["~R/U da própria + equipes", NO, NO, NO, "!CRUD + troca", NO]),
     ("Auditoria da plataforma", [NO, NO, NO, NO, "!R", NO]),
     ("Sessões ativas da plataforma", [NO, NO, NO, NO, "!R", NO]),
+    ("Notificações da plataforma (`/api/platform/notificacoes`)", [NO, NO, NO, NO, "!R/marcar lidas", NO]),
     ("Usuários", ["CRUD", "~R/U próprio", "~R/U próprio limitado", "~R próprio", "CRUD", "~R membros"]),
     ("Resetar senha de terceiro", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Verificação em duas etapas (MFA) da própria conta", ["Ativa/desativa", NO, NO, NO, "Ativa/desativa", NO]),
@@ -180,6 +181,7 @@ API_MATRIX = [
     ("Licenças de médicos", ["R/U/liberar", NO, NO, NO, "R/U/liberar", NO]),
     ("Exportações (`POST /api/exports`)", ["Solicitar", "~Solicitar · escopo", "~Solicitar · próprio", "Solicitar", "Solicitar", "~Solicitar · escopo"]),
     ("Monitoramento (erros e segurança)", ["~R/limpar da clínica", NO, NO, NO, "R/limpar todas", NO]),
+    ("Mensagem ao suporte com anexos (`POST /api/suporte/mensagens`)", ["Enviar", "Enviar", NO, "Enviar", "Enviar", "Enviar"]),
     ("Aceites legais e privacidade", ["~Próprios", "~Próprios", "~Próprios", "~Próprios", "~Próprios", "~Próprios"]),
     ("Identidade visual pública", ["R", "R", "R", "R", "R", "R"]),
 ]
@@ -195,6 +197,7 @@ MENU = [
     ("Clínicas", ["~Própria", NO, NO, NO, "!Sim", NO]),
     ("Configuração", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Tutoriais interativos", ["Sim", "Sim", "Sim", "Sim", "Sim", "Sim"]),
+    ("Falar com o suporte · Deixe sua mensagem", ["Sim", "Sim", "~Só email", "Sim", "Sim", "Sim"]),
 ]
 
 DIVERGENCES = [

@@ -48,6 +48,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Clínicas (`/api/platform/clinicas`) | R/U da própria + equipes | — | — | — | CRUD + troca | — |
 | Auditoria da plataforma | — | — | — | — | R | — |
 | Sessões ativas da plataforma | — | — | — | — | R | — |
+| Notificações da plataforma (`/api/platform/notificacoes`) | — | — | — | — | R/marcar lidas | — |
 | Usuários | CRUD | R/U próprio | R/U próprio limitado | R próprio | CRUD | R membros |
 | Resetar senha de terceiro | Sim | — | — | — | Sim | — |
 | Verificação em duas etapas (MFA) da própria conta | Ativa/desativa | — | — | — | Ativa/desativa | — |
@@ -75,6 +76,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Licenças de médicos | R/U/liberar | — | — | — | R/U/liberar | — |
 | Exportações (`POST /api/exports`) | Solicitar | Solicitar · escopo | Solicitar · próprio | Solicitar | Solicitar | Solicitar · escopo |
 | Monitoramento (erros e segurança) | R/limpar da clínica | — | — | — | R/limpar todas | — |
+| Mensagem ao suporte com anexos (`POST /api/suporte/mensagens`) | Enviar | Enviar | — | Enviar | Enviar | Enviar |
 | Aceites legais e privacidade | Próprios | Próprios | Próprios | Próprios | Próprios | Próprios |
 | Identidade visual pública | R | R | R | R | R | R |
 
@@ -114,6 +116,7 @@ O perfil `Equipe` possui um fluxo de autenticação próprio e não deve ser cri
 | Clínicas | Própria | — | — | — | Sim | — |
 | Configuração | Sim | — | — | — | Sim | — |
 | Tutoriais interativos | Sim | Sim | Sim | Sim | Sim | Sim |
+| Falar com o suporte · Deixe sua mensagem | Sim | Sim | Só email | Sim | Sim | Sim |
 
 ## Divergências conhecidas entre interface e API
 
