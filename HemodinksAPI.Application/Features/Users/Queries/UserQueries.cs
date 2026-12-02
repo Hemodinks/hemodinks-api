@@ -35,7 +35,15 @@ public class UserArquivoDto
     public DateTime DataUpload { get; set; }
 }
 
-public class GetAllUsersQuery : IRequest<PagedResult<UserDto>>
+// Lista de usuários com o panorama de situação do mesmo escopo (sem pacientes; Equipe só vê os membros).
+public class UserListResult : PagedResult<UserDto>
+{
+    public int TotalAtivos { get; set; }
+
+    public int TotalInativos { get; set; }
+}
+
+public class GetAllUsersQuery : IRequest<UserListResult>
 {
     public CurrentUserContext? CurrentUser { get; set; }
 
@@ -46,6 +54,9 @@ public class GetAllUsersQuery : IRequest<PagedResult<UserDto>>
     public string? Search { get; set; }
 
     public int? ProfileId { get; set; }
+
+    /// <summary>true: só ativos; false: só inativos; null: todos.</summary>
+    public bool? Ativo { get; set; }
 
     public string? SortBy { get; set; }
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HemodinksAPI.Application.Features.Users.Queries;
 
-public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, PagedResult<UserDto>>
+public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, UserListResult>
 {
     private readonly IUserSearchDbContext _context;
     private readonly ILogger<GetAllUsersQueryHandler> _logger;
@@ -22,7 +22,7 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, PagedRe
         _supportsFullTextSearch = fullTextSearchCapability?.IsSupported == true;
     }
 
-    public async Task<PagedResult<UserDto>> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
+    public async Task<UserListResult> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
     {
         try
         {
@@ -46,6 +46,15 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, PagedRe
                     && membro.UserId == user.Id
                     && membro.Ativo));
             }
+            // Panorama de situação no escopo da lista (antes de busca, perfil e situação).
+            var totalAtivos = await query.CountAsync(user => user.Ativo, cancellationToken);
+            var totalInativos = await query.CountAsync(user => !user.Ativo, cancellationToken);
+            if (request.Ativo.HasValue)
+            {
+                var ativo = request.Ativo.Value;
+                query = query.Where(user => user.Ativo == ativo);
+            }
+
             // CPF: busca exata por hash (#227); parcial nao e possivel com o dado cifrado.
             var cpfHashes = digits.Length == 11 ? _context.ComputeCpfLookupHashCandidates(digits) : null;
             query = ApplyFilters(query, request.ProfileId, search, digits, cpfHashes, _supportsFullTextSearch);
@@ -61,8 +70,10 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, PagedRe
 
             _logger.LogInformation("Encontrados {Count} usuarios na pagina de {Total} registros", users.Count, totalItems);
 
-            return new PagedResult<UserDto>
+            return new UserListResult
             {
+                TotalAtivos = totalAtivos,
+                TotalInativos = totalInativos,
                 Items = users,
                 Page = page,
                 PageSize = pageSize,
