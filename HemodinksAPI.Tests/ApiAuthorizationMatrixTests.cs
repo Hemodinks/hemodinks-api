@@ -135,6 +135,7 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             // Entradas inválidas (400) provam a autorização sem chamar o INMET/IBGE no teste.
             Probe("Clima", "Municipios", HttpMethod.Get, "/api/clima/municipios?uf=XX", AllProfiles),
             Probe("Clima", "Previsao", HttpMethod.Get, "/api/clima/previsao/1", AllProfiles),
+            Probe("Clima", "Alertas", HttpMethod.Get, "/api/clima/alertas/1", AllProfiles),
 
             Probe("Pacientes", "Listar", HttpMethod.Get, "/api/pacientes/", AllProfiles),
             Probe("Pacientes", "Calendario solicitacoes", HttpMethod.Get, "/api/pacientes/calendario/solicitacoes?inicio=2026-12-01&fim=2026-12-31", AllProfiles),

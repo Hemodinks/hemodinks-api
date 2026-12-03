@@ -27,7 +27,7 @@ public sealed class ClimaTests : ApiEndpointTestBase
     """;
 
     [Fact]
-    public void Parse_UsesPeriodsWhenPresentAndKeepsOnlyThreeDays()
+    public void Parse_UsesPeriodsWhenPresentAndKeepsUpToFiveDays()
     {
         using var json = JsonDocument.Parse(InmetJson);
         var previsao = InmetClimaProvider.ParsePrevisao(3170206, json.RootElement);
@@ -36,7 +36,7 @@ public sealed class ClimaTests : ApiEndpointTestBase
         Assert.Equal("Uberlândia", previsao.Municipio);
         Assert.Equal("MG", previsao.Uf);
         Assert.Equal("INMET", previsao.Fonte);
-        Assert.Equal(3, previsao.Dias.Count);
+        Assert.Equal(4, previsao.Dias.Count);
 
         var hoje = previsao.Dias[0];
         Assert.Equal(new DateOnly(2026, 12, 3), hoje.Data);
@@ -142,6 +142,76 @@ public sealed class ClimaTests : ApiEndpointTestBase
         Assert.Equal(HttpStatusCode.TooManyRequests, statuses[30]);
     }
 
+    private const string AvisosJson = """
+    {"hoje":[
+      {"id":"10","descricao":"Tempestade","severidade":"Perigo Potencial","aviso_cor":"#fffe00","inicio":"2099-01-01 09:13","fim":"2099-01-01 23:59",
+       "geocodes":"3170206,3100104,","encerrado":"False","poligono":"{...}","icone":"data:image/png;base64,AAA",
+       "riscos":"['Chuva entre 20 e 30 mm/h.', \"Queda de galhos d'árvores.\"]","instrucoes":"['Não se abrigue debaixo de árvores.', 'Defesa Civil (199).']"},
+      {"id":"11","descricao":"Onda de Calor","severidade":"Grande Perigo","aviso_cor":"x","inicio":"2000-01-01 00:00","fim":"2000-01-02 00:00","geocodes":"3170206","encerrado":"False"},
+      {"id":"12","descricao":"Chuvas Intensas","severidade":"Perigo","aviso_cor":"#F96602","inicio":"2099-01-01 00:00","fim":"2099-01-02 00:00","geocodes":"3550308","encerrado":"False"},
+      {"id":"13","descricao":"Ventania","severidade":"Perigo","inicio":"2099-01-01 00:00","fim":"2099-01-02 00:00","geocodes":"3170206","encerrado":"True"}
+    ],"futuro":[
+      {"id":"10","descricao":"Duplicado","severidade":"Perigo","inicio":"2099-01-01 09:13","fim":"2099-01-01 23:59","geocodes":"3170206","encerrado":"False"},
+      {"id":"14","descricao":"Tempestade","severidade":"Perigo","aviso_cor":"#F96602","inicio":"2099-01-02 00:00","fim":"2099-01-02 23:59","geocodes":"3170206","encerrado":"False"},
+      {"id":"15","descricao":"Sem fim","severidade":"Perigo","inicio":"2099-01-02 00:00","fim":"","geocodes":"3170206","encerrado":"False"}
+    ]}
+    """;
+
+    [Fact]
+    public async Task Alertas_FiltersByMunicipalityActiveAndNotClosed_InBrasiliaTime()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(AvisosJson, Encoding.UTF8, "application/json") });
+        var provider = CreateProvider(handler);
+
+        var alertas = await provider.GetAlertasAsync(3170206, CancellationToken.None);
+        var outros = await provider.GetAlertasAsync(3550308, CancellationToken.None);
+
+        Assert.Equal(["10", "14"], alertas.Select(a => a.Id));
+        var tempestade = alertas[0];
+        Assert.Equal(("Tempestade", "Perigo Potencial", 1, "#FFFE00"), (tempestade.Descricao, tempestade.Severidade, tempestade.Nivel, tempestade.Cor));
+        Assert.Equal(new DateTimeOffset(2099, 1, 1, 9, 13, 0, TimeSpan.FromHours(-3)), tempestade.Inicio);
+        Assert.Equal(new DateTimeOffset(2099, 1, 1, 23, 59, 0, TimeSpan.FromHours(-3)), tempestade.Fim);
+        Assert.Equal(["Chuva entre 20 e 30 mm/h.", "Queda de galhos d'árvores."], tempestade.Riscos);
+        Assert.Equal(["Não se abrigue debaixo de árvores.", "Defesa Civil (199)."], tempestade.Instrucoes);
+        Assert.Equal(2, alertas[1].Nivel);
+        Assert.Equal(["12"], outros.Select(a => a.Id));
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(InmetClimaProvider.InmetAvisosUrl, handler.LastUrl);
+    }
+
+    [Fact]
+    public async Task Alertas_ServiceFailure_ThrowsUnavailable()
+    {
+        var provider = CreateProvider(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+        await Assert.ThrowsAsync<ClimaIndisponivelException>(() => provider.GetAlertasAsync(3170206, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AlertasEndpoint_ReturnsListAndValidates()
+    {
+        using var factory = new HemodinksApiFactory(services => services.AddSingleton<IClimaProvider>(new FakeProvider()));
+        using var client = factory.CreateClient();
+
+        using (var anonymous = await client.GetAsync("/api/clima/alertas/3170206"))
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        await AuthenticateAsync(client);
+        using var ok = await client.GetAsync("/api/clima/alertas/3170206");
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        using (var json = JsonDocument.Parse(await ok.Content.ReadAsStringAsync()))
+        {
+            var alerta = json.RootElement[0];
+            Assert.Equal("Tempestade", alerta.GetProperty("descricao").GetString());
+            Assert.Equal(1, alerta.GetProperty("nivel").GetInt32());
+            Assert.Equal("2099-01-01T09:00:00-03:00", alerta.GetProperty("inicio").GetString());
+        }
+
+        using var vazio = await client.GetAsync("/api/clima/alertas/3550308");
+        Assert.Equal("[]", await vazio.Content.ReadAsStringAsync());
+        using var invalido = await client.GetAsync("/api/clima/alertas/12");
+        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
+    }
+
     [Fact]
     public async Task Endpoints_RequireAuthentication()
     {
@@ -238,6 +308,16 @@ public sealed class ClimaTests : ApiEndpointTestBase
         {
             LastUf = uf;
             return Task.FromResult<IReadOnlyList<MunicipioClimaDto>>([new MunicipioClimaDto(3170206, "Uberlândia")]);
+        }
+
+        public Task<IReadOnlyList<AlertaClimaDto>> GetAlertasAsync(int codigoIbge, CancellationToken cancellationToken)
+        {
+            Calls++;
+            if (Fail) throw new ClimaIndisponivelException("Avisos meteorológicos indisponíveis.");
+            return Task.FromResult<IReadOnlyList<AlertaClimaDto>>(codigoIbge != 3170206 ? [] :
+                [new AlertaClimaDto("1", "Tempestade", "Perigo Potencial", 1, "#FFFE00",
+                    new DateTimeOffset(2099, 1, 1, 9, 0, 0, TimeSpan.FromHours(-3)), new DateTimeOffset(2099, 1, 1, 23, 59, 0, TimeSpan.FromHours(-3)),
+                    ["Chuva forte"], ["Defesa Civil 199"])]);
         }
     }
 }

@@ -22,6 +22,23 @@ public static class ClimaEndpointExtensions
         group.MapGet("/previsao/{codigoIbge:int}", GetPrevisao)
             .WithName("GetClimaPrevisao")
             .WithSummary("Previsao do tempo do INMET para um municipio (codigo IBGE)");
+
+        group.MapGet("/alertas/{codigoIbge:int}", GetAlertas)
+            .WithName("GetClimaAlertas")
+            .WithSummary("Avisos meteorologicos ativos e futuros do INMET para um municipio (codigo IBGE)");
+    }
+
+    private static async Task<IResult> GetAlertas(int codigoIbge, IClimaProvider provider, CancellationToken cancellationToken)
+    {
+        if (!ClimaRules.IsCodigoMunicipioValido(codigoIbge)) return Results.BadRequest(new { message = "Município inválido." });
+        try
+        {
+            return Results.Ok(await provider.GetAlertasAsync(codigoIbge, cancellationToken));
+        }
+        catch (ClimaIndisponivelException ex)
+        {
+            return Unavailable(ex.Message);
+        }
     }
 
     private static async Task<IResult> GetMunicipios(string? uf, IClimaProvider provider, CancellationToken cancellationToken)
