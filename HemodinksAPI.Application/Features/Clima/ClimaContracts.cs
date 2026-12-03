@@ -26,12 +26,28 @@ public sealed record PrevisaoDiaDto(
 
 public sealed record PrevisaoClimaDto(int Codigo, string Municipio, string Uf, string Fonte, IReadOnlyList<PrevisaoDiaDto> Dias);
 
+// Aviso meteorológico oficial do INMET que inclui o município. Nivel: 1 Perigo Potencial, 2 Perigo, 3 Grande Perigo.
+// Início e fim no horário de Brasília (-03:00).
+public sealed record AlertaClimaDto(
+    string Id,
+    string Descricao,
+    string Severidade,
+    int Nivel,
+    string Cor,
+    DateTimeOffset Inicio,
+    DateTimeOffset Fim,
+    IReadOnlyList<string> Riscos,
+    IReadOnlyList<string> Instrucoes);
+
 public interface IClimaProvider
 {
     // null quando o INMET não tem previsão para o município.
     Task<PrevisaoClimaDto?> GetPrevisaoAsync(int codigoIbge, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<MunicipioClimaDto>> GetMunicipiosAsync(string uf, CancellationToken cancellationToken);
+
+    // Avisos ativos ou futuros que incluem o município, por início; lista vazia quando não há.
+    Task<IReadOnlyList<AlertaClimaDto>> GetAlertasAsync(int codigoIbge, CancellationToken cancellationToken);
 }
 
 // Falha ou indisponibilidade do serviço externo (INMET/IBGE); vira 503 sem detalhes.

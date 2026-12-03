@@ -542,6 +542,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 
 | Método | Rota | Acesso |
 | --- | --- | --- |
+| `GET` | `/api/clima/alertas/{codigoIbge}` | Autenticado (rate limit `Clima`) |
 | `GET` | `/api/clima/municipios` | Autenticado (rate limit `Clima`) |
 | `GET` | `/api/clima/previsao/{codigoIbge}` | Autenticado (rate limit `Clima`) |
 

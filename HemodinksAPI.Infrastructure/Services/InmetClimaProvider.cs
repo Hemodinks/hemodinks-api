@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using HemodinksAPI.Application.Features.Clima;
 using Microsoft.Extensions.Caching.Memory;
@@ -14,8 +15,12 @@ public sealed class InmetClimaProvider(IHttpClientFactory httpClientFactory, IMe
 {
     public const string HttpClientName = "Clima";
     public const string InmetPrevisaoUrl = "https://apiprevmet3.inmet.gov.br/previsao/";
+    public const string InmetAvisosUrl = "https://apiprevmet3.inmet.gov.br/avisos/ativos";
     public const string IbgeMunicipiosUrl = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/{0}/municipios?orderBy=nome";
-    private const int MaxDias = 3;
+    private const int MaxDias = 5;
+    private static readonly TimeSpan AvisosTtl = TimeSpan.FromMinutes(10);
+    // Horário de Brasília (sem horário de verão desde 2019), usado pelo INMET nos avisos.
+    private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
     private static readonly TimeSpan PrevisaoTtl = TimeSpan.FromMinutes(30);
     // "Sem previsão" fica pouco tempo: códigos inexistentes não podem lotar a memória.
     private static readonly TimeSpan SemPrevisaoTtl = TimeSpan.FromMinutes(2);
@@ -89,6 +94,95 @@ public sealed class InmetClimaProvider(IHttpClientFactory httpClientFactory, IMe
             throw new ClimaIndisponivelException("Previsão do tempo indisponível no momento.", ex);
         }
     }
+
+    public async Task<IReadOnlyList<AlertaClimaDto>> GetAlertasAsync(int codigoIbge, CancellationToken cancellationToken)
+    {
+        const string key = "clima:avisos";
+        if (!cache.TryGetValue(key, out IReadOnlyList<AvisoMunicipios>? avisos) || avisos == null)
+        {
+            using var document = await GetJsonAsync(InmetAvisosUrl, cancellationToken);
+            if (document == null) throw new ClimaIndisponivelException("Avisos meteorológicos indisponíveis.");
+            avisos = ParseAvisos(document.RootElement);
+            cache.Set(key, avisos, AvisosTtl);
+        }
+
+        var agora = DateTimeOffset.UtcNow;
+        return avisos
+            .Where(aviso => aviso.Geocodes.Contains(codigoIbge) && aviso.Alerta.Fim > agora)
+            .Select(aviso => aviso.Alerta)
+            .OrderBy(alerta => alerta.Inicio)
+            .ThenByDescending(alerta => alerta.Nivel)
+            .ToList();
+    }
+
+    // Lista nacional ("hoje" e "futuro") reduzida ao necessário: sem polígono nem ícone em base64.
+    internal static IReadOnlyList<AvisoMunicipios> ParseAvisos(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object) throw new ClimaIndisponivelException("Avisos meteorológicos indisponíveis.");
+        var result = new Dictionary<string, AvisoMunicipios>(StringComparer.Ordinal);
+        foreach (var grupo in new[] { "hoje", "futuro" })
+        {
+            if (!root.TryGetProperty(grupo, out var lista) || lista.ValueKind != JsonValueKind.Array) continue;
+            foreach (var item in lista.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object || string.Equals(Text(item, "encerrado"), "True", StringComparison.OrdinalIgnoreCase)) continue;
+                var id = Text(item, "id") ?? Text(item, "codigo");
+                var inicio = ParseHorario(Text(item, "inicio"));
+                var fim = ParseHorario(Text(item, "fim"));
+                var geocodes = (Text(item, "geocodes") ?? "")
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(code => int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : 0)
+                    .Where(ClimaRules.IsCodigoMunicipioValido)
+                    .ToHashSet();
+                if (id == null || inicio == null || fim == null || fim <= inicio || geocodes.Count == 0 || result.ContainsKey(id)) continue;
+
+                var severidade = Text(item, "severidade") ?? "Aviso";
+                var nivel = NivelSeveridade(severidade);
+                result[id] = new AvisoMunicipios(geocodes, new AlertaClimaDto(
+                    id,
+                    Text(item, "descricao") ?? "Aviso meteorológico",
+                    severidade,
+                    nivel,
+                    CorSeveridade(Text(item, "aviso_cor"), nivel),
+                    inicio.Value,
+                    fim.Value,
+                    ParseLista(Text(item, "riscos")),
+                    ParseLista(Text(item, "instrucoes"))));
+            }
+        }
+        return result.Values.ToList();
+    }
+
+    private static DateTimeOffset? ParseHorario(string? value) =>
+        DateTime.TryParseExact(value, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var local)
+            ? new DateTimeOffset(local, Brasilia)
+            : null;
+
+    private static int NivelSeveridade(string severidade)
+    {
+        var text = severidade.ToLowerInvariant();
+        return text.Contains("grande") ? 3 : text.Contains("potencial") ? 1 : text.Contains("perigo") ? 2 : 1;
+    }
+
+    // Cor oficial do aviso; se vier fora do formato, a cor padrão do nível.
+    private static string CorSeveridade(string? cor, int nivel) =>
+        cor != null && Regex.IsMatch(cor, "^#[0-9A-Fa-f]{6}$") ? cor.ToUpperInvariant()
+            : nivel switch { 3 => "#C00000", 2 => "#F96602", _ => "#FFFE00" };
+
+    // O INMET manda riscos/instruções como texto no formato de lista ("['a', "b's"]").
+    internal static IReadOnlyList<string> ParseLista(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return [];
+        var itens = Regex.Matches(value, @"'((?:[^'\\]|\\.)*)'|""((?:[^""\\]|\\.)*)""")
+            .Select(match => (match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value).Replace(@"\'", "'").Trim())
+            .Where(item => item.Length > 0)
+            .Take(10)
+            .Select(item => item.Length > 600 ? item[..600] : item)
+            .ToList();
+        return itens.Count > 0 ? itens : [value.Trim().TrimStart('[').TrimEnd(']').Trim()];
+    }
+
+    internal sealed record AvisoMunicipios(IReadOnlySet<int> Geocodes, AlertaClimaDto Alerta);
 
     internal static PrevisaoClimaDto? ParsePrevisao(int codigoIbge, JsonElement root)
     {
