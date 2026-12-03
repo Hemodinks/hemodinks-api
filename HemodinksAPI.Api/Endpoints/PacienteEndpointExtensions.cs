@@ -22,6 +22,11 @@ public static partial class PacienteEndpointExtensions
             .RequireAuthorization(LicencaPolicies.PacientesVisualizar)
             .RequireAuthorization("PacientePendenciasVisualizar");
 
+        group.MapGet("/calendario/solicitacoes", GetSolicitacoesCirurgiaCalendario)
+            .WithName("GetSolicitacoesCirurgiaCalendario")
+            .WithSummary("Contar solicitacoes de cirurgia por dia para o calendario da agenda")
+            .RequireAuthorization(LicencaPolicies.PacientesVisualizar);
+
         group.MapGet("/{id}", GetPacienteById)
             .WithName("GetPacienteById")
             .WithSummary("Buscar paciente por ID")
