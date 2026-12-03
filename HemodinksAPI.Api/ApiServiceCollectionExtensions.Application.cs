@@ -118,6 +118,14 @@ public static partial class ApiServiceCollectionExtensions
         services.AddScoped<HemodinksAPI.Application.Data.ISupportDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<HemodinksAPI.Application.Features.Support.ISupportAttachmentValidator, SupportAttachmentValidator>();
         services.AddScoped<HemodinksAPI.Application.Features.Support.ISupportEmailSender, SmtpSupportEmailSender>();
+        // Clima do Painel: INMET/IBGE públicos, sem chave. O INMET recusa clientes sem User-Agent próprio
+        // (ex.: o padrão do curl); "HemoDinks/1.0" identifica o sistema sem dado de usuário ou clínica.
+        services.AddHttpClient(InmetClimaProvider.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("HemoDinks/1.0");
+        });
+        services.AddSingleton<HemodinksAPI.Application.Features.Clima.IClimaProvider, InmetClimaProvider>();
         services.Configure<HemodinksAPI.Application.Features.Support.SupportOptions>(options =>
         {
             var toEmail = configuration["Support:ToEmail"]?.Trim();
