@@ -37,6 +37,7 @@ public static partial class ApiApplicationExtensions
         app.MapLicencaEndpoints();
         app.MapEventEndpoints();
         app.MapSupportEndpoints();
+        app.MapClimaEndpoints();
         app.MapExportEndpoints();
         app.MapPublicClinicaEndpoints();
         app.MapSessionEndpoints();
