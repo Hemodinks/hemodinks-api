@@ -538,6 +538,13 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `POST` | `/api/suporte/mensagens` | Autenticado |
 
+### Clima (Painel inicial)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/clima/municipios` | Autenticado (rate limit `Clima`) |
+| `GET` | `/api/clima/previsao/{codigoIbge}` | Autenticado (rate limit `Clima`) |
+
 ### Infraestrutura
 
 | Método | Rota | Acesso |
