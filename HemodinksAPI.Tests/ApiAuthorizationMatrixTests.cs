@@ -133,6 +133,7 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Usuarios", "Resetar senha de terceiro", HttpMethod.Put, "/api/users/999999/password/reset", Administrators),
 
             Probe("Pacientes", "Listar", HttpMethod.Get, "/api/pacientes/", AllProfiles),
+            Probe("Pacientes", "Calendario solicitacoes", HttpMethod.Get, "/api/pacientes/calendario/solicitacoes?inicio=2026-12-01&fim=2026-12-31", AllProfiles),
             Probe("Pacientes", "Pendencias data consolidacao", HttpMethod.Get, "/api/pacientes/pendencias/data-consolidacao", PatientPendingViewers),
             Probe("Pacientes", "Cadastrar", HttpMethod.Post, "/api/pacientes/", ClinicalOperators, BodyKind.EmptyJson),
             Probe("Pacientes", "Alterar", HttpMethod.Put, "/api/pacientes/999999", ClinicalOperators, BodyKind.EmptyJson),
