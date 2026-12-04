@@ -133,6 +133,12 @@ internal static class ClinicAuditEndpointExtensions
 
     public const string AtendimentoResource = "atendimento";
 
+    // Configurações da conta e preferências do usuário (Opções → Configurações), visíveis só ao Administrador/SuperAdmin.
+    public const string ConfiguracaoResource = "configuracao-usuario";
+
+    public static RouteHandlerBuilder WithConfiguracaoAudit(this RouteHandlerBuilder builder, string action) =>
+        builder.AddEndpointFilter(new ClinicAuditEndpointFilter(action, _ => ConfiguracaoResource));
+
     // Atendimentos so entram na trilha com a opcao "Auditar atendimentos" ligada na clinica.
     public static RouteHandlerBuilder WithAtendimentoAudit(this RouteHandlerBuilder builder, string action) =>
         builder.AddEndpointFilter(new ClinicAuditEndpointFilter(action, _ => AtendimentoResource, onlyWhenRequested: true));

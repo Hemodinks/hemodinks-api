@@ -126,6 +126,13 @@ public static partial class ApiServiceCollectionExtensions
             client.DefaultRequestHeaders.UserAgent.ParseAdd("HemoDinks/1.0");
         });
         services.AddSingleton<HemodinksAPI.Application.Features.Clima.IClimaProvider, InmetClimaProvider>();
+        // Notícias de saúde do Painel: feeds públicos (Agência Brasil, Ministério da Saúde), sem chave nem custo.
+        services.AddHttpClient(NoticiasSaudeProvider.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("HemoDinks/1.0");
+        });
+        services.AddSingleton<HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider, NoticiasSaudeProvider>();
         services.Configure<HemodinksAPI.Application.Features.Support.SupportOptions>(options =>
         {
             var toEmail = configuration["Support:ToEmail"]?.Trim();

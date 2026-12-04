@@ -44,7 +44,8 @@ public static partial class UserEndpointExtensions
                         && await TryRenewSessionAsync(actor, activation.SecurityVersion, http, sessions, cookie, logger, ct);
                     return Results.Ok(new { codigosRecuperacao = activation.CodigosRecuperacao, sessionRenewed = renewed });
                 }, logger, "Falha ao ativar MFA", "Erro ao ativar a verificacao em duas etapas"))
-            .WithName("ActivateMyMfa").RequireAuthorization("Administrador").RequireRateLimiting("PasswordReset");
+            .WithName("ActivateMyMfa").RequireAuthorization("Administrador").RequireRateLimiting("PasswordReset")
+            .WithConfiguracaoAudit("conta.mfa.ativar");
 
         group.MapPost("/me/mfa/desativacao", (MfaDisableRequest request, ClaimsPrincipal principal, MfaService mfa,
                 ILogger<Program> logger, CancellationToken ct) =>
@@ -53,7 +54,8 @@ public static partial class UserEndpointExtensions
                     await mfa.DeactivateAsync(GetRequiredCurrentUser(principal), request.Senha, request.Codigo, ct);
                     return Results.NoContent();
                 }, logger, "Falha ao desativar MFA", "Erro ao desativar a verificacao em duas etapas"))
-            .WithName("DeactivateMyMfa").RequireAuthorization().RequireRateLimiting("PasswordReset");
+            .WithName("DeactivateMyMfa").RequireAuthorization().RequireRateLimiting("PasswordReset")
+            .WithConfiguracaoAudit("conta.mfa.desativar");
 
         group.MapPost("/{id:int}/mfa/redefinicao", (int id, ClaimsPrincipal principal, MfaService mfa,
                 ILogger<Program> logger, CancellationToken ct) =>
