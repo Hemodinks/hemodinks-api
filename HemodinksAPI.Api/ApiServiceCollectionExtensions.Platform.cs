@@ -232,6 +232,36 @@ public static partial class ApiServiceCollectionExtensions
                     });
             });
 
+            // Notícias de saúde: resposta única em cache; o limite só evita uso abusivo da rota.
+            options.AddPolicy(NoticiasSaudeEndpointExtensions.RateLimitPolicy, context =>
+            {
+                var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
+                var partitionKey = actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
+                    new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
+            // Registro de alterações de preferência: o usuário clica em opções; o limite só barra automação.
+            options.AddPolicy(ConfiguracaoUsuarioEndpointExtensions.RateLimitPolicy, context =>
+            {
+                var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
+                var partitionKey = actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
+                    new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 60,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
             options.AddPolicy("PasswordReset", context =>
             {
                 var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;

@@ -9,11 +9,13 @@ Esta documentação descreve o comportamento efetivamente aplicado na API e a vi
 3. Assinatura suspensa, cancelada ou vencida e licenças individuais de médicos podem bloquear funcionalidades licenciadas (`Dashboard.Visualizar`, `Pacientes.Visualizar`, `Pacientes.Gerenciar`, `Cbhpm.Consultar`).
 4. Médicos enxergam pacientes, faturamentos, atendimentos, arquivos, observações e eventos conforme seu vínculo e seus grupos médicos.
 5. O clima do Painel inicial (`/api/clima`: previsão, avisos meteorológicos e municípios) usa dados públicos do INMET e do IBGE, sem dado de clínica ou pessoal: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não e a cidade são preferências de cada usuário no navegador.
-6. O calendário da agenda mostra quantas cirurgias foram solicitadas em cada dia (`GET /api/pacientes/calendario/solicitacoes`), com a mesma licença e o mesmo escopo da listagem de pacientes; os detalhes do dia vêm da própria listagem.
-7. O Administrador permanece restrito à própria clínica, inclusive nas rotas de plataforma; somente o SuperAdministrador cria, desativa e alterna entre clínicas.
-8. MFA (TOTP) é opcional para Administrador e SuperAdministrador: com ele ativo, a senha certa só devolve um desafio de 5 minutos e a sessão abre com o código do aplicativo ou um código de recuperação de uso único. Desativar exige senha e código; o SuperAdministrador redefine o MFA de usuários da clínica ativa e as sessões do titular são encerradas.
-9. O perfil `Equipe` usa identidade coletiva; operações sensíveis exigem equipe ativa e operador identificado no token e são auditadas.
-10. Cadastro de quem é SuperAdministrador (nesta ou em outra clínica) só é alterado, inativado, reativado, excluído ou recebe senha temporária por outro SuperAdministrador; perfis inferiores apenas consultam (`403`). O próprio titular continua editando o seu cadastro.
+6. Alterações de configuração do usuário entram na trilha da clínica (`configuracao-usuario`): preferências (tema, cores, calculadora, clima, cidade do clima, notícias) por lista fechada de chaves e valores, e troca de senha, de email e ativação/desativação da verificação em duas etapas (só ação e resultado, nunca senha, código ou email). Só Administrador e SuperAdministrador listam, na clínica ativa; a auditoria de pacientes não mistura esses registros.
+7. As notícias de saúde do Painel inicial (`/api/noticias-saude`) são manchetes públicas da Agência Brasil e do Ministério da Saúde, com link para a origem: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não é preferência de cada usuário.
+8. O calendário da agenda mostra quantas cirurgias foram solicitadas em cada dia (`GET /api/pacientes/calendario/solicitacoes`), com a mesma licença e o mesmo escopo da listagem de pacientes; os detalhes do dia vêm da própria listagem.
+9. O Administrador permanece restrito à própria clínica, inclusive nas rotas de plataforma; somente o SuperAdministrador cria, desativa e alterna entre clínicas.
+10. MFA (TOTP) é opcional para Administrador e SuperAdministrador: com ele ativo, a senha certa só devolve um desafio de 5 minutos e a sessão abre com o código do aplicativo ou um código de recuperação de uso único. Desativar exige senha e código; o SuperAdministrador redefine o MFA de usuários da clínica ativa e as sessões do titular são encerradas.
+11. O perfil `Equipe` usa identidade coletiva; operações sensíveis exigem equipe ativa e operador identificado no token e são auditadas.
+12. Cadastro de quem é SuperAdministrador (nesta ou em outra clínica) só é alterado, inativado, reativado, excluído ou recebe senha temporária por outro SuperAdministrador; perfis inferiores apenas consultam (`403`). O próprio titular continua editando o seu cadastro.
 
 O inventário completo de rotas com o acesso por perfil está no [README](../README.md#endpoints-principais).
 
@@ -62,6 +64,8 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Arquivos de pacientes | CRD | CRD · escopo | R próprios | CRD | CRD | CRD · escopo |
 | Observações de pacientes | CRU | CRU · escopo | — | CRU | CRU | CRU · escopo |
 | Auditoria de pacientes (`/api/auditoria-clinica`) | R clínica | — | — | — | R clínica ativa | — |
+| Auditoria de configurações do usuário (`/api/auditoria-configuracoes`) | R clínica | — | — | — | R clínica ativa | — |
+| Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`) | C | C | — | C | C | C |
 | Ligar auditoria de alterações de pacientes e atendimentos | Sim | — | — | — | Sim · clínica ativa | — |
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
@@ -116,7 +120,8 @@ O perfil `Equipe` possui um fluxo de autenticação próprio e não deve ser cri
 | Usuários | Sim | — | — | — | Sim | Sim |
 | Meu cadastro | — | Sim | Sim | — | — | — |
 | Clínicas | Própria | — | — | — | Sim | — |
-| Configuração | Sim | — | — | — | Sim | — |
+| Opções · Configurações (aparência, Painel inicial, conta) | Sim | Sim | — | Sim | Sim | Sem senha/email |
+| Opções · Monitoramento, eventos de segurança, sessões e auditoria de configurações | Sim | — | — | — | Sim | — |
 | Tutoriais interativos | Sim | Sim | Sim | Sim | Sim | Sim |
 | Falar com o suporte · Deixe sua mensagem | Sim | Sim | Só email | Sim | Sim | Sim |
 

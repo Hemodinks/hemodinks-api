@@ -546,6 +546,19 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/clima/municipios` | Autenticado (rate limit `Clima`) |
 | `GET` | `/api/clima/previsao/{codigoIbge}` | Autenticado (rate limit `Clima`) |
 
+### Notícias de saúde (Painel inicial)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/noticias-saude` | Autenticado (rate limit `NoticiasSaude`) |
+
+### Configurações do usuário e auditoria
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/auditoria-configuracoes` | Adm, SA |
+| `POST` | `/api/configuracoes-usuario/alteracoes` | Autenticado, exceto Paciente (rate limit `ConfiguracoesUsuario`) |
+
 ### Infraestrutura
 
 | Método | Rota | Acesso |
