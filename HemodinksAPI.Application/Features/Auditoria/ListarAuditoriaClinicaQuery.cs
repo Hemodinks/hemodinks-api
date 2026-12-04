@@ -57,6 +57,8 @@ public sealed class ListarAuditoriaClinicaQueryHandler(
     IFullTextSearchCapability? fullTextSearch = null)
     : IRequestHandler<ListarAuditoriaClinicaQuery, PagedResult<AuditoriaClinicaItemDto>>
 {
+    public const string ConfiguracaoRecurso = "configuracao-usuario";
+
     // Acoes de consulta, escondidas com SomenteAlteracoes.
     internal static readonly string[] ConsultaAcoes =
     [
@@ -75,6 +77,9 @@ public sealed class ListarAuditoriaClinicaQueryHandler(
         var query = db.AuditoriasClinica.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(request.Recurso))
             query = query.Where(item => item.Recurso == request.Recurso.Trim());
+        else
+            // A tela geral é a de pacientes e atendimentos: configurações de usuário têm a própria aba (Opções → Auditoria).
+            query = query.Where(item => item.Recurso != ConfiguracaoRecurso);
         if (!string.IsNullOrWhiteSpace(request.RecursoId))
             query = query.Where(item => item.RecursoId == request.RecursoId.Trim());
         query = ApplyTrailFilters(query, filtros);

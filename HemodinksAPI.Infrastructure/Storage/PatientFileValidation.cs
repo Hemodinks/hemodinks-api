@@ -29,7 +29,9 @@ internal static class PatientFileValidation
         UploadedFile file,
         Stream stream,
         long maxBytes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? allowedExtensions = null,
+        string? allowedExtensionsMessage = null)
     {
         if (file.Length <= 0)
         {
@@ -50,9 +52,9 @@ internal static class PatientFileValidation
         }
 
         var extension = Path.GetExtension(originalName);
-        if (string.IsNullOrWhiteSpace(extension) || !AllowedExtensions.TryGetValue(extension, out var contentType))
+        if (string.IsNullOrWhiteSpace(extension) || !(allowedExtensions ?? AllowedExtensions).TryGetValue(extension, out var contentType))
         {
-            throw new BusinessRuleException("Use arquivo PDF, DOC, DOCX, JPG, JPEG, PNG, XLS, XLSX, TXT, CSV, PPT ou PPTX");
+            throw new BusinessRuleException(allowedExtensionsMessage ?? "Use arquivo PDF, DOC, DOCX, JPG, JPEG, PNG, XLS, XLSX, TXT, CSV, PPT ou PPTX");
         }
 
         if (!stream.CanSeek)
@@ -88,8 +90,7 @@ internal static class PatientFileValidation
         stream.Position = 0;
         var buffer = new byte[81920];
         long total = 0;
-        var textFile = extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".csv", StringComparison.OrdinalIgnoreCase);
+        var textFile = IsText(extension);
 
         while (true)
         {
@@ -129,7 +130,7 @@ internal static class PatientFileValidation
                 && ((header[2] == 0x03 && header[3] == 0x04)
                     || (header[2] == 0x05 && header[3] == 0x06)
                     || (header[2] == 0x07 && header[3] == 0x08)),
-            ".txt" or ".csv" => true,
+            ".txt" or ".csv" or ".log" => true,
             _ => false
         };
 
@@ -182,6 +183,12 @@ internal static class PatientFileValidation
             throw new BusinessRuleException("Pacote Office inválido.");
         }
     }
+
+    // .log só é aceito onde a lista de extensões o inclui (anexos de suporte); conteúdo de texto, sem bytes nulos.
+    private static bool IsText(string extension) =>
+        extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)
+        || extension.Equals(".csv", StringComparison.OrdinalIgnoreCase)
+        || extension.Equals(".log", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsOpenXml(string extension) =>
         extension.Equals(".docx", StringComparison.OrdinalIgnoreCase)

@@ -75,7 +75,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
     [Fact]
     public async Task ApiCrudAuthorizationMatrix_MatchesDocumentedProfileContract()
     {
-        using var factory = new HemodinksApiFactory();
+        // Notícias de saúde sem rede: o que a matriz verifica é a autorização, não o feed externo.
+        using var factory = new HemodinksApiFactory(services =>
+            services.AddSingleton<HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider>(new SemRedeNoticias()));
         using var startupClient = factory.CreateClient();
         var identities = await CreateProfileIdentitiesAsync(factory);
         var clients = identities.ToDictionary(
@@ -132,7 +134,17 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Usuarios", "Excluir", HttpMethod.Delete, "/api/users/999999", Administrators),
             Probe("Usuarios", "Resetar senha de terceiro", HttpMethod.Put, "/api/users/999999/password/reset", Administrators),
 
+            // Entradas inválidas (400) provam a autorização sem chamar o INMET/IBGE no teste.
+            Probe("Clima", "Municipios", HttpMethod.Get, "/api/clima/municipios?uf=XX", AllProfiles),
+            Probe("Clima", "Previsao", HttpMethod.Get, "/api/clima/previsao/1", AllProfiles),
+            Probe("Clima", "Alertas", HttpMethod.Get, "/api/clima/alertas/1", AllProfiles),
+            Probe("Noticias de saude", "Listar", HttpMethod.Get, "/api/noticias-saude", AllProfiles),
+            Probe("Configuracoes do usuario", "Registrar alteracao", HttpMethod.Post, "/api/configuracoes-usuario/alteracoes",
+                [Perfil.AdministradorId, Perfil.MedicosId, Perfil.ControllerId, Perfil.SuperAdministradorId, Perfil.EquipeId], BodyKind.EmptyJson),
+            Probe("Configuracoes do usuario", "Auditoria", HttpMethod.Get, "/api/auditoria-configuracoes", Administrators),
+
             Probe("Pacientes", "Listar", HttpMethod.Get, "/api/pacientes/", AllProfiles),
+            Probe("Pacientes", "Calendario solicitacoes", HttpMethod.Get, "/api/pacientes/calendario/solicitacoes?inicio=2026-12-01&fim=2026-12-31", AllProfiles),
             Probe("Pacientes", "Pendencias data consolidacao", HttpMethod.Get, "/api/pacientes/pendencias/data-consolidacao", PatientPendingViewers),
             Probe("Pacientes", "Cadastrar", HttpMethod.Post, "/api/pacientes/", ClinicalOperators, BodyKind.EmptyJson),
             Probe("Pacientes", "Alterar", HttpMethod.Put, "/api/pacientes/999999", ClinicalOperators, BodyKind.EmptyJson),
@@ -347,5 +359,11 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
         None,
         EmptyJson,
         ValidOwnUser
+    }
+
+    private sealed class SemRedeNoticias : HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider
+    {
+        public Task<IReadOnlyList<HemodinksAPI.Application.Features.Noticias.NoticiaSaudeDto>> GetNoticiasAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<HemodinksAPI.Application.Features.Noticias.NoticiaSaudeDto>>([]);
     }
 }

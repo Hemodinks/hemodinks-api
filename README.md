@@ -313,6 +313,13 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/platform/sessoes-ativas` | SA |
 
+### Plataforma — notificações
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/platform/notificacoes` | SA |
+| `POST` | `/api/platform/notificacoes/marcar-lidas` | SA |
+
 ### Clínicas — público
 
 | Método | Rota | Acesso |
@@ -354,6 +361,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/pacientes` | Autenticado |
 | `POST` | `/api/pacientes` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
+| `GET` | `/api/pacientes/calendario/solicitacoes` | Autenticado |
 | `GET` | `/api/pacientes/pendencias/data-consolidacao` | Adm, Méd, Ctrl, SA |
 | `GET` | `/api/pacientes/{id}` | Autenticado |
 | `PUT` | `/api/pacientes/{id}` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
@@ -523,6 +531,33 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/monitoramento/erros` | Adm, SA |
 | `DELETE` | `/api/monitoramento/erros` | Adm, SA |
 | `GET` | `/api/monitoramento/seguranca` | Adm, SA |
+
+### Suporte
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/api/suporte/mensagens` | Autenticado |
+
+### Clima (Painel inicial)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/clima/alertas/{codigoIbge}` | Autenticado (rate limit `Clima`) |
+| `GET` | `/api/clima/municipios` | Autenticado (rate limit `Clima`) |
+| `GET` | `/api/clima/previsao/{codigoIbge}` | Autenticado (rate limit `Clima`) |
+
+### Notícias de saúde (Painel inicial)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/noticias-saude` | Autenticado (rate limit `NoticiasSaude`) |
+
+### Configurações do usuário e auditoria
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/auditoria-configuracoes` | Adm, SA |
+| `POST` | `/api/configuracoes-usuario/alteracoes` | Autenticado, exceto Paciente (rate limit `ConfiguracoesUsuario`) |
 
 ### Infraestrutura
 

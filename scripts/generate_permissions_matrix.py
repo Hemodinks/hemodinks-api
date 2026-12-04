@@ -153,6 +153,7 @@ API_MATRIX = [
     ("Clínicas (`/api/platform/clinicas`)", ["~R/U da própria + equipes", NO, NO, NO, "!CRUD + troca", NO]),
     ("Auditoria da plataforma", [NO, NO, NO, NO, "!R", NO]),
     ("Sessões ativas da plataforma", [NO, NO, NO, NO, "!R", NO]),
+    ("Notificações da plataforma (`/api/platform/notificacoes`)", [NO, NO, NO, NO, "!R/marcar lidas", NO]),
     ("Usuários", ["CRUD", "~R/U próprio", "~R/U próprio limitado", "~R próprio", "CRUD", "~R membros"]),
     ("Resetar senha de terceiro", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Verificação em duas etapas (MFA) da própria conta", ["Ativa/desativa", NO, NO, NO, "Ativa/desativa", NO]),
@@ -164,6 +165,8 @@ API_MATRIX = [
     ("Arquivos de pacientes", ["CRD", "~CRD · escopo", "~R próprios", "CRD", "CRD", "~CRD · escopo"]),
     ("Observações de pacientes", ["CRU", "~CRU · escopo", NO, "CRU", "CRU", "~CRU · escopo"]),
     ("Auditoria de pacientes (`/api/auditoria-clinica`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
+    ("Auditoria de configurações do usuário (`/api/auditoria-configuracoes`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
+    ("Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`)", ["C", "C", NO, "C", "C", "C"]),
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
@@ -180,6 +183,7 @@ API_MATRIX = [
     ("Licenças de médicos", ["R/U/liberar", NO, NO, NO, "R/U/liberar", NO]),
     ("Exportações (`POST /api/exports`)", ["Solicitar", "~Solicitar · escopo", "~Solicitar · próprio", "Solicitar", "Solicitar", "~Solicitar · escopo"]),
     ("Monitoramento (erros e segurança)", ["~R/limpar da clínica", NO, NO, NO, "R/limpar todas", NO]),
+    ("Mensagem ao suporte com anexos (`POST /api/suporte/mensagens`)", ["Enviar", "Enviar", NO, "Enviar", "Enviar", "Enviar"]),
     ("Aceites legais e privacidade", ["~Próprios", "~Próprios", "~Próprios", "~Próprios", "~Próprios", "~Próprios"]),
     ("Identidade visual pública", ["R", "R", "R", "R", "R", "R"]),
 ]
@@ -193,8 +197,10 @@ MENU = [
     ("Usuários", ["Sim", NO, NO, NO, "Sim", "Sim"]),
     ("Meu cadastro", [NO, "Sim", "Sim", NO, NO, NO]),
     ("Clínicas", ["~Própria", NO, NO, NO, "!Sim", NO]),
-    ("Configuração", ["Sim", NO, NO, NO, "Sim", NO]),
+    ("Opções · Configurações (aparência, Painel inicial, conta)", ["Sim", "Sim", NO, "Sim", "Sim", "~Sem senha/email"]),
+    ("Opções · Monitoramento, eventos de segurança, sessões e auditoria de configurações", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Tutoriais interativos", ["Sim", "Sim", "Sim", "Sim", "Sim", "Sim"]),
+    ("Falar com o suporte · Deixe sua mensagem", ["Sim", "Sim", "~Só email", "Sim", "Sim", "Sim"]),
 ]
 
 DIVERGENCES = [
@@ -209,6 +215,10 @@ RULES = [
     "No plano `Parcial`, rotas de usuários, pacientes (inclui CBHPM, hospitais, convênios e OPME), faturamento médico, grupos médicos e agenda exigem o módulo contratado e retornam `403` quando ausente. Administrador e SuperAdministrador não são bloqueados por essa regra na API.",
     "Assinatura suspensa, cancelada ou vencida e licenças individuais de médicos podem bloquear funcionalidades licenciadas (`Dashboard.Visualizar`, `Pacientes.Visualizar`, `Pacientes.Gerenciar`, `Cbhpm.Consultar`).",
     "Médicos enxergam pacientes, faturamentos, atendimentos, arquivos, observações e eventos conforme seu vínculo e seus grupos médicos.",
+    "O clima do Painel inicial (`/api/clima`: previsão, avisos meteorológicos e municípios) usa dados públicos do INMET e do IBGE, sem dado de clínica ou pessoal: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não e a cidade são preferências de cada usuário no navegador.",
+    "Alterações de configuração do usuário entram na trilha da clínica (`configuracao-usuario`): preferências (tema, cores, calculadora, clima, cidade do clima, notícias) por lista fechada de chaves e valores, e troca de senha, de email e ativação/desativação da verificação em duas etapas (só ação e resultado, nunca senha, código ou email). Só Administrador e SuperAdministrador listam, na clínica ativa; a auditoria de pacientes não mistura esses registros.",
+    "As notícias de saúde do Painel inicial (`/api/noticias-saude`) são manchetes públicas da Agência Brasil e do Ministério da Saúde, com link para a origem: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não é preferência de cada usuário.",
+    "O calendário da agenda mostra quantas cirurgias foram solicitadas em cada dia (`GET /api/pacientes/calendario/solicitacoes`), com a mesma licença e o mesmo escopo da listagem de pacientes; os detalhes do dia vêm da própria listagem.",
     "O Administrador permanece restrito à própria clínica, inclusive nas rotas de plataforma; somente o SuperAdministrador cria, desativa e alterna entre clínicas.",
     "MFA (TOTP) é opcional para Administrador e SuperAdministrador: com ele ativo, a senha certa só devolve um desafio de 5 minutos e a sessão abre com o código do aplicativo ou um código de recuperação de uso único. Desativar exige senha e código; o SuperAdministrador redefine o MFA de usuários da clínica ativa e as sessões do titular são encerradas.",
     "O perfil `Equipe` usa identidade coletiva; operações sensíveis exigem equipe ativa e operador identificado no token e são auditadas.",

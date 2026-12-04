@@ -70,6 +70,7 @@ public static partial class UserEndpointExtensions
         int? pageSize,
         string? search,
         int? profileId,
+        bool? ativo,
         string? sortBy,
         string? sortDirection,
         ClaimsPrincipal claimsPrincipal,
@@ -86,6 +87,7 @@ public static partial class UserEndpointExtensions
                 PageSize = pageSize.GetValueOrDefault(10),
                 Search = search,
                 ProfileId = profileId,
+                Ativo = ativo,
                 SortBy = sortBy,
                 SortDirection = sortDirection
             }, cancellationToken);

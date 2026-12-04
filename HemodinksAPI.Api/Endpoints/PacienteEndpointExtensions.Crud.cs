@@ -172,4 +172,22 @@ public static partial class PacienteEndpointExtensions
             return Results.Ok(result);
         }, logger, "Erro ao consultar pendencias de pacientes", "Erro ao consultar pendencias de pacientes");
     }
+
+    private static Task<IResult> GetSolicitacoesCirurgiaCalendario(
+        DateOnly inicio,
+        DateOnly fim,
+        ClaimsPrincipal claimsPrincipal,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+        {
+            var currentUser = GetRequiredCurrentUser(claimsPrincipal);
+            var result = await mediator.Send(
+                new GetSolicitacoesCirurgiaCalendarioQuery(inicio, fim, currentUser.Id, currentUser.PerfilId, currentUser.EquipeId),
+                cancellationToken);
+            return Results.Ok(result);
+        }, logger, "Erro ao consultar solicitacoes de cirurgia", "Erro ao consultar solicitacoes de cirurgia");
+    }
 }
