@@ -230,7 +230,8 @@ public interface IEventFeatureDbContext :
     IUnitOfWork,
     IGlobalIdentityDbContext,
     IMedicalUserScopeDbContext,
-    IEventDataDbContext;
+    IEventDataDbContext,
+    IPatientDataDbContext;
 
 public interface IFinanceFeatureDbContext :
     IUnitOfWork,

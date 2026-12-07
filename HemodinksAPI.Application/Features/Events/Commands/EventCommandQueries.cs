@@ -1,5 +1,6 @@
 using HemodinksAPI.Application.Authorization;
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.Pacientes.Queries;
 using Microsoft.EntityFrameworkCore;
 using HemodinksAPI.Domain.Exceptions;
 
@@ -75,5 +76,23 @@ internal static class EventCommandQueries
         }
 
         return medicalUserId.Value;
+    }
+
+    // #461: o paciente vinculado precisa estar na clínica ativa e no escopo do usuário (mesma regra da ficha).
+    // Inexistente, de outra clínica ou fora do escopo recebem a mesma mensagem, sem revelar se o cadastro existe.
+    public static async Task EnsurePacienteAccessibleAsync(
+        IEventFeatureDbContext context,
+        int pacienteId,
+        CurrentUserContext currentUser,
+        CancellationToken cancellationToken)
+    {
+        var query = context.Pacientes.AsNoTracking().Where(p => p.Id == pacienteId && p.ClinicaId == currentUser.ClinicaId);
+        var accessible = await PacienteAccess.ApplyScope(context, query, currentUser.PerfilId, currentUser.Id, currentUser.EquipeId)
+            .AnyAsync(cancellationToken);
+
+        if (!accessible)
+        {
+            throw new BusinessRuleException("Paciente nao encontrado.");
+        }
     }
 }

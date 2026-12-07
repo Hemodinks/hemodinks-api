@@ -39,6 +39,11 @@ public sealed class EventCommandHandler :
             request.CurrentUser,
             cancellationToken);
 
+        if (request.Request.PacienteId.HasValue)
+        {
+            await EventCommandQueries.EnsurePacienteAccessibleAsync(_context, request.Request.PacienteId.Value, request.CurrentUser, cancellationToken);
+        }
+
         var ev = EventFeatureRules.ApplyRequest(
             new Event(),
             request.Request,
@@ -46,6 +51,7 @@ public sealed class EventCommandHandler :
             medicalUserId,
             isCreate: true);
         ev.ClinicaId = clinicaId;
+        ev.PacienteId = request.Request.PacienteId;
         ev.CreatedByUserId = request.CurrentUser.Id;
 
         EventNotificationMutations.AddAgendaNotifications(_context, ev, request.CurrentUser, request.Request, clinicaId);
@@ -80,12 +86,19 @@ public sealed class EventCommandHandler :
 
         EventFeatureRules.ResolveNotificationRecipientUserIds(_context, request.CurrentUser, request.Request);
 
+        // #461: só valida quando o vínculo muda; manter o paciente já vinculado não exige acesso à ficha.
+        if (request.Request.PacienteId.HasValue && request.Request.PacienteId != ev.PacienteId)
+        {
+            await EventCommandQueries.EnsurePacienteAccessibleAsync(_context, request.Request.PacienteId.Value, request.CurrentUser, cancellationToken);
+        }
+
         EventFeatureRules.ApplyRequest(
             ev,
             request.Request,
             ownerUserId,
             medicalUserId,
             isCreate: false);
+        ev.PacienteId = request.Request.PacienteId;
 
         await _context.SaveChangesAsync(cancellationToken);
 
