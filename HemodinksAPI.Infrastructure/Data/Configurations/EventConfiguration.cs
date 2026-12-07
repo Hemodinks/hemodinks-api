@@ -80,5 +80,14 @@ internal sealed class EventConfiguration : IEntityTypeConfiguration<Event>
             .WithMany()
             .HasForeignKey(e => e.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // #461: Restrict (sem cascata): pacientes não são apagados (só inativados) e o SQL Server recusaria
+        // múltiplos caminhos de cascata a partir de Users. O vínculo entre clínicas é barrado pelo AppDbContext.
+        entity.HasOne(e => e.Paciente)
+            .WithMany()
+            .HasForeignKey(e => e.PacienteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasIndex(e => new { e.ClinicaId, e.PacienteId });
     }
 }

@@ -210,6 +210,7 @@ internal static class EventFeatureRules
             NextReminderAt = ev.NextReminderAt,
             IsCompleted = ev.IsCompleted,
             CompletedAt = ev.CompletedAt,
+            PacienteId = ev.PacienteId,
             CreatedAt = ev.CreatedAt,
             UpdatedAt = ev.UpdatedAt
         };

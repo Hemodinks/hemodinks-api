@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "23/11/2026"
+UPDATED = "07/12/2026"
 
 CSS = r"""
     :root {
@@ -169,6 +169,7 @@ API_MATRIX = [
     ("Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`)", ["C", "C", NO, "C", "C", "C"]),
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
     ("Atendimentos cirúrgicos", ["CRUD", "~CRUD · escopo", NO, "CRUD", "CRUD", NO]),
     ("Faturamentos, glosas e recursos", ["CRUD", "~R · escopo", NO, "CRUD", "CRUD", NO]),
@@ -177,6 +178,7 @@ API_MATRIX = [
     ("Preços por convênio", ["CRUD", "R", NO, "CRUD", "CRUD", NO]),
     ("Grupos médicos", ["CRUD", NO, NO, "CRUD", "CRUD", NO]),
     ("Agenda e notificações", ["CRUD clínica", "~CRUD próprio/escopo", "~CRUD próprio", "~CRUD próprio", "CRUD clínica", "~CRUD · escopo"]),
+    ("Notificações push da agenda neste dispositivo (`/api/push`)", ["~Próprio", "~Próprio", "~Próprio", "~Próprio", "~Próprio", "~Próprio"]),
     ("CBHPM", ["R + importar", "R", "R", "R", "R + importar", "R"]),
     ("Hospitais, convênios e OPME", ["R", "R", "R", "R", "R", "R"]),
     ("Licença própria", ["R", "R", "R", "R", "R", "R"]),
@@ -212,7 +214,7 @@ DIVERGENCES = [
 
 RULES = [
     "O usuário somente acessa dados da clínica selecionada na sessão (`ClinicaId` do JWT); consultas sem clínica resolvida falham fechadas.",
-    "No plano `Parcial`, rotas de usuários, pacientes (inclui CBHPM, hospitais, convênios e OPME), faturamento médico, grupos médicos e agenda exigem o módulo contratado e retornam `403` quando ausente. Administrador e SuperAdministrador não são bloqueados por essa regra na API.",
+    "No plano `Parcial`, rotas de usuários, pacientes (inclui CBHPM, hospitais, convênios e OPME), faturamento médico, grupos médicos e agenda (inclui `/api/push`) exigem o módulo contratado e retornam `403` quando ausente. Administrador e SuperAdministrador não são bloqueados por essa regra na API.",
     "Assinatura suspensa, cancelada ou vencida e licenças individuais de médicos podem bloquear funcionalidades licenciadas (`Dashboard.Visualizar`, `Pacientes.Visualizar`, `Pacientes.Gerenciar`, `Cbhpm.Consultar`).",
     "Médicos enxergam pacientes, faturamentos, atendimentos, arquivos, observações e eventos conforme seu vínculo e seus grupos médicos.",
     "O clima do Painel inicial (`/api/clima`: previsão, avisos meteorológicos e municípios) usa dados públicos do INMET e do IBGE, sem dado de clínica ou pessoal: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não e a cidade são preferências de cada usuário no navegador.",

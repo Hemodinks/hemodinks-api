@@ -152,6 +152,7 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Pacientes", "Reativar", HttpMethod.Post, "/api/pacientes/999999/reativacao", PatientDeleters),
 
             Probe("Faturamento medico", "Visualizar", HttpMethod.Get, "/api/faturamentos-medicos/", ClinicalOperators),
+            Probe("Faturamento medico", "Indicadores", HttpMethod.Get, "/api/faturamentos-medicos/indicadores", ClinicalOperators),
 
             Probe("Grupos medicos", "Listar", HttpMethod.Get, "/api/grupos-medicos/", AdministratorsAndController),
             Probe("Grupos medicos", "Cadastrar", HttpMethod.Post, "/api/grupos-medicos/",
@@ -159,6 +160,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Grupos medicos", "Alterar", HttpMethod.Put, "/api/grupos-medicos/999999", AdministratorsAndController, BodyKind.EmptyJson),
             Probe("Grupos medicos", "Excluir", HttpMethod.Delete, "/api/grupos-medicos/999999", AdministratorsAndController),
 
+            Probe("Notificacoes push", "Chave publica", HttpMethod.Get, "/api/push/chave-publica", AllProfiles),
+            Probe("Notificacoes push", "Registrar dispositivo", HttpMethod.Post, "/api/push/inscricoes", AllProfiles, BodyKind.EmptyJson),
+            Probe("Notificacoes push", "Remover dispositivo", HttpMethod.Delete, "/api/push/inscricoes", AllProfiles, BodyKind.EmptyJson),
             Probe("Agenda", "Listar", HttpMethod.Get, "/api/events/", AllProfiles),
             Probe("Agenda", "Cadastrar", HttpMethod.Post, "/api/events/", AllProfiles, BodyKind.EmptyJson),
             Probe("Agenda", "Alterar", HttpMethod.Put, "/api/events/999999", AllProfiles, BodyKind.EmptyJson),

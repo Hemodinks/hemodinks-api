@@ -1,4 +1,5 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.Push;
 using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using MediatR;
@@ -15,11 +16,13 @@ public sealed class EventCommandHandler :
 {
     private readonly IEventFeatureDbContext _context;
     private readonly IClinicaContext _clinicaContext;
+    private readonly IAgendaPushNotifier? _pushNotifier;
 
-    public EventCommandHandler(IEventFeatureDbContext context, IClinicaContext clinicaContext)
+    public EventCommandHandler(IEventFeatureDbContext context, IClinicaContext clinicaContext, IAgendaPushNotifier? pushNotifier = null)
     {
         _context = context;
         _clinicaContext = clinicaContext;
+        _pushNotifier = pushNotifier;
     }
 
     public async Task<EventDto> Handle(CreateEventCommand request, CancellationToken cancellationToken)
@@ -39,6 +42,11 @@ public sealed class EventCommandHandler :
             request.CurrentUser,
             cancellationToken);
 
+        if (request.Request.PacienteId.HasValue)
+        {
+            await EventCommandQueries.EnsurePacienteAccessibleAsync(_context, request.Request.PacienteId.Value, request.CurrentUser, cancellationToken);
+        }
+
         var ev = EventFeatureRules.ApplyRequest(
             new Event(),
             request.Request,
@@ -46,11 +54,18 @@ public sealed class EventCommandHandler :
             medicalUserId,
             isCreate: true);
         ev.ClinicaId = clinicaId;
+        ev.PacienteId = request.Request.PacienteId;
         ev.CreatedByUserId = request.CurrentUser.Id;
 
-        EventNotificationMutations.AddAgendaNotifications(_context, ev, request.CurrentUser, request.Request, clinicaId);
+        var recipients = EventNotificationMutations.AddAgendaNotifications(_context, ev, request.CurrentUser, request.Request, clinicaId);
         _context.Events.Add(ev);
         await _context.SaveChangesAsync(cancellationToken);
+
+        // #460: aviso push sem conteúdo aos dispositivos dos destinatários. Nunca lança.
+        if (_pushNotifier != null && recipients.Count > 0)
+        {
+            await _pushNotifier.NotifyAsync(clinicaId, recipients, cancellationToken);
+        }
 
         return await EventCommandQueries.FindEventDtoAsync(_context, ev.Id, cancellationToken);
     }
@@ -80,12 +95,19 @@ public sealed class EventCommandHandler :
 
         EventFeatureRules.ResolveNotificationRecipientUserIds(_context, request.CurrentUser, request.Request);
 
+        // #461: só valida quando o vínculo muda; manter o paciente já vinculado não exige acesso à ficha.
+        if (request.Request.PacienteId.HasValue && request.Request.PacienteId != ev.PacienteId)
+        {
+            await EventCommandQueries.EnsurePacienteAccessibleAsync(_context, request.Request.PacienteId.Value, request.CurrentUser, cancellationToken);
+        }
+
         EventFeatureRules.ApplyRequest(
             ev,
             request.Request,
             ownerUserId,
             medicalUserId,
             isCreate: false);
+        ev.PacienteId = request.Request.PacienteId;
 
         await _context.SaveChangesAsync(cancellationToken);
 

@@ -404,6 +404,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/faturamentos-medicos/historico/arquivos` | Adm, Méd, Ctrl, SA, Eq |
 | `DELETE` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}/download` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/faturamentos-medicos/indicadores` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/faturamentos-medicos/historico/{ano}/{mes}/arquivos` | Adm, Ctrl, SA |
 
 ### Faturamento (lotes, glosas e recursos)
@@ -483,6 +484,14 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `POST` | `/api/events/{id}/complete` | Autenticado (Eq: operador identificado) |
 | `GET` | `/api/events/{id}/email-notification` | Autenticado |
 | `POST` | `/api/events/{id}/email-notification` | Autenticado (Eq: operador identificado) |
+
+### Notificações push (agenda)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/push/chave-publica` | Autenticado |
+| `POST` | `/api/push/inscricoes` | Autenticado |
+| `DELETE` | `/api/push/inscricoes` | Autenticado |
 
 ### CBHPM
 

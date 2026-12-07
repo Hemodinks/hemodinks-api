@@ -150,6 +150,12 @@ public interface IEventDataDbContext
     DbSet<AgendaNotification> AgendaNotifications { get; }
 }
 
+// #460: inscrições Web Push (por clínica e usuário).
+public interface IPushFeatureDbContext : IUnitOfWork
+{
+    DbSet<InscricaoPush> InscricoesPush { get; }
+}
+
 public interface IFinancialDataDbContext : IFinanceEndpointDbContext
 {
     DbSet<AtendimentoProcedimento> AtendimentoProcedimentos { get; }
@@ -230,7 +236,8 @@ public interface IEventFeatureDbContext :
     IUnitOfWork,
     IGlobalIdentityDbContext,
     IMedicalUserScopeDbContext,
-    IEventDataDbContext;
+    IEventDataDbContext,
+    IPatientDataDbContext;
 
 public interface IFinanceFeatureDbContext :
     IUnitOfWork,

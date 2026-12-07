@@ -46,6 +46,11 @@ public class Event : IClinicaOwnedEntity
 
     public DateTime? NextReminderAt { get; set; }
 
+    // #461: cirurgia/atendimento agendado para um paciente da mesma clínica (opcional).
+    public int? PacienteId { get; set; }
+
+    public Paciente? Paciente { get; set; }
+
     public bool IsCompleted { get; set; }
 
     public DateTime? CompletedAt { get; set; }

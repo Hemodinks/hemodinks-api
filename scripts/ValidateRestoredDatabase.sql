@@ -1,5 +1,5 @@
 -- Issue #184: logical integrity of an isolated, quiescent restored copy ONLY.
--- Schema contract: 20261202144104_AddNotificacoesPlataforma and the current EF model.
+-- Schema contract: 20261207183638_AddInscricoesPush and the current EF model.
 -- Run in a dedicated connection after setting SESSION_CONTEXT key
 -- Restore184ExpectedDatabase to the exact restored database name (nvarchar).
 -- Require database SELECT + VIEW DEFINITION. Execute with a client that exits on
@@ -32,7 +32,7 @@ BEGIN TRY
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
     DECLARE @currentSchema bit;
     EXEC sys.sp_executesql
-        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261202144104_AddNotificacoesPlataforma'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
+        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261207183638_AddInscricoesPush'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
         N'@valid bit OUTPUT', @valid = @currentSchema OUTPUT;
     IF COALESCE(@currentSchema, 0) <> 1
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
@@ -89,6 +89,7 @@ BEGIN TRY
 (N'FK_EventEmailDeliveries_Users_ClinicaId_RecipientUserId', N'EventEmailDeliveries', N'Users', N'ClinicaId,RecipientUserId', N'ClinicaId,Id'),
 (N'FK_EventEmailDeliveries_Users_ClinicaId_SenderUserId', N'EventEmailDeliveries', N'Users', N'ClinicaId,SenderUserId', N'ClinicaId,Id'),
 (N'FK_Events_Clinicas_ClinicaId', N'Events', N'Clinicas', N'ClinicaId', N'Id'),
+(N'FK_Events_Pacientes_ClinicaId_PacienteId', N'Events', N'Pacientes', N'ClinicaId,PacienteId', N'ClinicaId,Id'),
 (N'FK_Events_Users_ClinicaId_CreatedByUserId', N'Events', N'Users', N'ClinicaId,CreatedByUserId', N'ClinicaId,Id'),
 (N'FK_Events_Users_ClinicaId_MedicalUserId', N'Events', N'Users', N'ClinicaId,MedicalUserId', N'ClinicaId,Id'),
 (N'FK_Events_Users_ClinicaId_UserId', N'Events', N'Users', N'ClinicaId,UserId', N'ClinicaId,Id'),
@@ -112,6 +113,8 @@ BEGIN TRY
 (N'FK_GruposMedicos_Clinicas_ClinicaId', N'GruposMedicos', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_Hospitais_Clinicas_ClinicaId', N'Hospitais', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_IdempotencyRequests_Clinicas_ClinicaId', N'IdempotencyRequests', N'Clinicas', N'ClinicaId', N'Id'),
+(N'FK_InscricoesPush_Clinicas_ClinicaId', N'InscricoesPush', N'Clinicas', N'ClinicaId', N'Id'),
+(N'FK_InscricoesPush_Users_ClinicaId_UserId', N'InscricoesPush', N'Users', N'ClinicaId,UserId', N'ClinicaId,Id'),
 (N'FK_Licencas_Clinicas_ClinicaId', N'Licencas', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_Licencas_Users_ClinicaId_UserId', N'Licencas', N'Users', N'ClinicaId,UserId', N'ClinicaId,Id'),
 (N'FK_MfaCodigosRecuperacao_UsuariosGlobais_UsuarioGlobalId', N'MfaCodigosRecuperacao', N'UsuariosGlobais', N'UsuarioGlobalId', N'Id'),

@@ -39,6 +39,9 @@ public sealed class EventRequest
     public List<int> NotificationUserIds { get; set; } = [];
 
     public List<int> NotificationGroupIds { get; set; } = [];
+
+    // #461: paciente da clínica ativa que o usuário pode acessar (mesmo escopo da ficha); null desvincula.
+    public int? PacienteId { get; set; }
 }
 
 public sealed class EventDto
@@ -83,6 +86,9 @@ public sealed class EventDto
     public bool IsCompleted { get; set; }
 
     public DateTime? CompletedAt { get; set; }
+
+    // #461: só o identificador; os dados do paciente continuam atrás das regras da ficha.
+    public int? PacienteId { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
