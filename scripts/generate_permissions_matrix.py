@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "23/11/2026"
+UPDATED = "07/12/2026"
 
 CSS = r"""
     :root {
@@ -169,6 +169,7 @@ API_MATRIX = [
     ("Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`)", ["C", "C", NO, "C", "C", "C"]),
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
     ("Atendimentos cirúrgicos", ["CRUD", "~CRUD · escopo", NO, "CRUD", "CRUD", NO]),
     ("Faturamentos, glosas e recursos", ["CRUD", "~R · escopo", NO, "CRUD", "CRUD", NO]),

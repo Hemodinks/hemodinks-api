@@ -1,6 +1,6 @@
 # Matriz de perfis e permissões
 
-Atualizado em 23/11/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
+Atualizado em 07/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
 
 Esta documentação descreve o comportamento efetivamente aplicado na API e a visibilidade atual da interface. As permissões sempre acumulam estas restrições:
 
@@ -68,6 +68,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`) | C | C | — | C | C | C |
 | Ligar auditoria de alterações de pacientes e atendimentos | Sim | — | — | — | Sim · clínica ativa | — |
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
+| Indicadores da clínica (`/api/faturamentos-medicos/indicadores`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
 | Atendimentos cirúrgicos | CRUD | CRUD · escopo | — | CRUD | CRUD | — |
 | Faturamentos, glosas e recursos | CRUD | R · escopo | — | CRUD | CRUD | — |

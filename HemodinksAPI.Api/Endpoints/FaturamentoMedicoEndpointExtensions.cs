@@ -22,6 +22,12 @@ public static class FaturamentoMedicoEndpointExtensions
             .WithSummary("Listar faturamentos medicos")
             .RequireAuthorization("FaturamentoMedicoVisualizar");
 
+        // #462: indicadores de gestão (tempo até consolidar, até receber, taxa de glosa) no recorte do faturamento.
+        group.MapGet("/indicadores", GetIndicadores)
+            .WithName("GetIndicadoresClinica")
+            .WithSummary("Indicadores de gestão da clínica")
+            .RequireAuthorization("FaturamentoMedicoVisualizar");
+
         group.MapGet("/historico/arquivos", async (
                 int? ano,
                 int? mes,
@@ -110,6 +116,31 @@ public static class FaturamentoMedicoEndpointExtensions
 
             return Results.Ok(result);
         }, logger, "Erro ao buscar faturamentos medicos", "Erro ao buscar faturamentos medicos");
+    }
+
+    private static Task<IResult> GetIndicadores(
+        int? meses,
+        ClaimsPrincipal claimsPrincipal,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+        {
+            var currentUser = GetRequiredCurrentUser(claimsPrincipal);
+            if (meses is < 1 or > GetIndicadoresClinicaQuery.MesesMaximo)
+            {
+                return Results.BadRequest(new { message = $"Informe de 1 a {GetIndicadoresClinicaQuery.MesesMaximo} meses." });
+            }
+
+            return Results.Ok(await mediator.Send(new GetIndicadoresClinicaQuery
+            {
+                Meses = meses ?? GetIndicadoresClinicaQuery.MesesPadrao,
+                CurrentUserId = currentUser.Id,
+                CurrentPerfilId = currentUser.PerfilId,
+                CurrentEquipeId = currentUser.EquipeId
+            }, cancellationToken));
+        }, logger, "Erro ao buscar indicadores da clinica", "Erro ao buscar indicadores da clinica");
     }
 
     private static CurrentUserContext GetRequiredCurrentUser(ClaimsPrincipal claimsPrincipal)
