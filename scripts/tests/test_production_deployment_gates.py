@@ -473,8 +473,13 @@ class PublishRevisionReuseTests(unittest.TestCase):
     STORAGE_SECRETS = ("azurestorage-connectionstring", "storagefunctions-functionkey")
     STORAGE_ENV = [{"name": "AzureStorage__ConnectionString", "secretRef": "azurestorage-connectionstring"},
                    {"name": "StorageFunctions__FunctionKey", "secretRef": "storagefunctions-functionkey"}]
-    REQUIRED_SECRETS = CPF_SECRETS + STORAGE_SECRETS
-    REQUIRED_ENV = CPF_ENV + STORAGE_ENV
+    # #460: chaves VAPID do Web Push.
+    PUSH_SECRETS = ("push-vapid-public-key", "push-vapid-private-key", "push-vapid-subject")
+    PUSH_ENV = [{"name": "Push__VapidPublicKey", "secretRef": "push-vapid-public-key"},
+                {"name": "Push__VapidPrivateKey", "secretRef": "push-vapid-private-key"},
+                {"name": "Push__Subject", "secretRef": "push-vapid-subject"}]
+    REQUIRED_SECRETS = CPF_SECRETS + STORAGE_SECRETS + PUSH_SECRETS
+    REQUIRED_ENV = CPF_ENV + STORAGE_ENV + PUSH_ENV
 
     def run_step(self, step, *, same_revision=True, color="blue", mismatch=None,
                  scenario="healthy", already_current="true", cpf_secrets=REQUIRED_SECRETS, existing_candidate_env=None,
@@ -625,6 +630,21 @@ az() {
         # Variaveis sem segredo continuam sendo copiadas da revisao ativa.
         self.assertIn({"name": "AzureStorage__ContainerName", "value": "profile-photos"}, env)
 
+    def test_new_candidate_references_push_vapid_secrets(self):
+        plaintext = [{"name": "Push__VapidPrivateKey", "value": "plain-vapid-private-key"},
+                     {"name": "Push__Subject", "value": "mailto:old@example.com"}]
+        result, output, mutations = self.run_step("Create candidate revision with zero traffic",
+                                                  same_revision=False, active_extra_env=plaintext)
+        self.assertEqual(0, result.returncode, result.stderr)
+        env = self.candidate_env()
+        names = [entry["name"] for entry in env]
+        self.assertEqual(len(names), len(set(names)), "variavel duplicada")
+        for expected in self.PUSH_ENV:
+            self.assertIn(expected, env)
+        patch = json.dumps(self.last_patch)
+        self.assertNotIn("plain-vapid-private-key", patch)
+        self.assertNotIn("old@example.com", patch)
+
     def test_new_candidate_limits_new_relic_log_forwarding_and_enables_session_snapshot(self):
         stale = [{"name": "NEW_RELIC_APPLICATION_LOGGING_FORWARDING_LOG_LEVEL_DENYLIST", "value": ""},
                  {"name": "NEW_RELIC_APPLICATION_LOGGING_FORWARDING_CONTEXT_DATA_INCLUDE", "value": "UserId"}]
@@ -674,7 +694,10 @@ az() {
                              self.STORAGE_ENV[1]]
         for broken in ([], self.CPF_ENV[:2], [{**self.CPF_ENV[0], "secretRef": "other"}, *self.CPF_ENV[1:]],
                        self.CPF_ENV, self.CPF_ENV + plaintext_storage,
-                       self.CPF_ENV + [{**self.STORAGE_ENV[0], "secretRef": "other"}, self.STORAGE_ENV[1]]):
+                       self.CPF_ENV + [{**self.STORAGE_ENV[0], "secretRef": "other"}, self.STORAGE_ENV[1]],
+                       self.CPF_ENV + self.STORAGE_ENV,
+                       self.CPF_ENV + self.STORAGE_ENV + [{**self.PUSH_ENV[1], "secretRef": "other"},
+                                                          self.PUSH_ENV[0], self.PUSH_ENV[2]]):
             with self.subTest(env=[e["name"] for e in broken]):
                 result, output, mutations = self.run_step("Create candidate revision with zero traffic",
                                                           same_revision=False, existing_candidate_env=broken)

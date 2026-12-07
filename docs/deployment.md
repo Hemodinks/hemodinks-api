@@ -133,6 +133,9 @@ Crie ou atualize estes secrets **antes** do deploy; sem eles o deploy falha com 
 | --- | --- | --- |
 | `azurestorage-connectionstring` | Connection string da storage de producao | `AzureStorage__ConnectionString` |
 | `storagefunctions-functionkey` | Host key da Function App `hemodinks-workers-production` | `StorageFunctions__FunctionKey` |
+| `push-vapid-public-key` | Chave publica VAPID de producao (#460) | `Push__VapidPublicKey` |
+| `push-vapid-private-key` | Chave privada VAPID de producao (#460) | `Push__VapidPrivateKey` |
+| `push-vapid-subject` | `mailto:` de contato do Web Push (#460) | `Push__Subject` |
 
 Rotacao sem indisponibilidade:
 

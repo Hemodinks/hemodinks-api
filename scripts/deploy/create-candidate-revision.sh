@@ -65,12 +65,16 @@ fi
 # Variaveis com segredo: nunca sao copiadas da revisao ativa (um "value" em texto puro morre aqui);
 # a candidata sempre as referencia por secretRef. CPF em repouso (#227): a API nao sobe sem eles.
 # Storage e function key das Functions: antes ficavam como value legivel por qualquer Reader (#288).
+# Chaves VAPID do Web Push (#460): sem elas a API desliga o push; aqui sao obrigatorias para nao sumirem num deploy.
 secret_env_json='[
   {"name": "CpfProtection__CertificateBase64", "secretRef": "cpf-protection-certificate"},
   {"name": "CpfProtection__CertificatePassword", "secretRef": "cpf-protection-certificate-password"},
   {"name": "CpfProtection__LookupHashKey", "secretRef": "cpf-protection-lookup-hash-key"},
   {"name": "AzureStorage__ConnectionString", "secretRef": "azurestorage-connectionstring"},
-  {"name": "StorageFunctions__FunctionKey", "secretRef": "storagefunctions-functionkey"}
+  {"name": "StorageFunctions__FunctionKey", "secretRef": "storagefunctions-functionkey"},
+  {"name": "Push__VapidPublicKey", "secretRef": "push-vapid-public-key"},
+  {"name": "Push__VapidPrivateKey", "secretRef": "push-vapid-private-key"},
+  {"name": "Push__Subject", "secretRef": "push-vapid-subject"}
 ]'
 # Confere so os nomes (nunca os valores) e falha antes de qualquer mutacao.
 secret_names="$(az containerapp secret list \
@@ -226,7 +230,7 @@ if existing_candidate_json="$(az containerapp revision show \
       | {name, secretRef}]
     | sort_by(.name) == ($secret_env | sort_by(.name))
   ' <<<"$existing_candidate_json" >/dev/null; then
-    echo "::error::Existing candidate does not reference the required secrets (CPF protection, storage, function key). Delete or deactivate it and rerun the deploy."
+    echo "::error::Existing candidate does not reference the required secrets (CPF protection, storage, function key, VAPID push). Delete or deactivate it and rerun the deploy."
     exit 8
   fi
   echo "::notice::Reusing existing candidate revision '$candidate_revision'."
