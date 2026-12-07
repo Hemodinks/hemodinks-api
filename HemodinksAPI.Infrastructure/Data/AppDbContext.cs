@@ -15,6 +15,7 @@ public partial class AppDbContext : DbContext,
     ICbhpmFeatureDbContext,
     IMedicalGroupFeatureDbContext,
     IEventFeatureDbContext,
+    IPushFeatureDbContext,
     IEventEmailFeatureDbContext,
     IFinanceFeatureDbContext,
     IFaturamentoMedicoFeatureDbContext,
@@ -126,6 +127,7 @@ public partial class AppDbContext : DbContext,
     public DbSet<Event> Events { get; set; } = null!;
 
     public DbSet<AgendaNotification> AgendaNotifications { get; set; } = null!;
+    public DbSet<InscricaoPush> InscricoesPush { get; set; } = null!;
 
     public DbSet<IdempotencyRequest> IdempotencyRequests { get; set; } = null!;
 

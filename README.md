@@ -485,6 +485,14 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/events/{id}/email-notification` | Autenticado |
 | `POST` | `/api/events/{id}/email-notification` | Autenticado (Eq: operador identificado) |
 
+### Notificações push (agenda)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/push/chave-publica` | Autenticado |
+| `POST` | `/api/push/inscricoes` | Autenticado |
+| `DELETE` | `/api/push/inscricoes` | Autenticado |
+
 ### CBHPM
 
 | Método | Rota | Acesso |

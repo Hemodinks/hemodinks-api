@@ -114,6 +114,14 @@ public static partial class ApiServiceCollectionExtensions
                 : provider.GetRequiredService<SmtpEventEmailSender>();
         });
         services.AddScoped<EventEmailDeliveryProcessor>();
+        // #460: Web Push da agenda (sem conteúdo, VAPID). Sem Push:VapidPublicKey/VapidPrivateKey/Subject fica desligado.
+        services.Configure<PushOptions>(configuration.GetSection(PushOptions.SectionName));
+        services.AddHttpClient(VapidWebPushSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(5))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            .RedactLoggedHeaders(["Authorization"]);
+        services.AddSingleton<HemodinksAPI.Application.Features.Push.IWebPushSender, VapidWebPushSender>();
+        services.AddScoped<HemodinksAPI.Application.Features.Push.IAgendaPushNotifier, HemodinksAPI.Application.Features.Push.AgendaPushNotifier>();
+        services.AddScoped<HemodinksAPI.Application.Features.Push.PushSubscriptionService>();
         // "Deixe sua mensagem": email com anexos pelo mesmo SMTP e notificação de plataforma aos SuperAdmins.
         services.AddScoped<HemodinksAPI.Application.Data.ISupportDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<HemodinksAPI.Application.Features.Support.ISupportAttachmentValidator, SupportAttachmentValidator>();

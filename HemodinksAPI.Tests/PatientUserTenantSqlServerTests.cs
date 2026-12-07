@@ -61,6 +61,9 @@ public sealed class PatientUserTenantSqlServerTests
             var mfaMigration = new Schema_Mfa();
             // #461: FK composta Events -> Pacientes(ClinicaId, Id) depende da chave alternativa de Pacientes.
             var eventPatientMigration = new AddEventPacienteId();
+            // #460: FK composta InscricoesPush -> Users(ClinicaId, Id).
+            var pushMigration = new AddInscricoesPush();
+            await ExecuteOperations(context, pushMigration.DownOperations);
             await ExecuteOperations(context, eventPatientMigration.DownOperations);
             await ExecuteOperations(context, mfaMigration.DownOperations);
             await ExecuteOperations(context, creatorMigration.DownOperations);
@@ -82,6 +85,7 @@ public sealed class PatientUserTenantSqlServerTests
             await ExecuteOperations(context, creatorMigration.UpOperations);
             await ExecuteOperations(context, mfaMigration.UpOperations);
             await ExecuteOperations(context, eventPatientMigration.UpOperations);
+            await ExecuteOperations(context, pushMigration.UpOperations);
 
             // Raw SQL bypasses SaveChanges validation and exercises actual database constraints.
             await AssertForeignKeyViolation(() => context.Database.ExecuteSqlInterpolatedAsync(
