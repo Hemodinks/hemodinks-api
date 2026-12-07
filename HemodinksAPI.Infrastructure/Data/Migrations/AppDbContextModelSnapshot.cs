@@ -1303,6 +1303,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<int?>("PacienteId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ReminderPeriodMinutes")
                         .HasColumnType("int");
 
@@ -1329,6 +1332,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.HasIndex("ClinicaId", "CreatedByUserId");
 
                     b.HasIndex("ClinicaId", "MedicalUserId");
+
+                    b.HasIndex("ClinicaId", "PacienteId");
 
                     b.HasIndex("ClinicaId", "UserId");
 
@@ -3681,6 +3686,12 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasPrincipalKey("ClinicaId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("HemodinksAPI.Domain.Models.Paciente", "Paciente")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId", "PacienteId")
+                        .HasPrincipalKey("ClinicaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HemodinksAPI.Domain.Models.User", "User")
                         .WithMany("Events")
                         .HasForeignKey("ClinicaId", "UserId")
@@ -3691,6 +3702,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Navigation("Clinica");
 
                     b.Navigation("MedicalUser");
+
+                    b.Navigation("Paciente");
 
                     b.Navigation("User");
                 });
