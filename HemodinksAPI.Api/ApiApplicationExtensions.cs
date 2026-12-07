@@ -23,6 +23,7 @@ public static partial class ApiApplicationExtensions
             .AllowAnonymous();
 
         app.MapDashboardEndpoints();
+        app.MapPushEndpoints();
         app.MapCbhpmEndpoints();
         app.MapHospitalEndpoints();
         app.MapConvenioEndpoints();

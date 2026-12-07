@@ -2042,6 +2042,47 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.ToTable("IdempotencyRequests", (string)null);
                 });
 
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.InscricaoPush", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AtualizadaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ClinicaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CriadaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("EndpointHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicaId", "EndpointHash")
+                        .IsUnique();
+
+                    b.HasIndex("ClinicaId", "UserId");
+
+                    b.ToTable("InscricoesPush", (string)null);
+                });
+
             modelBuilder.Entity("HemodinksAPI.Domain.Models.Licenca", b =>
                 {
                     b.Property<int>("Id")
@@ -3931,6 +3972,26 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Clinica");
+                });
+
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.InscricaoPush", b =>
+                {
+                    b.HasOne("HemodinksAPI.Domain.Models.Clinica", "Clinica")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HemodinksAPI.Domain.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId", "UserId")
+                        .HasPrincipalKey("ClinicaId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinica");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("HemodinksAPI.Domain.Models.Licenca", b =>

@@ -6,7 +6,8 @@ namespace HemodinksAPI.Application.Features.Events.Commands;
 
 internal static class EventNotificationMutations
 {
-    public static void AddAgendaNotifications(
+    // Devolve os destinatários (para o aviso push, #460).
+    public static IReadOnlyCollection<int> AddAgendaNotifications(
         IEventFeatureDbContext context,
         Event ev,
         CurrentUserContext currentUser,
@@ -16,7 +17,7 @@ internal static class EventNotificationMutations
         var recipientUserIds = EventFeatureRules.ResolveNotificationRecipientUserIds(context, currentUser, request);
         if (recipientUserIds.Count == 0)
         {
-            return;
+            return [];
         }
 
         var title = ev.Title.Trim();
@@ -37,5 +38,7 @@ internal static class EventNotificationMutations
                 CreatedAt = DateTime.UtcNow
             });
         }
+
+        return recipientUserIds.ToArray();
     }
 }

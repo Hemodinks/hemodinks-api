@@ -43,6 +43,7 @@ public static partial class ApiServiceCollectionExtensions
         services.AddScoped<ICbhpmFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IMedicalGroupFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IEventFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+        services.AddScoped<IPushFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IFinanceFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IFaturamentoMedicoFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IDashboardFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());

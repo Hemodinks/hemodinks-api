@@ -68,7 +68,8 @@ public sealed class ClinicaModuleAccessMiddleware
             || path.StartsWithSegments("/api/opme")) return ClinicaModulos.Pacientes;
         if (path.StartsWithSegments("/api/faturamentos-medicos")) return ClinicaModulos.Faturamento;
         if (path.StartsWithSegments("/api/grupos-medicos")) return ClinicaModulos.GruposMedicos;
-        if (path.StartsWithSegments("/api/events")) return ClinicaModulos.Agenda;
+        if (path.StartsWithSegments("/api/events")
+            || path.StartsWithSegments("/api/push")) return ClinicaModulos.Agenda;
         return null;
     }
 }

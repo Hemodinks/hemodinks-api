@@ -1,4 +1,5 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.Push;
 using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using MediatR;
@@ -15,11 +16,13 @@ public sealed class EventCommandHandler :
 {
     private readonly IEventFeatureDbContext _context;
     private readonly IClinicaContext _clinicaContext;
+    private readonly IAgendaPushNotifier? _pushNotifier;
 
-    public EventCommandHandler(IEventFeatureDbContext context, IClinicaContext clinicaContext)
+    public EventCommandHandler(IEventFeatureDbContext context, IClinicaContext clinicaContext, IAgendaPushNotifier? pushNotifier = null)
     {
         _context = context;
         _clinicaContext = clinicaContext;
+        _pushNotifier = pushNotifier;
     }
 
     public async Task<EventDto> Handle(CreateEventCommand request, CancellationToken cancellationToken)
@@ -54,9 +57,15 @@ public sealed class EventCommandHandler :
         ev.PacienteId = request.Request.PacienteId;
         ev.CreatedByUserId = request.CurrentUser.Id;
 
-        EventNotificationMutations.AddAgendaNotifications(_context, ev, request.CurrentUser, request.Request, clinicaId);
+        var recipients = EventNotificationMutations.AddAgendaNotifications(_context, ev, request.CurrentUser, request.Request, clinicaId);
         _context.Events.Add(ev);
         await _context.SaveChangesAsync(cancellationToken);
+
+        // #460: aviso push sem conteúdo aos dispositivos dos destinatários. Nunca lança.
+        if (_pushNotifier != null && recipients.Count > 0)
+        {
+            await _pushNotifier.NotifyAsync(clinicaId, recipients, cancellationToken);
+        }
 
         return await EventCommandQueries.FindEventDtoAsync(_context, ev.Id, cancellationToken);
     }
