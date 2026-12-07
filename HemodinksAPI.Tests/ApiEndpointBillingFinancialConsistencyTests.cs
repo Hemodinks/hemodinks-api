@@ -62,6 +62,51 @@ public sealed class ApiEndpointBillingFinancialConsistencyTests : ApiEndpointTes
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/faturamentos-medicos/")).StatusCode);
     }
 
+    // #462: indicadores no nivel HTTP. Admin da clinica 177 (mesmo forjando o slug da clinica padrao) so ve os
+    // numeros da propria clinica; "meses" fora de 1..12 e recusado.
+    [Fact]
+    public async Task Indicadores_OnlyCountCallerClinic_AndRejectInvalidMonths()
+    {
+        using var factory = new HemodinksApiFactory();
+        var consolidacao = DateTime.UtcNow.Date;
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ClinicaContext>().SetPlatformScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Clinicas.Add(new Clinica { Id = 177, Nome = "TENANT-177", Slug = "tenant-177", Ativa = true });
+            db.Users.Add(new User
+            {
+                Id = 17700, ClinicaId = 177, Nome = "ACTOR-177", Email = "actor177@example.test", Telefone = string.Empty,
+                Senha = new PasswordHasher().HashPassword(TestPasswords.Valid), PerfilId = Perfil.AdministradorId,
+                Ativo = true, PrecisaTrocarSenha = false
+            });
+            var outra = Billing176Record(17701, 1);
+            outra.DataAtendimento = consolidacao;
+            outra.FaturamentoMedico!.HonorariosCirurgiao = 5000m;
+            var propria = Billing176Record(17702, 177);
+            propria.DataAtendimento = consolidacao;
+            db.Pacientes.AddRange(outra, propria);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, "tenant-177", "actor177@example.test", TestPasswords.Valid);
+        client.DefaultRequestHeaders.Remove("X-Clinica-Slug");
+        client.DefaultRequestHeaders.Add("X-Clinica-Slug", Clinica.DefaultSlug);
+
+        using var response = await client.GetAsync("/api/faturamentos-medicos/indicadores?meses=1&clinicaId=1");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var payload = await ReadJsonAsync(response);
+        Assert.Equal(1, payload.RootElement.GetProperty("cirurgiasConsolidadas").GetInt32());
+        Assert.Equal(100.50m, payload.RootElement.GetProperty("valorFaturado").GetDecimal());
+
+        foreach (var meses in new[] { 0, 13 })
+        {
+            using var invalid = await client.GetAsync($"/api/faturamentos-medicos/indicadores?meses={meses}");
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        }
+    }
+
     private static Paciente Billing176Record(int id, int clinic) => new()
     {
         Id = id, ClinicaId = clinic, NomePaciente = string.Empty, StatusPago = true,
