@@ -14,6 +14,13 @@ texto genérico e abre `/agenda`. Custo zero: Web Push dos navegadores é gratui
 
 Sem as três chaves válidas o recurso fica **desligado**: `GET /api/push/chave-publica` responde `204` e o front não oferece a opção.
 
+Onde ficam:
+
+- Produção (Container Apps): secrets `push-vapid-public-key`, `push-vapid-private-key` e `push-vapid-subject`, gravados
+  como `secretRef` em toda revisão candidata por `scripts/deploy/create-candidate-revision.sh`; sem eles o deploy falha
+  com código 10, antes de qualquer mutação ([deployment.md](deployment.md)).
+- Homologação (Render): as três variáveis de ambiente do serviço, com par de chaves próprio (nunca o de produção).
+
 Gerar o par (uma vez por ambiente; trocar o par invalida as inscrições existentes):
 
 ```bash
