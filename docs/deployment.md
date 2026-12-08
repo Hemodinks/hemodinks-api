@@ -369,6 +369,7 @@ Variaveis que devem diferir da producao:
 | `CpfProtection__CertificateBase64` / `__CertificatePassword` / `__LookupHashKey` | gerar material proprio da homologacao (#227) |
 | `Frontend__ResetPasswordUrl` | `https://hemodinks-homologacao.gestao-saude.tec.br/reset-password` |
 | `NEW_RELIC_APP_NAME` | `Hemodinks API Confirmation`. Gravado pelo `publish-homologation` a cada publicacao, junto com a chave (secret `NEW_RELIC_LICENSE_KEY`), `CORECLR_ENABLE_PROFILING=1` e a mesma politica de logs da producao (so Warning+, contexto sem `UserId`) |
+| `Push__VapidPublicKey` / `__VapidPrivateKey` / `Push__Subject` | par VAPID proprio da homologacao. Gravado pelo `publish-homologation` a cada publicacao a partir dos secrets `HOMOLOGATION_PUSH_VAPID_*` do ambiente `homologation` (#470); sem eles o Render mantem os valores atuais |
 | `AzureStorage__ContainerName` | `profile-photos-confirmation` |
 | `AzureStorage__PatientFilesContainerName` | `patient-files-confirmation` |
 | `AsyncQueues__PasswordResetEnabled` | `false` para Render confirmation enviar o reset direto por SMTP e evitar worker antigo |

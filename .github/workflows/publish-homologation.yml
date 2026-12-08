@@ -242,6 +242,45 @@ jobs:
           put_env NEW_RELIC_LOG_CONSOLE "$AGENT_CONSOLE_LOG"
           curl --silent --max-time 30 --output /dev/null -X DELETE -H "Authorization: Bearer $RENDER_API_KEY"             "https://api.render.com/v1/services/$RENDER_SERVICE_ID/env-vars/NEWRELIC_LOG_CONSOLE" || true
           echo "New Relic APM settings applied to Render (Hemodinks API Confirmation). Agent console log: $AGENT_CONSOLE_LOG"
+      # #470: par VAPID do push da homologacao (par proprio, diferente da producao), gravado no Render antes do deploy.
+      # Sem nenhum dos tres secrets, so avisa e mantem o que ja esta no Render. Configuracao parcial ou fora do
+      # formato bloqueia antes de gravar qualquer coisa. Valores via jq e stdin, nunca na linha de comando nem no log.
+      - name: Configure Web Push (VAPID) on Render
+        shell: bash
+        env:
+          PUSH_VAPID_PUBLIC_KEY: ${{ secrets.HOMOLOGATION_PUSH_VAPID_PUBLIC_KEY }}
+          PUSH_VAPID_PRIVATE_KEY: ${{ secrets.HOMOLOGATION_PUSH_VAPID_PRIVATE_KEY }}
+          PUSH_VAPID_SUBJECT: ${{ secrets.HOMOLOGATION_PUSH_VAPID_SUBJECT }}
+        run: |
+          set -euo pipefail
+          configured=0
+          for name in PUSH_VAPID_PUBLIC_KEY PUSH_VAPID_PRIVATE_KEY PUSH_VAPID_SUBJECT; do
+            [ -n "${!name:-}" ] && configured=$((configured + 1))
+          done
+          if [ "$configured" -eq 0 ]; then
+            echo "::notice::Web Push not configured by this workflow: HOMOLOGATION_PUSH_VAPID_* secrets are missing; Render keeps its current values."
+            exit 0
+          fi
+          if [ "$configured" -ne 3 ]; then
+            echo "::error::Configure all three HOMOLOGATION_PUSH_VAPID_* secrets (public key, private key and subject) or none."
+            exit 1
+          fi
+          # Formato: publica = ponto P-256 de 65 bytes (87 caracteres base64url), privada = 32 bytes (43), subject mailto:/https.
+          if ! [[ "$PUSH_VAPID_PUBLIC_KEY" =~ ^B[A-Za-z0-9_-]{86}$ ]] || ! [[ "$PUSH_VAPID_PRIVATE_KEY" =~ ^[A-Za-z0-9_-]{43}$ ]] \
+            || ! [[ "$PUSH_VAPID_SUBJECT" =~ ^(mailto:.+|https://.+)$ ]]; then
+            echo "::error::HOMOLOGATION_PUSH_VAPID_* secrets are not in the expected format (base64url P-256 keys and mailto:/https subject)."
+            exit 1
+          fi
+          put_env() {
+            jq -n --arg value "$2" '{value: $value}' \
+              | curl --fail --silent --show-error --max-time 30 --output /dev/null \
+                  -X PUT -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' \
+                  --data-binary @- "https://api.render.com/v1/services/$RENDER_SERVICE_ID/env-vars/$1"
+          }
+          put_env Push__VapidPublicKey "$PUSH_VAPID_PUBLIC_KEY"
+          put_env Push__VapidPrivateKey "$PUSH_VAPID_PRIVATE_KEY"
+          put_env Push__Subject "$PUSH_VAPID_SUBJECT"
+          echo "Web Push (VAPID) settings applied to Render."
       - name: Deploy the verified commit and wait for Render
         id: render
         shell: bash
