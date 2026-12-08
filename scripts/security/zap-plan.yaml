@@ -1,0 +1,82 @@
+# Plano do ZAP Automation Framework para scripts/security/zap-baseline.sh (#474).
+# Só jobs passivos: importa as rotas do OpenAPI (uma requisição de exemplo por operação), faz o spider e espera a
+# varredura passiva. Não há job activeScan, ou seja, nenhum ataque. O alvo é sempre a API descartável do script.
+# O token do usuário do seed chega por ZAP_AUTH_HEADER/ZAP_AUTH_HEADER_VALUE/ZAP_AUTH_HEADER_SITE (suporte nativo do ZAP).
+env:
+  contexts:
+    - name: hemodinks-api
+      urls:
+        - ${ZAP_TARGET}
+      includePaths:
+        - ${ZAP_TARGET}.*
+  parameters:
+    # Avisos do importador do OpenAPI (operationId repetido entre GET e HEAD em /, /healthz, /readyz, /livez) não
+    # devem interromper o plano; o resultado de cada job aparece na saída.
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: clinica
+        matchType: req_header
+        matchString: X-Clinica-Slug
+        matchRegex: false
+        replacementString: hemodinks
+
+  # Falsos positivos triados em 08/12/2026, marcados só no ponto exato (regra + URL ou evidência); a regra segue ativa.
+  - type: alertFilter
+    alertFilters:
+      # 10111 "Authentication Request Identified": a heurística viu e-mail + outro campo no cadastro de paciente;
+      # não é login (o login é /api/users/authenticate).
+      - ruleId: 10111
+        newRisk: False Positive
+        url: .*/api/pacientes.*
+        urlRegex: true
+      # 10024 "Sensitive Information in URL": o padrão "user" casou com filtros por id (userId, MedicoUserIds) em
+      # /api/events, /api/pacientes e /api/auditoria-clinica. São ids numéricos, não segredo nem dado pessoal.
+      - ruleId: 10024
+        newRisk: False Positive
+        evidence: (?i)(Medico)?UserIds?
+        evidenceRegex: true
+
+  - type: openapi
+    parameters:
+      apiFile: /zap/wrk/openapi.json
+      targetUrl: ${ZAP_TARGET}
+      context: hemodinks-api
+
+  - type: spider
+    parameters:
+      context: hemodinks-api
+      maxDuration: 2
+
+  # Nenhuma regra passiva desligada: falso positivo vai no alertFilter acima, com o motivo.
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+    rules: []
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-report.html
+      reportTitle: HemoDinks API - ZAP baseline (passivo)
+  - type: report
+    parameters:
+      template: traditional-md
+      reportDir: /zap/wrk
+      reportFile: zap-report.md
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-report.json
