@@ -16,6 +16,7 @@ public sealed class EventReminderProcessorConcurrencyTests
     {
         var databaseName = $"HemodinksReminderLease_{Guid.NewGuid():N}";
         var connectionString = SqlServerTestConnection.Create(databaseName);
+        await SqlServerTestConnection.RequireFullTextSearchAsync(connectionString);
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connectionString).Options;
         var firstTenant = ClinicaContextFactory.CreateDefaultResolved();
         var secondTenant = ClinicaContextFactory.CreateDefaultResolved();

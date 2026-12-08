@@ -18,6 +18,8 @@ SQL_REQUIRED = {
     "HemodinksAPI.Tests.RefreshTokenFamilySqlServerTests.SqlServer_ConcurrentRotation_LoserGetsConflictAndLeavesNoFamilyRow",
     "HemodinksAPI.Tests.RefreshTokenFamilySqlServerTests.SqlServer_RefreshPurgesExpiredFamilyRows_AndDeletingSessionCascades",
     "HemodinksAPI.Tests.RefreshTokenFamilySqlServerTests.SqlServer_FamilyTokenFromClinicA_NeverRevokesOrRenewsSessionsOfClinicB",
+    # #471: localmente sem Full-Text Search ele e ignorado; no CI (imagem com FTS) tem de rodar e passar.
+    "HemodinksAPI.Tests.EventReminderProcessorConcurrencyTests.ProcessDueReminders_ClaimsEventBeforeSendingAcrossReplicas",
 }
 BROWSER_REQUIRED = {
     f'HemodinksAPI.Tests.LoginBrowserTests.Browser_UsesRealApi(scenario: "{scenario}")'
