@@ -1,6 +1,9 @@
 using HemodinksAPI.Infrastructure.Data;
 using HemodinksAPI.Infrastructure.HostedServices;
 using HemodinksAPI.Application.Services;
+using HemodinksAPI.Application.Security;
+using HemodinksAPI.Application.Utils;
+using HemodinksAPI.Infrastructure.Seeders;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -96,9 +99,30 @@ internal sealed class HemodinksApiFactory : WebApplicationFactory<Program>
             services.AddScoped<HemodinksAPI.Application.Features.Clinics.IPublicClinicDirectory, TestingPublicClinicDirectory>();
             services.AddScoped<HemodinksAPI.Application.Data.IDatabaseReadinessProbe, TestingDatabaseReadinessProbe>();
             services.AddScoped<IPasswordResetNotificationSender, TestingPasswordResetNotificationSender>();
+            // #475: o seed cria ~50 usuários com a mesma senha inicial e cada hash PBKDF2 (600 mil iterações) custa
+            // ~90 ms; era mais da metade da subida de cada factory. Só o seed reaproveita o hash, calculado uma vez
+            // por processo com o hasher real. Login, troca de senha e a verificação continuam com o hasher real.
+            services.AddScoped(provider => new UserSeeder(
+                provider.GetRequiredService<NewPasswordPolicy>(),
+                new SeedPasswordHashCache(provider.GetRequiredService<IPasswordHasher>()),
+                provider.GetRequiredService<IConfiguration>()));
 
             _configureServices?.Invoke(services);
         });
+    }
+
+    // Mesmo hash (e sal) para a mesma senha do seed em todas as factories do processo; só o UserSeeder usa.
+    private sealed class SeedPasswordHashCache(IPasswordHasher inner) : IPasswordHasher
+    {
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<string>> Hashes = new();
+
+        public string HashPassword(string password) =>
+            Hashes.GetOrAdd(password, value => new Lazy<string>(() => inner.HashPassword(value))).Value;
+
+        public bool VerifyPassword(string password, string hash) => inner.VerifyPassword(password, hash);
+
+        public PasswordVerificationResult VerifyPasswordWithRehash(string password, string hash) =>
+            inner.VerifyPasswordWithRehash(password, hash);
     }
 
     private sealed class TestingPasswordResetNotificationSender : IPasswordResetNotificationSender

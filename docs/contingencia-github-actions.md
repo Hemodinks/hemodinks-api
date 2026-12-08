@@ -82,7 +82,7 @@ O mesmo vale para a homologação: o `publish-homologation` só roda pelo própr
 
 ```bash
 export HEMODINKS_TEST_SQLSERVER_CONNECTION_STRING="Server=127.0.0.1,14330;User ID=sa;Password=<senha>;Encrypt=False;TrustServerCertificate=True;MultipleActiveResultSets=True"
-scripts/local/validar-como-ci.sh                  # completo, cerca de 30 min
+scripts/local/validar-como-ci.sh                  # completo, cerca de 15 min
 scripts/local/validar-como-ci.sh --sem-cobertura  # sem o coletor de cobertura
 ```
 
