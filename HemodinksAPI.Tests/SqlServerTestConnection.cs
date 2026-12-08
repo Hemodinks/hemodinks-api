@@ -27,6 +27,10 @@ internal static class SqlServerTestConnection
                 + "Use a imagem local hemodinks-sqlserver:2022-fts (PRIMEIRA_EXECUCAO.md).");
     }
 
+    // #475: a migration Baseline (DDL + catálogo full-text) no SQL Server recém-criado do CI, com o runner ocupado pela
+    // suíte em paralelo, passava dos 30 s padrão. Mesmo limite que FullMigrationReplaySqlServerTests já usa.
+    private const int MigrationCommandTimeoutSeconds = 120;
+
     public static string Create(string databaseName)
     {
         var configuredConnectionString = Environment.GetEnvironmentVariable(ConnectionStringEnvironmentVariable);
@@ -34,12 +38,13 @@ internal static class SqlServerTestConnection
         {
             var builder = new SqlConnectionStringBuilder(configuredConnectionString)
             {
-                InitialCatalog = databaseName
+                InitialCatalog = databaseName,
+                CommandTimeout = MigrationCommandTimeoutSeconds
             };
 
             return builder.ConnectionString;
         }
 
-        return $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+        return $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;Command Timeout={MigrationCommandTimeoutSeconds}";
     }
 }

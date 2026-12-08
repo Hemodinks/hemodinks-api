@@ -3,6 +3,7 @@ using Hemodinks.SchemaGuard;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class SqlRuntimePermissionsTests
 {
     [Fact]

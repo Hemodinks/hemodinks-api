@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public partial class PacienteCommandHandlerTests
 {
     // #369: no SQL Server real, inativar nao apaga linha nem arquivo e nao alcanca outra clinica.

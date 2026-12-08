@@ -3,6 +3,7 @@ using Microsoft.Data.SqlClient;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class SqlPublicClinicDirectoryTests
 {
     [Fact]
