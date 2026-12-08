@@ -91,6 +91,22 @@ Sem essa variavel, a maioria desses testes aparece como ignorada com o motivo. S
 mensagem "SQL Server de teste sem Full-Text Search" em vez de falhar (#471). No CI a imagem tem FTS e
 `scripts/check-test-results.py` reprova qualquer teste ignorado.
 
+## Atualizar a API local
+
+Com a API rodando no container `hemodinks-api-local` (SQL no `hemodinks-sqlserver-dev`, base `HemodinksDBDev`), um comando
+no Git Bash atualiza para o codigo atual sem perder a configuracao (login, 2FA, e-mail, CPF, push):
+
+```bash
+scripts/local/recriar-api-local.sh                 # sobe o SQL se preciso, reconstroi a imagem e recria o container
+scripts/local/recriar-api-local.sh --gerar-vapid   # idem; se o container nao tiver Push__*, gera um par VAPID local
+```
+
+O script copia as variaveis do container atual (menos as que ja vem da imagem), a rede e a porta, por um env-file temporario
+apagado ao final; nao le o `.env` e so imprime nomes de variaveis, nunca valores. As migrations pendentes sao aplicadas no
+startup (Development). Se a API nova nao responder `/healthz` 200 (padrao 180 s, `HEALTH_TIMEOUT`), o container anterior
+volta e o novo fica parado como `hemodinks-api-local-falhou` para `docker logs`. O container precisa existir antes: o script
+recria, nao cria do zero.
+
 ## Testar login
 
 ```powershell

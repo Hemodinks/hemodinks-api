@@ -1,1 +1,3 @@
 HemodinksAPI.Infrastructure/Security/PasswordData/ncsc-100k.txt -text
+# #472: o Git for Windows (autocrlf) poria CRLF no checkout e o bash nao roda script com CRLF.
+*.sh text eol=lf
