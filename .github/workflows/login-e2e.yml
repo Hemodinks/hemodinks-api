@@ -24,8 +24,9 @@ jobs:
           repository: Hemodinks/hemodinks-front
           # Includes Front #162, the legal-bootstrap readiness fix (Front #189) and
           # Playwright 1.65.1, which supports Ubuntu 26.04 on ubuntu-latest (Front #271, API #296).
+          # Privacy notice 1.3 (API #400): the front must accept the same notice version as the API.
           # Keep the integration pair reviewable and reproducible.
-          ref: c3d63d060d78b1505c01700525f58e6733ba6640
+          ref: 0f070ed5a018387194c7501dcf2419ae4b69250e
           path: .integration/frontend
           persist-credentials: false
 
