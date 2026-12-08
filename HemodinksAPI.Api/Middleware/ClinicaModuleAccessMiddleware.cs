@@ -20,8 +20,12 @@ public sealed class ClinicaModuleAccessMiddleware
         IClinicDirectoryDbContext dbContext)
     {
         var requiredModule = ResolveRequiredModule(context.Request.Path);
-        var endpointName = context.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName;
+        var endpoint = context.GetEndpoint();
+        var endpointName = endpoint?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName;
         if (endpointName is "ChangeTemporaryPassword" or "ChangePassword") requiredModule = null;
+        // #485: rota anônima (login-context, reset de senha...) não depende do plano e fica fora da resolução de
+        // clínica; um Bearer na requisição não pode exigir clínica resolvida (antes: 500).
+        if (endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null) requiredModule = null;
         if (requiredModule == null
             || context.User.Identity?.IsAuthenticated != true
             || IsAdministrator(context.User))
