@@ -36,7 +36,7 @@ public sealed class ApiEndpointPrivacyPreferenceTests : ApiEndpointTestBase
 
         var updated = await client.PutAsJsonAsync("/api/privacy-preferences/current", new
         {
-            DocumentVersion = "1.2",
+            DocumentVersion = "1.3",
             PreferencesEnabled = true,
             AnalyticsEnabled = false
         });
@@ -47,7 +47,7 @@ public sealed class ApiEndpointPrivacyPreferenceTests : ApiEndpointTestBase
         using (var json = await ReadJsonAsync(reloaded))
         {
             Assert.True(json.RootElement.GetProperty("hasPreference").GetBoolean());
-            Assert.Equal("1.2", json.RootElement.GetProperty("documentVersion").GetString());
+            Assert.Equal("1.3", json.RootElement.GetProperty("documentVersion").GetString());
             Assert.True(json.RootElement.GetProperty("preferencesEnabled").GetBoolean());
             Assert.False(json.RootElement.GetProperty("analyticsEnabled").GetBoolean());
         }
@@ -87,13 +87,13 @@ public sealed class ApiEndpointPrivacyPreferenceTests : ApiEndpointTestBase
 
         var defaultUpdate = await defaultClient.PutAsJsonAsync("/api/privacy-preferences/current", new
         {
-            DocumentVersion = "1.2",
+            DocumentVersion = "1.3",
             PreferencesEnabled = true,
             AnalyticsEnabled = false
         });
         var betaUpdate = await betaClient.PutAsJsonAsync("/api/privacy-preferences/current", new
         {
-            DocumentVersion = "1.2",
+            DocumentVersion = "1.3",
             PreferencesEnabled = false,
             AnalyticsEnabled = true
         });
