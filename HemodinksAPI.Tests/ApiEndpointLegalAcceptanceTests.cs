@@ -34,7 +34,7 @@ public sealed class ApiEndpointLegalAcceptanceTests : ApiEndpointTestBase
             Assert.True(initialJson.RootElement.GetProperty("requiresAcceptance").GetBoolean());
         }
 
-        var payload = new { TermsOfUseVersion = "1.1", PrivacyNoticeVersion = "1.2" };
+        var payload = new { TermsOfUseVersion = "1.1", PrivacyNoticeVersion = "1.3" };
         var firstResponse = await client.PostAsJsonAsync("/api/legal-acceptances/current", payload);
         var secondResponse = await client.PostAsJsonAsync("/api/legal-acceptances/current", payload);
         firstResponse.EnsureSuccessStatusCode();
@@ -55,7 +55,7 @@ public sealed class ApiEndpointLegalAcceptanceTests : ApiEndpointTestBase
         Assert.All(records, item =>
         {
             Assert.Equal(Clinica.DefaultId, item.ClinicaId);
-            Assert.Equal(item.DocumentType == LegalDocumentType.TermsOfUse ? "1.1" : "1.2", item.DocumentVersion);
+            Assert.Equal(item.DocumentType == LegalDocumentType.TermsOfUse ? "1.1" : "1.3", item.DocumentVersion);
             Assert.Equal(DateTimeKind.Utc, item.AcceptedAtUtc.Kind);
         });
     }
@@ -70,7 +70,7 @@ public sealed class ApiEndpointLegalAcceptanceTests : ApiEndpointTestBase
         var response = await client.PostAsJsonAsync("/api/legal-acceptances/current", new
         {
             TermsOfUseVersion = "1.0",
-            PrivacyNoticeVersion = "1.2"
+            PrivacyNoticeVersion = "1.3"
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -102,7 +102,7 @@ public sealed class ApiEndpointLegalAcceptanceTests : ApiEndpointTestBase
         var response = await client.PostAsJsonAsync("/api/legal-acceptances/current", new
         {
             TermsOfUseVersion = "1.1",
-            PrivacyNoticeVersion = "1.2",
+            PrivacyNoticeVersion = "1.3",
             UserId = int.MaxValue,
             TenantId = int.MaxValue,
             ClinicaId = int.MaxValue
@@ -135,7 +135,7 @@ public sealed class ApiEndpointLegalAcceptanceTests : ApiEndpointTestBase
         var accepted = await defaultClient.PostAsJsonAsync("/api/legal-acceptances/current", new
         {
             TermsOfUseVersion = "1.1",
-            PrivacyNoticeVersion = "1.2"
+            PrivacyNoticeVersion = "1.3"
         });
         accepted.EnsureSuccessStatusCode();
 
@@ -150,7 +150,7 @@ public sealed class ApiEndpointLegalAcceptanceTests : ApiEndpointTestBase
         var betaAccepted = await betaClient.PostAsJsonAsync("/api/legal-acceptances/current", new
         {
             TermsOfUseVersion = "1.1",
-            PrivacyNoticeVersion = "1.2"
+            PrivacyNoticeVersion = "1.3"
         });
         betaAccepted.EnsureSuccessStatusCode();
 
