@@ -30,6 +30,12 @@ openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | base64 
 rm vapid.pem
 ```
 
+## Troca do par VAPID
+
+Procedimento, verificação, volta e limpeza em [rotacao-de-chaves.md](rotacao-de-chaves.md) (seção VAPID).
+Resumo do ensaio de 08/12/2026: com o par novo, o serviço de push responde **403** às inscrições antigas (a API só
+remove em 404/410); cada pessoa precisa ativar de novo em Configurações; voltar ao par anterior restaura as inscrições.
+
 ## Rede
 
 Saída HTTPS (443) para os serviços de push aceitos pela API (`WebPushEndpointPolicy`): `fcm.googleapis.com`,
