@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class OperatorLoginProtectionSqlServerTests
 {
     [Fact]

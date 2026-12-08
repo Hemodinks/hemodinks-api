@@ -21,6 +21,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class CriticalQuerySqlServerTests(ITestOutputHelper output)
 {
     private static readonly DateTime Period = new(2030, 1, 1);

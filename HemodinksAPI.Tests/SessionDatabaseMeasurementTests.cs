@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class SessionDatabaseMeasurementTests(ITestOutputHelper output)
 {
     private sealed class Clock : TimeProvider

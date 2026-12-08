@@ -15,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class WarmupEndpointTests
 {
     [Theory]

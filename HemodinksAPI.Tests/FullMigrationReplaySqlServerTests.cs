@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class FullMigrationReplaySqlServerTests(ITestOutputHelper output)
 {
     [Theory]

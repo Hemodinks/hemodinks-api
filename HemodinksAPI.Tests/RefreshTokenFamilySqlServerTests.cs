@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace HemodinksAPI.Tests;
 
 // #389: familia de refresh tokens no SQL Server real (rowversion nativa, transacao do SaveChanges, ExecuteDelete e FK).
+[Collection(SqlServerTestCollection.Name)]
 public sealed class RefreshTokenFamilySqlServerTests
 {
     private sealed class Clock : TimeProvider
