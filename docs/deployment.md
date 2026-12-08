@@ -265,6 +265,8 @@ so depois dispare o deploy. Os artefatos ficam 30 dias; para implantar um commit
 no run de push dele, que gera os artefatos de novo (o publish manual sem deploy nao serve, porque o deploy so aceita
 runs de push). Aprovacoes, migration unica, smoke test e rollback de trafego nao mudaram.
 
+Se o GitHub Actions cair ou o push na `main` nao gerar o run, siga `docs/contingencia-github-actions.md` (#473).
+
 Desde o #229 o bash de cada passo do `deploy-api` fica em `scripts/deploy/*.sh` (um script por passo, mesmas
 variaveis de ambiente e as mesmas opcoes `-e -o pipefail` do `run:`); o YAML so declara `env:` e chama o script.
 O CI roda `shellcheck` nesses scripts e `scripts/tests/test_production_deployment_gates.py` executa os scripts reais
