@@ -137,7 +137,8 @@ Crie ou atualize estes secrets **antes** do deploy; sem eles o deploy falha com 
 | `push-vapid-private-key` | Chave privada VAPID de producao (#460) | `Push__VapidPrivateKey` |
 | `push-vapid-subject` | `mailto:` de contato do Web Push (#460) | `Push__Subject` |
 
-Rotacao sem indisponibilidade:
+Rotacao sem indisponibilidade (runbook completo de JWT, CPF, VAPID e function key, com o ensaio local:
+[rotacao-de-chaves.md](rotacao-de-chaves.md)):
 
 1. Storage: descubra qual chave (key1/key2) esta em uso, passe **todos** os consumidores (secret acima, app
    settings da Function App) para a connection string da outra chave e so depois use **Rotate key** na antiga.
