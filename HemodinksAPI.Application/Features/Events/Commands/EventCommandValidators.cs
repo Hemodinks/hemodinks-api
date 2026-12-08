@@ -45,6 +45,11 @@ internal sealed class EventPayloadValidator : AbstractValidator<EventRequest>
     public EventPayloadValidator()
     {
         Include(new EventScheduleValidator());
+        // Tamanhos das colunas de Events (o título e a descrição são gravados sem espaços nas pontas).
+        RuleFor(request => request.Title).Must(title => title is null || title.Trim().Length <= 255)
+            .WithMessage("O título deve ter no máximo 255 caracteres.");
+        RuleFor(request => request.Description).Must(description => description is null || description.Trim().Length <= 2000)
+            .WithMessage("A descrição deve ter no máximo 2000 caracteres.");
         RuleFor(request => request.NotificationUserIds)
             .Must(ids => ids != null && ids.All(id => id > 0)).WithMessage("Informe destinatarios validos.");
         RuleFor(request => request.NotificationGroupIds)
