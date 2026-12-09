@@ -91,12 +91,34 @@ public sealed class ConfiguracaoUsuarioAuditoriaTests : ApiEndpointTestBase
     }
 
     [Theory]
+    [InlineData("horario", "exibir", "ocultar")]
+    [InlineData("fuso-horario", "America/Sao_Paulo", "America/Manaus")]
+    [InlineData("fuso-horario", null, "America/Noronha")]
+    [InlineData("horario-verao", "desligado", "ligado")]
+    public async Task ClockPreferences_AreRecordedFromClosedList(string chave, string? de, string para)
+    {
+        using var factory = new HemodinksApiFactory();
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client);
+
+        using var response = await client.PostAsJsonAsync(RegistrarUrl, new { chave, de, para });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var row = Assert.Single(await ReadRowsAsync(factory));
+        Assert.Equal(JsonSerializer.Serialize(new { chave, de, para }), row.Detalhe);
+    }
+
+    [Theory]
     [InlineData("senha", null, "nova")]
     [InlineData("tema", null, "roxo")]
     [InlineData("tema", "escuro", "escuro")]
     [InlineData("clima-cidade", null, "<script>alert(1)</script>/MG")]
     [InlineData("clima-cidade", null, "Belo Horizonte")]
     [InlineData(null, null, "escuro")]
+    [InlineData("fuso-horario", null, "Europe/Lisbon")]
+    [InlineData("fuso-horario", null, "UTC")]
+    [InlineData("horario-verao", null, "+1")]
+    [InlineData("horario", null, "sim")]
     public async Task InvalidKeysOrValues_AreRejectedAndNotRecorded(string? chave, string? de, string para)
     {
         using var factory = new HemodinksApiFactory();
