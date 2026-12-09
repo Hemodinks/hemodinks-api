@@ -31,13 +31,16 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
         ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
     private static readonly HashSet<string> HostsPermitidos = new(StringComparer.OrdinalIgnoreCase) { "agenciabrasil.ebc.com.br", "www.gov.br" };
 
-    // Palavras (sem acento, minúsculas) que classificam a manchete.
-    private static readonly string[] TermosCirurgia =
-        ["cirurg", "hospita", "anestes", "transplant", "ortoped", "cardiolog", "oncolog", "cancer", "leito", " uti", "protese", "opme",
-         "marcapasso", "procedimento", "fila de espera", "pronto-socorro", "emergencia", "trauma"];
-    private static readonly string[] TermosAns =
-        [" ans ", " ans,", " ans.", "(ans)", "agencia nacional de saude suplementar", "plano de saude", "planos de saude", "saude suplementar",
+    // Termos (sem acento, minúsculas) que classificam a manchete. Radicais valem no início de uma palavra
+    // ("cirurg" pega "cirurgias"); palavras só valem inteiras ("emergencia" não pega "emergenciais").
+    private static readonly string[] RadicaisCirurgia =
+        ["cirurg", "hospita", "anestes", "transplant", "ortoped", "cardiolog", "oncolog", "leito", "protese", "opme",
+         "marcapasso", "procedimento", "fila de espera", "pronto socorro"];
+    private static readonly string[] PalavrasCirurgia = ["uti", "utis", "cancer", "emergencia", "emergencias", "trauma", "traumas"];
+    private static readonly string[] RadicaisAns =
+        ["agencia nacional de saude suplementar", "plano de saude", "planos de saude", "saude suplementar",
          "operadora", "beneficiario", "rol de procedimentos", "reajuste"];
+    private static readonly string[] PalavrasAns = ["ans"];
 
     public async Task<IReadOnlyList<NoticiaSaudeDto>> GetNoticiasAsync(CancellationToken cancellationToken)
     {
@@ -142,7 +145,8 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
             if (string.IsNullOrWhiteSpace(titulo) || data == null || !LinkPermitido(link)) continue;
 
             var resumo = Resumo(Child(item, "description"));
-            result.Add(new NoticiaSaudeDto(titulo, link!, fonte, data.Value, resumo, Categorizar($"{titulo} {resumo}")));
+            // Só o título classifica: o resumo cita lugares e assuntos de passagem (ex.: "Hospital do Câncer").
+            result.Add(new NoticiaSaudeDto(titulo, link!, fonte, data.Value, resumo, Categorizar(titulo)));
         }
         return result;
     }
@@ -182,10 +186,13 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
 
     internal static IReadOnlyList<string> Categorizar(string texto)
     {
-        var normalizado = $" {Normalizar(texto)} ";
+        var normalizado = $" {NaoAlfanumerico().Replace(Normalizar(texto), " ").Trim()} ";
+        bool Tem(string[] radicais, string[] palavras) =>
+            radicais.Any(r => normalizado.Contains($" {r}", StringComparison.Ordinal))
+            || palavras.Any(p => normalizado.Contains($" {p} ", StringComparison.Ordinal));
         var categorias = new List<string>(2);
-        if (TermosCirurgia.Any(normalizado.Contains)) categorias.Add(NoticiaCategorias.Cirurgia);
-        if (TermosAns.Any(normalizado.Contains)) categorias.Add(NoticiaCategorias.Ans);
+        if (Tem(RadicaisCirurgia, PalavrasCirurgia)) categorias.Add(NoticiaCategorias.Cirurgia);
+        if (Tem(RadicaisAns, PalavrasAns)) categorias.Add(NoticiaCategorias.Ans);
         return categorias;
     }
 
@@ -210,6 +217,9 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
     private static string? Resumo(string? html)
     {
         var texto = Limpar(html);
+        // A Agência Brasil emenda links de outras matérias ("Notícias relacionadas: ...") no meio da descrição.
+        var relacionadas = texto.IndexOf("Notícias relacionadas", StringComparison.OrdinalIgnoreCase);
+        if (relacionadas >= 0) texto = texto[..relacionadas].TrimEnd();
         if (string.IsNullOrEmpty(texto)) return null;
         if (texto.Length <= MaxResumo) return texto;
         var corte = texto.LastIndexOf(' ', MaxResumo);
@@ -238,6 +248,9 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Espacos();
+
+    [GeneratedRegex("[^a-z0-9]+")]
+    private static partial Regex NaoAlfanumerico();
 
     // "Fri, 04 Dec 2026 09:16:00 -0300" → "-03:00", que o parser entende.
     [GeneratedRegex(@"([+-]\d{2})(\d{2})$")]
