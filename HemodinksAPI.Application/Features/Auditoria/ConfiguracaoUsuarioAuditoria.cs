@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace HemodinksAPI.Application.Features.Auditoria;
 
-// Preferências do usuário em Opções → Configurações (tema, cores, ferramentas e Painel inicial) registradas na trilha da
+// Preferências do usuário em Opções → Configurações (tema, cores, ferramentas, horário e Painel inicial) registradas na trilha da
 // clínica. Só chaves e valores de uma lista fechada: nada de texto livre vindo do navegador entra na auditoria.
 public sealed record ConfiguracaoAlteracaoRequest(string? Chave, string? De, string? Para);
 
@@ -19,6 +19,10 @@ public static partial class ConfiguracaoUsuarioAuditoria
         ["calculadora"] = ExibirOcultar,
         ["clima"] = ExibirOcultar,
         ["noticias"] = ExibirOcultar,
+        // Relógio do Painel inicial: exibir, fuso (só os do Brasil oferecidos no front) e horário de verão manual.
+        ["horario"] = ExibirOcultar,
+        ["fuso-horario"] = ["America/Noronha", "America/Sao_Paulo", "America/Manaus", "America/Rio_Branco"],
+        ["horario-verao"] = ["ligado", "desligado"],
         // Cidade do clima: "Nome/UF" validado por padrão (letras, espaço, hífen, apóstrofo e ponto).
         ["clima-cidade"] = [],
     };
