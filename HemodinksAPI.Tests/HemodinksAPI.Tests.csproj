@@ -7,6 +7,9 @@
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+    <!-- #475: cada teste de endpoint sobe uma API inteira; com o GC de workstation as pausas travavam as classes em
+         paralelo. GC de servidor + maxParallelThreads 2x (xunit.runner.json): suíte local de 30,5 para 15,5 min. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>

@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 namespace HemodinksAPI.Tests;
 
 // #204: o relatorio diz se a identidade de migration ainda e administrativa, sem expor nomes.
+[Collection(SqlServerTestCollection.Name)]
 public sealed class SqlMigrationIdentityReportTests
 {
     [Fact]

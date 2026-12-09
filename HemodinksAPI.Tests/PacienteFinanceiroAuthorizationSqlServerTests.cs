@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class PacienteFinanceiroAuthorizationSqlServerTests
 {
     [Theory]

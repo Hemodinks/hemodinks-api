@@ -11,12 +11,15 @@ namespace HemodinksAPI.Infrastructure.Services;
 
 // Manchetes de saúde de fontes públicas e gratuitas: Agência Brasil (editoria Saúde, RSS 2.0) e Ministério da Saúde
 // (RSS 1.0 das pastas do mês atual e anterior em gov.br). Só título, data, link e um resumo curto; o texto fica na origem.
+// Google Notícias (RSS de busca, sem chave): notícias locais pela cidade do Clima e busca por termo; só título, veículo e link.
 public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientFactory, IMemoryCache cache, ILogger<NoticiasSaudeProvider> logger)
     : INoticiasSaudeProvider
 {
     public const string HttpClientName = "NoticiasSaude";
     public const string AgenciaBrasilUrl = "https://agenciabrasil.ebc.com.br/rss/saude/feed.xml";
     public const string MinisterioUrlFormat = "https://www.gov.br/saude/pt-br/assuntos/noticias/{0}/{1}/RSS";
+    public const string GoogleNoticiasUrl = "https://news.google.com/rss/search";
+    private const string GoogleHost = "news.google.com";
     private const string CacheKey = "noticias:saude";
     private const int MaxItens = 30;
     private const int MaxResumo = 220;
@@ -49,7 +52,8 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
             (MinisterioUrl(anterior), "Ministério da Saúde"),
         };
 
-        var resultados = await Task.WhenAll(fontes.Select(fonte => LerFonteAsync(fonte.Url, fonte.Fonte, cancellationToken)));
+        var resultados = await Task.WhenAll(fontes.Select(fonte =>
+            LerFonteAsync(fonte.Url, fonte.Fonte, stream => ParseFeed(stream, fonte.Fonte), cancellationToken)));
         if (resultados.All(r => r == null)) throw new NoticiasIndisponiveisException("Notícias de saúde indisponíveis no momento.");
 
         var limite = DateTimeOffset.UtcNow - JanelaDias;
@@ -64,11 +68,40 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
         return noticias;
     }
 
+    public async Task<IReadOnlyList<NoticiaSaudeDto>> BuscarGoogleNoticiasAsync(NoticiasBusca busca, CancellationToken cancellationToken)
+    {
+        var url = GoogleUrl(busca);
+        var cacheKey = $"noticias:google:{Normalizar(url)}";
+        if (cache.TryGetValue(cacheKey, out IReadOnlyList<NoticiaSaudeDto>? cached) && cached != null) return cached;
+
+        var itens = await LerFonteAsync(url, "Google Notícias", ParseGoogleNoticias, cancellationToken)
+            ?? throw new NoticiasIndisponiveisException("Notícias indisponíveis no momento.");
+        var limite = DateTimeOffset.UtcNow - JanelaDias;
+        var noticias = itens.Where(n => n.PublicadoEm >= limite)
+            .GroupBy(n => n.Titulo, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+            .OrderByDescending(n => n.PublicadoEm)
+            .Take(MaxItens)
+            .ToList();
+
+        cache.Set(cacheKey, (IReadOnlyList<NoticiaSaudeDto>)noticias, CacheTtl);
+        return noticias;
+    }
+
+    // Sem termo: "saúde"; com cidade, o nome entre aspas restringe à cidade. Só pt-BR e últimos 30 dias.
+    internal static string GoogleUrl(NoticiasBusca busca)
+    {
+        var consulta = busca.Termo ?? "saúde";
+        if (busca.Cidade != null) consulta += $" \"{busca.Cidade}\"";
+        consulta += " when:30d";
+        return $"{GoogleNoticiasUrl}?q={Uri.EscapeDataString(consulta)}&hl=pt-BR&gl=BR&ceid=BR:pt-419";
+    }
+
     internal static string MinisterioUrl(DateTimeOffset data) =>
         string.Format(CultureInfo.InvariantCulture, MinisterioUrlFormat, data.Year, Meses[data.Month - 1]);
 
     // null quando a fonte falha (as demais seguem); lista vazia quando responde sem itens.
-    private async Task<IReadOnlyList<NoticiaSaudeDto>?> LerFonteAsync(string url, string fonte, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<NoticiaSaudeDto>?> LerFonteAsync(
+        string url, string fonte, Func<Stream, IReadOnlyList<NoticiaSaudeDto>> parse, CancellationToken cancellationToken)
     {
         try
         {
@@ -88,7 +121,7 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
                 buffer.Write(chunk, 0, read);
             }
             buffer.Position = 0;
-            return ParseFeed(buffer, fonte);
+            return parse(buffer);
         }
         catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or XmlException) && !cancellationToken.IsCancellationRequested)
         {
@@ -100,18 +133,8 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
     // RSS 2.0 e RSS 1.0 (RDF): procura <item> em qualquer namespace. Sem DTD nem entidades externas (XXE).
     internal static IReadOnlyList<NoticiaSaudeDto> ParseFeed(Stream xml, string fonte)
     {
-        var settings = new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = MaxResponseBytes,
-            IgnoreComments = true,
-        };
-        using var reader = XmlReader.Create(xml, settings);
-        var document = XDocument.Load(reader);
-
         var result = new List<NoticiaSaudeDto>();
-        foreach (var item in document.Descendants().Where(e => e.Name.LocalName == "item"))
+        foreach (var item in Itens(xml))
         {
             var titulo = Limpar(Child(item, "title"));
             var link = Child(item, "link")?.Trim();
@@ -122,6 +145,39 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
             result.Add(new NoticiaSaudeDto(titulo, link!, fonte, data.Value, resumo, Categorizar($"{titulo} {resumo}")));
         }
         return result;
+    }
+
+    // Título "Manchete - Veículo": o veículo vira a fonte e sai do título. A descrição só repete o título (sem resumo).
+    internal static IReadOnlyList<NoticiaSaudeDto> ParseGoogleNoticias(Stream xml)
+    {
+        var result = new List<NoticiaSaudeDto>();
+        foreach (var item in Itens(xml))
+        {
+            var titulo = Limpar(Child(item, "title"));
+            var link = Child(item, "link")?.Trim();
+            var data = ParseData(Child(item, "pubDate"));
+            var veiculo = Limpar(Child(item, "source"));
+            if (veiculo.Length > 0 && titulo.EndsWith($" - {veiculo}", StringComparison.Ordinal)) titulo = titulo[..^(veiculo.Length + 3)].TrimEnd();
+            if (string.IsNullOrWhiteSpace(titulo) || data == null || !LinkPermitido(link, GoogleHost)) continue;
+
+            var fonte = veiculo.Length is > 0 and <= 80 ? veiculo : "Google Notícias";
+            result.Add(new NoticiaSaudeDto(titulo, link!, fonte, data.Value, null, Categorizar(titulo)));
+        }
+        return result;
+    }
+
+    private static IEnumerable<XElement> Itens(Stream xml)
+    {
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = MaxResponseBytes,
+            IgnoreComments = true,
+        };
+        using var reader = XmlReader.Create(xml, settings);
+        var document = XDocument.Load(reader);
+        return document.Descendants().Where(e => e.Name.LocalName == "item").ToList();
     }
 
     internal static IReadOnlyList<string> Categorizar(string texto)
@@ -139,6 +195,10 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
     // Só links https das fontes conhecidas: nada de javascript:, data: ou domínios de terceiros.
     private static bool LinkPermitido(string? link) =>
         Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && HostsPermitidos.Contains(uri.Host);
+
+    private static bool LinkPermitido(string? link, string host) =>
+        Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            && string.Equals(uri.Host, host, StringComparison.OrdinalIgnoreCase);
 
     private static DateTimeOffset? ParseData(string? value)
     {

@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public class AgendaAllDayMigrationTests
 {
     [Fact]

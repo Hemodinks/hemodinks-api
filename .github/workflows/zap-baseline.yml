@@ -1,0 +1,44 @@
+name: ZAP baseline (passivo)
+
+# #474: varredura DAST passiva (OWASP ZAP, sem ataque) contra a API em containers descartáveis do próprio runner.
+# Manual: não toca homologação nem produção e não usa secret do repositório (senhas, JWT e chaves são geradas a cada
+# execução pelo script). Triagem: relatório no artifact; falso positivo vai no alertFilter de scripts/security/zap-plan.yaml.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zap-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap:
+    name: ZAP baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Varredura passiva
+        id: zap
+        run: |
+          set +e
+          bash scripts/security/zap-baseline.sh
+          status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          [ -f artifacts/zap/zap-report.md ] && cat artifacts/zap/zap-report.md >> "$GITHUB_STEP_SUMMARY"
+          # 1 = algum job do plano avisou (hoje: operationId repetido no OpenAPI); só falha se não houve relatório.
+          [ -f artifacts/zap/zap-report.html ] || exit 1
+
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-baseline
+          path: artifacts/zap/
+          retention-days: 14
+          if-no-files-found: warn

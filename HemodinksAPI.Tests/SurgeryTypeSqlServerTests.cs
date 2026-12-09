@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class SurgeryTypeSqlServerTests
 {
     [Fact]

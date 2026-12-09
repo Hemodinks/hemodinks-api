@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace HemodinksAPI.Tests;
 
+[Collection(SqlServerTestCollection.Name)]
 public sealed class SensitiveIdentitySqlServerTests
 {
     private sealed class Interleave(Func<Task> action) : SaveChangesInterceptor

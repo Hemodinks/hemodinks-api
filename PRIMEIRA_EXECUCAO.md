@@ -65,6 +65,48 @@ dotnet run --project HemodinksAPI.Api
 
 Em `Development` (padrao do `dotnet run`), `appsettings.Development.json` liga migrations, manutencao e seeds no startup: sao criados perfis, usuarios iniciais, licencas quando necessario e a tabela CBHPM quando estiver vazia. Ambientes publicados mantem tudo isso desligado.
 
+## Testes com SQL Server (Full-Text Search)
+
+Os testes `*SqlServerTests` e os de concorrencia rodam as migrations, que criam indices Full-Text. Eles precisam de um
+SQL Server **com Full-Text Search**; o LocalDB e a imagem oficial `mcr.microsoft.com/mssql/server` nao tem.
+
+Suba o SQL local com FTS (imagem `hemodinks-sqlserver:2022-fts`, de `sqlserver/Dockerfile.fts`):
+
+```powershell
+docker compose up -d sqlserver                          # compose principal: porta 1433, senha MSSQL_SA_PASSWORD do .env
+# ou: docker compose -f sqlserver/docker-compose.yml up -d   # container hemodinks-sqlserver-dev, porta 14330
+```
+
+Aponte os testes para ele (cada teste cria e apaga o proprio banco):
+
+```powershell
+$env:HEMODINKS_TEST_SQLSERVER_CONNECTION_STRING = "Server=127.0.0.1,1433;User ID=sa;Password=<senha>;Encrypt=False;TrustServerCertificate=True;MultipleActiveResultSets=True"
+dotnet test HemodinksAPI.slnx --filter "FullyQualifiedName!~LoginBrowserTests"
+```
+
+Use `127.0.0.1`, nao `localhost`: no Windows, `localhost` pode resolver para IPv6 e a conexao expira.
+
+Sem essa variavel, a maioria desses testes aparece como ignorada com o motivo. Se o SQL configurado (ou o LocalDB, usado por
+`EventReminderProcessorConcurrencyTests` quando nada esta configurado) nao tiver Full-Text Search, o teste e ignorado com a
+mensagem "SQL Server de teste sem Full-Text Search" em vez de falhar (#471). No CI a imagem tem FTS e
+`scripts/check-test-results.py` reprova qualquer teste ignorado.
+
+## Atualizar a API local
+
+Com a API rodando no container `hemodinks-api-local` (SQL no `hemodinks-sqlserver-dev`, base `HemodinksDBDev`), um comando
+no Git Bash atualiza para o codigo atual sem perder a configuracao (login, 2FA, e-mail, CPF, push):
+
+```bash
+scripts/local/recriar-api-local.sh                 # sobe o SQL se preciso, reconstroi a imagem e recria o container
+scripts/local/recriar-api-local.sh --gerar-vapid   # idem; se o container nao tiver Push__*, gera um par VAPID local
+```
+
+O script copia as variaveis do container atual (menos as que ja vem da imagem), a rede e a porta, por um env-file temporario
+apagado ao final; nao le o `.env` e so imprime nomes de variaveis, nunca valores. As migrations pendentes sao aplicadas no
+startup (Development). Se a API nova nao responder `/healthz` 200 (padrao 180 s, `HEALTH_TIMEOUT`), o container anterior
+volta e o novo fica parado como `hemodinks-api-local-falhou` para `docker logs`. O container precisa existir antes: o script
+recria, nao cria do zero.
+
 ## Testar login
 
 ```powershell

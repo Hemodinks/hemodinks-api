@@ -560,6 +560,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/noticias-saude` | Autenticado (rate limit `NoticiasSaude`) |
+| `GET` | `/api/noticias-saude/google` | Autenticado (rate limit `NoticiasSaude`; cidade/UF do Clima e termo opcionais) |
 
 ### Configurações do usuário e auditoria
 

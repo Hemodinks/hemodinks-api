@@ -137,7 +137,8 @@ Crie ou atualize estes secrets **antes** do deploy; sem eles o deploy falha com 
 | `push-vapid-private-key` | Chave privada VAPID de producao (#460) | `Push__VapidPrivateKey` |
 | `push-vapid-subject` | `mailto:` de contato do Web Push (#460) | `Push__Subject` |
 
-Rotacao sem indisponibilidade:
+Rotacao sem indisponibilidade (runbook completo de JWT, CPF, VAPID e function key, com o ensaio local:
+[rotacao-de-chaves.md](rotacao-de-chaves.md)):
 
 1. Storage: descubra qual chave (key1/key2) esta em uso, passe **todos** os consumidores (secret acima, app
    settings da Function App) para a connection string da outra chave e so depois use **Rotate key** na antiga.
@@ -264,6 +265,8 @@ so depois dispare o deploy. Os artefatos ficam 30 dias; para implantar um commit
 no run de push dele, que gera os artefatos de novo (o publish manual sem deploy nao serve, porque o deploy so aceita
 runs de push). Aprovacoes, migration unica, smoke test e rollback de trafego nao mudaram.
 
+Se o GitHub Actions cair ou o push na `main` nao gerar o run, siga `docs/contingencia-github-actions.md` (#473).
+
 Desde o #229 o bash de cada passo do `deploy-api` fica em `scripts/deploy/*.sh` (um script por passo, mesmas
 variaveis de ambiente e as mesmas opcoes `-e -o pipefail` do `run:`); o YAML so declara `env:` e chama o script.
 O CI roda `shellcheck` nesses scripts e `scripts/tests/test_production_deployment_gates.py` executa os scripts reais
@@ -368,6 +371,7 @@ Variaveis que devem diferir da producao:
 | `CpfProtection__CertificateBase64` / `__CertificatePassword` / `__LookupHashKey` | gerar material proprio da homologacao (#227) |
 | `Frontend__ResetPasswordUrl` | `https://hemodinks-homologacao.gestao-saude.tec.br/reset-password` |
 | `NEW_RELIC_APP_NAME` | `Hemodinks API Confirmation`. Gravado pelo `publish-homologation` a cada publicacao, junto com a chave (secret `NEW_RELIC_LICENSE_KEY`), `CORECLR_ENABLE_PROFILING=1` e a mesma politica de logs da producao (so Warning+, contexto sem `UserId`) |
+| `Push__VapidPublicKey` / `__VapidPrivateKey` / `Push__Subject` | par VAPID proprio da homologacao. Gravado pelo `publish-homologation` a cada publicacao a partir dos secrets `HOMOLOGATION_PUSH_VAPID_*` do ambiente `homologation` (#470); sem eles o Render mantem os valores atuais |
 | `AzureStorage__ContainerName` | `profile-photos-confirmation` |
 | `AzureStorage__PatientFilesContainerName` | `patient-files-confirmation` |
 | `AsyncQueues__PasswordResetEnabled` | `false` para Render confirmation enviar o reset direto por SMTP e evitar worker antigo |

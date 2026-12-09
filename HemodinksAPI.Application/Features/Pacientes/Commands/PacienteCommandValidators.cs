@@ -34,13 +34,37 @@ internal static class PacienteCommandValidator
     public static void Validate(CreatePacienteCommand request)
     {
         ValidateProfile(request.NomePaciente, request.Diagnostico, request.TratamentoMedico, request.OpmeFornecedor);
+        ValidateLengths(request.NomePaciente, request.Email, request.Telefone, request.Hospital, request.Medico,
+            request.MedicoAuxiliar1, request.MedicoAuxiliar2, request.Convenio, request.Autorizacao, request.Pagamento,
+            request.RepasseGlosa);
         ValidateDates(request.Data, request.DataAtendimento);
     }
 
     public static void Validate(UpdatePacienteCommand request)
     {
         ValidateProfile(request.NomePaciente, request.Diagnostico, request.TratamentoMedico, request.OpmeFornecedor);
+        ValidateLengths(request.NomePaciente, request.Email, request.Telefone, request.Hospital, request.Medico,
+            request.MedicoAuxiliar1, request.MedicoAuxiliar2, request.Convenio, request.Autorizacao, request.Pagamento,
+            request.RepasseGlosa);
         ValidateDates(request.Data, request.DataAtendimento);
+    }
+
+    // Tamanhos das colunas de Pacientes e Users (o paciente também é um usuário: e-mail e telefone).
+    private static void ValidateLengths(string? nomePaciente, string? email, string? telefone, string? hospital,
+        string? medico, string? medicoAuxiliar1, string? medicoAuxiliar2, string? convenio, string? autorizacao,
+        string? pagamento, string? repasseGlosa)
+    {
+        FieldLength.Ensure(nomePaciente, 255, "O nome do paciente");
+        FieldLength.Ensure(email, 255, "O e-mail");
+        FieldLength.Ensure(telefone, 20, "O telefone");
+        FieldLength.Ensure(hospital, 255, "O hospital");
+        FieldLength.Ensure(medico, 255, "O cirurgião");
+        FieldLength.Ensure(medicoAuxiliar1, 255, "O médico auxiliar 1");
+        FieldLength.Ensure(medicoAuxiliar2, 255, "O médico auxiliar 2");
+        FieldLength.Ensure(convenio, 255, "O convênio");
+        FieldLength.Ensure(autorizacao, 255, "A autorização");
+        FieldLength.Ensure(pagamento, 255, "O pagamento");
+        FieldLength.Ensure(repasseGlosa, 255, "O repasse/glosa");
     }
 
     private static void ValidateDates(DateTime? dataSolicitacao, DateTime? dataConsolidacao)

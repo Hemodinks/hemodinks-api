@@ -1,4 +1,5 @@
 {
   "$schema": "https://xunit.net/schema/current/xunit.runner.schema.json",
-  "longRunningTestSeconds": 300
+  "longRunningTestSeconds": 300,
+  "maxParallelThreads": "2x"
 }
