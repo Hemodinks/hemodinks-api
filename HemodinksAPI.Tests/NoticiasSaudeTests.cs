@@ -100,8 +100,32 @@ public sealed class NoticiasSaudeTests : ApiEndpointTestBase
     [InlineData("A ANS e os hospitais da rede", new[] { "cirurgia", "ans" })]
     [InlineData("Campanha de vacinação", new string[0])]
     [InlineData("Transação bancária", new string[0])]
+    [InlineData("Saúde destina R$ 1 milhão para ações emergenciais em Santarém", new string[0])]
+    [InlineData("Plano de utilidade pública para a cidade", new string[0])]
+    [InlineData("Pacientes aguardam vaga de UTI; emergência lotada", new[] { "cirurgia" })]
+    [InlineData("Pronto-socorro amplia atendimento", new[] { "cirurgia" })]
+    [InlineData("Operadoras e a ANS: novas regras", new[] { "ans" })]
+    [InlineData("Transações e ansiedade no fim do ano", new string[0])]
     public void Categorizar_UsesKeywordsWithoutAccents(string texto, string[] esperado) =>
         Assert.Equal(esperado, NoticiasSaudeProvider.Categorizar(texto));
+
+    [Fact]
+    public void ParseFeed_CategorizesByTitleAndDropsRelatedNewsFromSummary()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var rss = $"""
+        <rss version="2.0"><channel>
+          <item><title>Papai Noel dos Correios visita crianças em tratamento no Inca</title><link>https://agenciabrasil.ebc.com.br/saude/noticia/noel</link>
+            <description>&lt;p&gt;A visita ocorreu na unidade pediátrica do Hospital do Câncer.&lt;/p&gt;&lt;p&gt;Notícias relacionadas: Cirurgias eletivas batem recorde.&lt;/p&gt;</description>
+            <pubDate>{Rfc1123(now)}</pubDate></item>
+        </channel></rss>
+        """;
+
+        var noticia = Assert.Single(NoticiasSaudeProvider.ParseFeed(new MemoryStream(Encoding.UTF8.GetBytes(rss)), "Agência Brasil"));
+
+        Assert.Empty(noticia.Categorias);
+        Assert.Equal("A visita ocorreu na unidade pediátrica do Hospital do Câncer.", noticia.Resumo);
+    }
 
     [Fact]
     public async Task Endpoint_RequiresAuthentication_ReturnsList_And503WhenDown()
