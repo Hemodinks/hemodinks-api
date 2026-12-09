@@ -139,6 +139,7 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Clima", "Previsao", HttpMethod.Get, "/api/clima/previsao/1", AllProfiles),
             Probe("Clima", "Alertas", HttpMethod.Get, "/api/clima/alertas/1", AllProfiles),
             Probe("Noticias de saude", "Listar", HttpMethod.Get, "/api/noticias-saude", AllProfiles),
+            Probe("Noticias de saude", "Google", HttpMethod.Get, "/api/noticias-saude/google?cidade=Recife&uf=PE", AllProfiles),
             Probe("Configuracoes do usuario", "Registrar alteracao", HttpMethod.Post, "/api/configuracoes-usuario/alteracoes",
                 [Perfil.AdministradorId, Perfil.MedicosId, Perfil.ControllerId, Perfil.SuperAdministradorId, Perfil.EquipeId], BodyKind.EmptyJson),
             Probe("Configuracoes do usuario", "Auditoria", HttpMethod.Get, "/api/auditoria-configuracoes", Administrators),
@@ -368,6 +369,10 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
     private sealed class SemRedeNoticias : HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider
     {
         public Task<IReadOnlyList<HemodinksAPI.Application.Features.Noticias.NoticiaSaudeDto>> GetNoticiasAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<HemodinksAPI.Application.Features.Noticias.NoticiaSaudeDto>>([]);
+
+        public Task<IReadOnlyList<HemodinksAPI.Application.Features.Noticias.NoticiaSaudeDto>> BuscarGoogleNoticiasAsync(
+            HemodinksAPI.Application.Features.Noticias.NoticiasBusca busca, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<HemodinksAPI.Application.Features.Noticias.NoticiaSaudeDto>>([]);
     }
 }

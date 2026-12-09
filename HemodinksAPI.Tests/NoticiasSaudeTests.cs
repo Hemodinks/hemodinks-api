@@ -129,6 +129,107 @@ public sealed class NoticiasSaudeTests : ApiEndpointTestBase
         }
     }
 
+    private static string GoogleRss(DateTimeOffset now) => $"""
+    <?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Google Notícias</title>
+      <item><title>Hospital de Recife amplia cirurgias - Jornal do Commercio</title>
+        <link>https://news.google.com/rss/articles/abc?oc=5</link><pubDate>{now.AddHours(-2):R}</pubDate>
+        <description>&lt;a href="https://news.google.com/rss/articles/abc"&gt;Hospital&lt;/a&gt;</description>
+        <source url="https://jc.uol.com.br">Jornal do Commercio</source></item>
+      <item><title>Mesmo título - Outro veículo</title><link>https://news.google.com/rss/articles/d1</link><pubDate>{now.AddHours(-3):R}</pubDate>
+        <source url="https://x">Outro veículo</source></item>
+      <item><title>Mesmo título - Outro veículo</title><link>https://news.google.com/rss/articles/d2</link><pubDate>{now.AddHours(-4):R}</pubDate>
+        <source url="https://x">Outro veículo</source></item>
+      <item><title>Fora do Google</title><link>https://exemplo.com/a</link><pubDate>{now:R}</pubDate></item>
+      <item><title>Sem https</title><link>http://news.google.com/rss/articles/x</link><pubDate>{now:R}</pubDate></item>
+      <item><title>Antiga</title><link>https://news.google.com/rss/articles/old</link><pubDate>{now.AddDays(-45):R}</pubDate></item>
+    </channel></rss>
+    """;
+
+    [Fact]
+    public async Task Google_ParsesPublisherFiltersLinksDeduplicatesAndCaches()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Uri? pedido = null;
+        var handler = new StubHandler(request => { pedido = request.RequestUri; return Ok(GoogleRss(now)); });
+        var provider = CreateProvider(handler);
+        var busca = new NoticiasBusca("Recife", "PE", null);
+
+        var noticias = await provider.BuscarGoogleNoticiasAsync(busca, CancellationToken.None);
+
+        Assert.Equal(["Hospital de Recife amplia cirurgias", "Mesmo título"], noticias.Select(n => n.Titulo));
+        Assert.Equal("Jornal do Commercio", noticias[0].Fonte);
+        Assert.Null(noticias[0].Resumo);
+        Assert.Equal([NoticiaCategorias.Cirurgia], noticias[0].Categorias);
+        Assert.All(noticias, n => Assert.StartsWith("https://news.google.com/", n.Link));
+        Assert.Equal("news.google.com", pedido!.Host);
+        Assert.Contains("q=sa%C3%BAde%20%22Recife%22%20when%3A30d", pedido.Query);
+
+        await provider.BuscarGoogleNoticiasAsync(busca, CancellationToken.None);
+        Assert.Equal(1, handler.Calls);
+
+        var fora = CreateProvider(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.BadGateway)));
+        await Assert.ThrowsAsync<NoticiasIndisponiveisException>(() => fora.BuscarGoogleNoticiasAsync(busca, CancellationToken.None));
+    }
+
+    [Fact]
+    public void GoogleUrl_UsesTermAndQuotedCity()
+    {
+        Assert.Equal("https://news.google.com/rss/search?q=dengue%20%22S%C3%A3o%20Paulo%22%20when%3A30d&hl=pt-BR&gl=BR&ceid=BR:pt-419",
+            NoticiasSaudeProvider.GoogleUrl(new NoticiasBusca("São Paulo", "SP", "dengue")));
+        Assert.Equal("https://news.google.com/rss/search?q=planos%20de%20sa%C3%BAde%20when%3A30d&hl=pt-BR&gl=BR&ceid=BR:pt-419",
+            NoticiasSaudeProvider.GoogleUrl(new NoticiasBusca(null, null, "planos de saúde")));
+    }
+
+    [Theory]
+    [InlineData("Recife", null, null)]
+    [InlineData(null, "PE", null)]
+    [InlineData("Recife", "P1", null)]
+    [InlineData(null, null, "a")]
+    [InlineData(null, null, "site:exemplo.com")]
+    [InlineData(null, null, "\"frase\" OR x")]
+    [InlineData("Recife\" OR \"x", "PE", null)]
+    [InlineData(null, null, "-cirurgia")]
+    public void Busca_RejectsInvalidOrOperatorInput(string? cidade, string? uf, string? termo) =>
+        Assert.False(NoticiasBusca.TryCreate(cidade, uf, termo, out _));
+
+    [Fact]
+    public void Busca_NormalizesAndLimitsLength()
+    {
+        Assert.True(NoticiasBusca.TryCreate("  Santa   Bárbara d'Oeste ", "sp", "  vacina  dengue ", out var busca));
+        Assert.Equal(new NoticiasBusca("Santa Bárbara d'Oeste", "SP", "vacina dengue"), busca);
+        Assert.True(NoticiasBusca.TryCreate(null, null, null, out var vazia));
+        Assert.Equal(new NoticiasBusca(null, null, null), vazia);
+        Assert.False(NoticiasBusca.TryCreate(null, null, new string('a', 81), out _));
+    }
+
+    [Fact]
+    public async Task GoogleEndpoint_RequiresAuthentication_ValidatesInput_And503WhenDown()
+    {
+        using (var factory = new HemodinksApiFactory(services => services.AddSingleton<INoticiasSaudeProvider>(new FakeProvider())))
+        {
+            using var client = factory.CreateClient();
+            using (var anonymous = await client.GetAsync("/api/noticias-saude/google?cidade=Recife&uf=PE"))
+                Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+            await AuthenticateAsync(client);
+            using (var invalida = await client.GetAsync("/api/noticias-saude/google?q=site%3Ax.com"))
+                Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+            using var ok = await client.GetAsync("/api/noticias-saude/google?cidade=Recife&uf=PE&q=dengue");
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+            using var json = JsonDocument.Parse(await ok.Content.ReadAsStringAsync());
+            Assert.Equal("dengue em Recife/PE", json.RootElement[0].GetProperty("titulo").GetString());
+        }
+
+        using (var factory = new HemodinksApiFactory(services => services.AddSingleton<INoticiasSaudeProvider>(new FakeProvider { Fail = true })))
+        {
+            using var client = factory.CreateClient();
+            await AuthenticateAsync(client);
+            using var down = await client.GetAsync("/api/noticias-saude/google");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, down.StatusCode);
+        }
+    }
+
     private static HttpResponseMessage Ok(string xml) => new(HttpStatusCode.OK) { Content = new StringContent(xml, Encoding.UTF8, "application/rss+xml") };
 
     private static NoticiasSaudeProvider CreateProvider(StubHandler handler) =>
@@ -159,5 +260,10 @@ public sealed class NoticiasSaudeTests : ApiEndpointTestBase
             ? throw new NoticiasIndisponiveisException("Notícias de saúde indisponíveis no momento.")
             : Task.FromResult<IReadOnlyList<NoticiaSaudeDto>>([new NoticiaSaudeDto("Hospital amplia cirurgias",
                 "https://agenciabrasil.ebc.com.br/saude/noticia/a", "Agência Brasil", DateTimeOffset.UtcNow, null, ["cirurgia"])]);
+
+        public Task<IReadOnlyList<NoticiaSaudeDto>> BuscarGoogleNoticiasAsync(NoticiasBusca busca, CancellationToken cancellationToken) => Fail
+            ? throw new NoticiasIndisponiveisException("Notícias indisponíveis no momento.")
+            : Task.FromResult<IReadOnlyList<NoticiaSaudeDto>>([new NoticiaSaudeDto($"{busca.Termo} em {busca.Cidade}/{busca.Uf}",
+                "https://news.google.com/rss/articles/a", "Jornal", DateTimeOffset.UtcNow, null, [])]);
     }
 }
