@@ -76,7 +76,7 @@ public sealed class SchemaHistoryGuardTests
 
         Assert.Equal(64, ConsolidatedMigrations.Ids.Count);
         Assert.Equal(ConsolidatedMigrations.BaselineId, known[0]);
-        Assert.Empty(known.Where(ConsolidatedMigrations.Ids.Contains));
+        Assert.DoesNotContain(known, ConsolidatedMigrations.Ids.Contains);
         Assert.All(ConsolidatedMigrations.Ids, id => Assert.True(string.CompareOrdinal(id, known[0]) < 0));
     }
 

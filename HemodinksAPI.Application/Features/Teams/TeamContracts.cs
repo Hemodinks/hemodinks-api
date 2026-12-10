@@ -1,12 +1,3 @@
-using HemodinksAPI.Application.Authentication;
-using HemodinksAPI.Application.Authorization;
-using HemodinksAPI.Application.Data;
-using HemodinksAPI.Application.Features.Licencas;
-using HemodinksAPI.Application.Features.Users.Commands;
-using HemodinksAPI.Application.Utils;
-using HemodinksAPI.Domain.Models;
-using Microsoft.EntityFrameworkCore;
-
 namespace HemodinksAPI.Application.Features.Teams;
 
 public enum TeamUseCaseStatus { Success, NotFound, BadRequest, Conflict, Unauthorized, Forbidden }

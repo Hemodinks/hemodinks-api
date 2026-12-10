@@ -1,6 +1,5 @@
 using HemodinksAPI.Application.Data;
 using HemodinksAPI.Application.Authentication;
-using HemodinksAPI.Domain.Models;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HemodinksAPI.Domain.Exceptions;

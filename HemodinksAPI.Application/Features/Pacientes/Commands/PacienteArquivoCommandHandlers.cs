@@ -68,19 +68,17 @@ public class UploadPacienteArquivoCommandHandler : IRequestHandler<UploadPacient
     }
 }
 
+// Sem IPatientFileStorage de proposito: a exclusao e logica (guarda do prontuario) e nunca apaga o arquivo.
 public class DeletePacienteArquivoCommandHandler : IRequestHandler<DeletePacienteArquivoCommand>
 {
     private readonly IPatientFeatureDbContext _context;
-    private readonly IPatientFileStorage _patientFileStorage;
     private readonly ILogger<DeletePacienteArquivoCommandHandler> _logger;
 
     public DeletePacienteArquivoCommandHandler(
         IPatientFeatureDbContext context,
-        IPatientFileStorage patientFileStorage,
         ILogger<DeletePacienteArquivoCommandHandler> logger)
     {
         _context = context;
-        _patientFileStorage = patientFileStorage;
         _logger = logger;
     }
 

@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using HemodinksAPI.Application.Services;
 using Microsoft.Extensions.Options;
 
 namespace HemodinksAPI.Infrastructure.Services;

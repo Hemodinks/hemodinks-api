@@ -1,5 +1,4 @@
 using HemodinksAPI.Application.Async;
-using HemodinksAPI.Domain.Models;
 using MediatR;
 using HemodinksAPI.Domain.Exceptions;
 

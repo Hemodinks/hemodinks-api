@@ -1,4 +1,3 @@
-using HemodinksAPI.Application.Auditing;
 using HemodinksAPI.Application.Features.ConfiguracoesSistema;
 using MediatR;
 
