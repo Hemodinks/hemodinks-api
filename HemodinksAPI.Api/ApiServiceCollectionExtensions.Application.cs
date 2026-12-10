@@ -140,7 +140,10 @@ public static partial class ApiServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(8);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("HemoDinks/1.0");
         });
-        services.AddSingleton<HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider, NoticiasSaudeProvider>();
+        services.AddSingleton<HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider>(provider => new NoticiasSaudeProvider(
+            provider.GetRequiredService<IHttpClientFactory>(),
+            NoticiasSaudeProvider.CriarCache(),
+            provider.GetRequiredService<ILogger<NoticiasSaudeProvider>>()));
         services.Configure<HemodinksAPI.Application.Features.Support.SupportOptions>(options =>
         {
             var toEmail = configuration["Support:ToEmail"]?.Trim();
