@@ -33,6 +33,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "dotnet-ef"
         update-types: ["version-update:semver-major"]
+      # Serilog.AspNetCore 11 puxa Microsoft.Extensions.* 11 mesmo em net10.0 (NU1109, PR #495): o major acompanha o .NET.
+      - dependency-name: "Serilog.AspNetCore"
+        update-types: ["version-update:semver-major"]
       # MediatR 13+ tem licença comercial (AGENTS.md regra 7: sem dependência paga).
       - dependency-name: "MediatR"
         versions: [">=13.0.0"]
