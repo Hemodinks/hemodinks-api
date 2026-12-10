@@ -45,7 +45,7 @@ public class ListOrderingTests
             new Paciente { User = ana, NomePaciente = ana.Nome });
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
 
         var result = await handler.Handle(new GetAllPacientesQuery
         {
@@ -99,7 +99,7 @@ public class ListOrderingTests
             });
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
 
         var result = await handler.Handle(new GetAllPacientesQuery
         {
@@ -145,7 +145,7 @@ public class ListOrderingTests
             CreatePaciente("Data de fora", "data.fora@hemodinks.com", "01400233007", new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc), firstDoctor, selectedConvenio));
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
         var result = await handler.Handle(new GetAllPacientesQuery
         {
             Page = 1,
@@ -180,7 +180,7 @@ public class ListOrderingTests
             CreatePaciente("Solicitacao fora", "fora@hemodinks.com", "93541134780", new DateTime(2026, 4, 30), new DateTime(2026, 6, 30)));
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
         var result = await handler.Handle(new GetAllPacientesQuery
         {
             Page = 1,
@@ -230,7 +230,7 @@ public class ListOrderingTests
             });
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
 
         var result = await handler.Handle(new GetAllPacientesQuery
         {
@@ -255,7 +255,7 @@ public class ListOrderingTests
             new Paciente { User = otherUser, NomePaciente = otherUser.Nome });
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
         var result = await handler.Handle(new GetAllPacientesQuery
         {
             Page = 1,
@@ -324,7 +324,7 @@ public class ListOrderingTests
             });
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
 
         var result = await handler.Handle(new GetAllPacientesQuery
         {

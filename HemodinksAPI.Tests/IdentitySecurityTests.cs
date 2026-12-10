@@ -5,7 +5,6 @@ using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Authentication;
 using HemodinksAPI.Infrastructure.Authorization;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -21,8 +20,7 @@ public sealed class IdentitySecurityTests
                 Issuer = "HemodinksAPI",
                 Audience = "HemodinksAPI",
                 ExpirationMinutes = 30
-            },
-            NullLogger<JwtTokenService>.Instance);
+            });
         var user = new User
         {
             Id = 10,

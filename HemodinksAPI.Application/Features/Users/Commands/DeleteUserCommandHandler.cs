@@ -24,41 +24,33 @@ public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand>
 
     public async Task Handle(DeleteUserCommand request, CancellationToken cancellationToken)
     {
-        try
+        _logger.LogInformation("Excluindo usuario: {UserId}", request.Id);
+
+        var user = await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
+
+        if (user == null)
         {
-            _logger.LogInformation("Excluindo usuario: {UserId}", request.Id);
+            throw new ResourceNotFoundException("Usuario nao encontrado");
+        }
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
-
-            if (user == null)
+        if (request.CurrentUser != null)
+        {
+            if (!request.CurrentUser.IsAdministrador)
             {
-                throw new ResourceNotFoundException("Usuario nao encontrado");
+                throw new UnauthorizedAccessException("Sem permissao para excluir usuario");
             }
 
-            if (request.CurrentUser != null)
+            // Inclui quem é SuperAdministrador em outra clínica (identidade global).
+            if (await SuperAdministradorProtection.IsProtectedFromAsync(_context, user, request.CurrentUser, cancellationToken))
             {
-                if (!request.CurrentUser.IsAdministrador)
-                {
-                    throw new UnauthorizedAccessException("Sem permissao para excluir usuario");
-                }
-
-                // Inclui quem é SuperAdministrador em outra clínica (identidade global).
-                if (await SuperAdministradorProtection.IsProtectedFromAsync(_context, user, request.CurrentUser, cancellationToken))
-                {
-                    throw new UnauthorizedAccessException("Somente outro SuperAdministrador pode excluir este cadastro");
-                }
+                throw new UnauthorizedAccessException("Somente outro SuperAdministrador pode excluir este cadastro");
             }
+        }
 
-            user.Ativo = false;
-            user.DataAtualizacao = DateTime.UtcNow;
-            await GlobalIdentityService.SynchronizeUserAsync(_context, user, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erro ao excluir usuario: {UserId}", request.Id);
-            throw;
-        }
+        user.Ativo = false;
+        user.DataAtualizacao = DateTime.UtcNow;
+        await GlobalIdentityService.SynchronizeUserAsync(_context, user, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

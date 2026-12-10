@@ -11,87 +11,76 @@ public class GetCbhpmGeralQueryHandler : IRequestHandler<GetCbhpmGeralQuery, Pag
     private const string LikeEscapeCharacter = "\\";
 
     private readonly ICbhpmFeatureDbContext _context;
-    private readonly ILogger<GetCbhpmGeralQueryHandler> _logger;
     private readonly bool _supportsFullTextSearch;
 
     public GetCbhpmGeralQueryHandler(
         ICbhpmFeatureDbContext context,
-        ILogger<GetCbhpmGeralQueryHandler> logger,
         IFullTextSearchCapability? fullTextSearchCapability = null)
     {
         _context = context;
-        _logger = logger;
         _supportsFullTextSearch = fullTextSearchCapability?.IsSupported == true;
     }
 
     public async Task<PagedResult<CbhpmGeralDto>> Handle(GetCbhpmGeralQuery request, CancellationToken cancellationToken)
     {
-        try
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        IQueryable<CbhpmGeral> query = _context.CbhpmGeral.AsNoTracking();
+
+        var codigo = CbhpmQueryRules.TrimOptional(request.Codigo);
+        if (codigo != null)
         {
-            var page = Math.Max(1, request.Page);
-            var pageSize = Math.Clamp(request.PageSize, 1, 100);
-            IQueryable<CbhpmGeral> query = _context.CbhpmGeral.AsNoTracking();
-
-            var codigo = CbhpmQueryRules.TrimOptional(request.Codigo);
-            if (codigo != null)
-            {
-                query = ApplyCodigoFilter(query, codigo);
-            }
-
-            var procedimento = CbhpmQueryRules.TrimOptional(request.Procedimento);
-            if (procedimento != null)
-            {
-                query = ApplyProcedimentoFilter(query, procedimento, _supportsFullTextSearch);
-            }
-
-            var porte = CbhpmQueryRules.TrimOptional(request.Porte);
-            if (porte != null)
-            {
-                var porteUpper = porte.ToUpperInvariant();
-                query = query.Where(item =>
-                    item.Porte != null
-                    && item.Porte.ToUpper() == porteUpper);
-            }
-
-            var search = CbhpmQueryRules.TrimOptional(request.Search);
-            if (search != null)
-            {
-                query = ApplySearchFilter(query, search, _supportsFullTextSearch);
-            }
-
-            query = ApplyOrdering(query, request.SortBy, request.SortDirection);
-            var totalItems = await query.CountAsync(cancellationToken);
-
-            var items = await query
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(item => new CbhpmGeralDto
-                {
-                    Id = item.Id,
-                    Codigo = CbhpmCodigoUtils.Normalize(item.Codigo),
-                    Procedimento = item.Procedimento,
-                    Porte = item.Porte,
-                    CustoOperacional = item.CustoOperacional,
-                    ValorReferencia = item.ValorReferencia,
-                    Capitulo = item.Capitulo,
-                    Grupo = item.Grupo
-                })
-                .ToListAsync(cancellationToken);
-
-            return new PagedResult<CbhpmGeralDto>
-            {
-                Items = items,
-                Page = page,
-                PageSize = pageSize,
-                TotalItems = totalItems,
-                TotalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize))
-            };
+            query = ApplyCodigoFilter(query, codigo);
         }
-        catch (Exception ex)
+
+        var procedimento = CbhpmQueryRules.TrimOptional(request.Procedimento);
+        if (procedimento != null)
         {
-            _logger.LogError(ex, "Erro ao buscar procedimentos CBHPM");
-            throw;
+            query = ApplyProcedimentoFilter(query, procedimento, _supportsFullTextSearch);
         }
+
+        var porte = CbhpmQueryRules.TrimOptional(request.Porte);
+        if (porte != null)
+        {
+            var porteUpper = porte.ToUpperInvariant();
+            query = query.Where(item =>
+                item.Porte != null
+                && item.Porte.ToUpper() == porteUpper);
+        }
+
+        var search = CbhpmQueryRules.TrimOptional(request.Search);
+        if (search != null)
+        {
+            query = ApplySearchFilter(query, search, _supportsFullTextSearch);
+        }
+
+        query = ApplyOrdering(query, request.SortBy, request.SortDirection);
+        var totalItems = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(item => new CbhpmGeralDto
+            {
+                Id = item.Id,
+                Codigo = CbhpmCodigoUtils.Normalize(item.Codigo),
+                Procedimento = item.Procedimento,
+                Porte = item.Porte,
+                CustoOperacional = item.CustoOperacional,
+                ValorReferencia = item.ValorReferencia,
+                Capitulo = item.Capitulo,
+                Grupo = item.Grupo
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<CbhpmGeralDto>
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalItems = totalItems,
+            TotalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize))
+        };
     }
 
     private static IQueryable<CbhpmGeral> ApplyCodigoFilter(IQueryable<CbhpmGeral> query, string codigo)

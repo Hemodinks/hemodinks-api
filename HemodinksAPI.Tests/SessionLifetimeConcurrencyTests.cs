@@ -114,7 +114,7 @@ public sealed class SessionLifetimeConcurrencyTests
 
     private static AuthenticationSessionService Service(IAuthenticationSessionStore store, TimeProvider clock) => new(
         store, new JwtTokenService(new JwtSettings { SecretKey = new string('s', 64), Issuer = "test", Audience = "test",
-            ExpirationMinutes = 30 }, NullLogger<JwtTokenService>.Instance, clock), new(), clock,
+            ExpirationMinutes = 30 }, clock), new(), clock,
         NullLogger<AuthenticationSessionService>.Instance);
 
     private sealed class InterleavingStore(IAuthenticationSessionStore inner, Func<Task> beforeSave) : IAuthenticationSessionStore

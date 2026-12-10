@@ -4,7 +4,6 @@ using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Utils;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -34,8 +33,7 @@ public partial class PacienteCommandHandlerTests
 
         var handler = new UploadPacienteArquivoCommandHandler(
             context,
-            new FakePatientFileStorage(),
-            NullLogger<UploadPacienteArquivoCommandHandler>.Instance);
+            new FakePatientFileStorage());
 
         var file = new FormFile(new MemoryStream("conteudo"u8.ToArray()), 0, 8, "file", "laudo.pdf")
         {
@@ -95,8 +93,7 @@ public partial class PacienteCommandHandlerTests
 
         var handler = new UploadPacienteArquivoCommandHandler(
             context,
-            new FakePatientFileStorage(),
-            NullLogger<UploadPacienteArquivoCommandHandler>.Instance);
+            new FakePatientFileStorage());
 
         var file = new FormFile(new MemoryStream("conteudo"u8.ToArray()), 0, 8, "file", "laudo.pdf")
         {
@@ -164,8 +161,7 @@ public partial class PacienteCommandHandlerTests
 
         // O handler nao recebe o storage: a exclusao logica nao tem como apagar o arquivo.
         var handler = new DeletePacienteArquivoCommandHandler(
-            context,
-            NullLogger<DeletePacienteArquivoCommandHandler>.Instance);
+            context);
 
         await handler.Handle(new DeletePacienteArquivoCommand
         {

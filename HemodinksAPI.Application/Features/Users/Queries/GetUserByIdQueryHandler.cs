@@ -17,29 +17,21 @@ public class GetUserByIdQueryHandler : IRequestHandler<GetUserByIdQuery, UserDto
 
     public async Task<UserDto?> Handle(GetUserByIdQuery request, CancellationToken cancellationToken)
     {
-        try
+        _logger.LogInformation("Buscando usuario por ID: {UserId}", request.Id);
+
+        await UserQueryAccess.EnsureCanAccessUserAsync(_context, request.CurrentUser, request.Id, cancellationToken);
+
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == request.Id)
+            .Select(UserQueryMapper.ToDetailsProjection())
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (user == null)
         {
-            _logger.LogInformation("Buscando usuario por ID: {UserId}", request.Id);
-
-            await UserQueryAccess.EnsureCanAccessUserAsync(_context, request.CurrentUser, request.Id, cancellationToken);
-
-            var user = await _context.Users
-                .AsNoTracking()
-                .Where(u => u.Id == request.Id)
-                .Select(UserQueryMapper.ToDetailsProjection())
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (user == null)
-            {
-                _logger.LogWarning("Usuario nao encontrado. ID: {UserId}", request.Id);
-            }
-
-            return user;
+            _logger.LogWarning("Usuario nao encontrado. ID: {UserId}", request.Id);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erro ao buscar usuario por ID: {UserId}", request.Id);
-            throw;
-        }
+
+        return user;
     }
 }
