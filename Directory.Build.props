@@ -7,6 +7,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- #508: com TreatWarningsAsErrors (CI), vulnerabilidade NuGet continua com o gate proprio (check_nuget_vulnerabilities.py). -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <!-- packages.lock.json: chave do cache de NuGet no CI; o CI restaura com locked mode (#221). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
