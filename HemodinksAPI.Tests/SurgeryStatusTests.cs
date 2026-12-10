@@ -8,7 +8,6 @@ using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using HemodinksAPI.Domain.Exceptions;
 
 namespace HemodinksAPI.Tests;
@@ -47,8 +46,8 @@ public sealed class SurgeryStatusTests : ApiEndpointTestBase
         var tenant = new ClinicaContext();
         tenant.SetCurrent(1, Clinica.DefaultSlug);
         await using var db = new AppDbContext(options, tenant);
-        var patients = new GetAllPacientesQueryHandler(db, NullLogger<GetAllPacientesQueryHandler>.Instance);
-        var billing = new GetAllFaturamentosMedicosQueryHandler(db, NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+        var patients = new GetAllPacientesQueryHandler(db);
+        var billing = new GetAllFaturamentosMedicosQueryHandler(db);
 
         var consolidated = await patients.Handle(new() { CurrentPerfilId = Perfil.SuperAdministradorId,
             StatusCirurgia = StatusCirurgia.Consolidada }, default);

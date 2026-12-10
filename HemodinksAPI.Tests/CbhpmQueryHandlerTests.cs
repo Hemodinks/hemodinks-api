@@ -25,8 +25,7 @@ public class CbhpmQueryHandlerTests
 
         var handler = new ImportCbhpmGeralCommandHandler(
             context,
-            CreateCbhpmCache(context),
-            NullLogger<ImportCbhpmGeralCommandHandler>.Instance);
+            CreateCbhpmCache(context));
 
         var result = await handler.Handle(new ImportCbhpmGeralCommand
         {
@@ -68,8 +67,7 @@ public class CbhpmQueryHandlerTests
         await using var context = TestDbContextFactory.Create();
         var handler = new ImportCbhpmGeralCommandHandler(
             context,
-            CreateCbhpmCache(context),
-            NullLogger<ImportCbhpmGeralCommandHandler>.Instance);
+            CreateCbhpmCache(context));
 
         await handler.Handle(new ImportCbhpmGeralCommand
         {
@@ -95,8 +93,7 @@ public class CbhpmQueryHandlerTests
         await using var context = TestDbContextFactory.Create();
         var handler = new ImportCbhpmGeralCommandHandler(
             context,
-            CreateCbhpmCache(context),
-            NullLogger<ImportCbhpmGeralCommandHandler>.Instance);
+            CreateCbhpmCache(context));
 
         await handler.Handle(new ImportCbhpmGeralCommand
         {
@@ -147,8 +144,7 @@ public class CbhpmQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetCbhpmGeralQueryHandler(
-            lease.AppContext,
-            NullLogger<GetCbhpmGeralQueryHandler>.Instance);
+            lease.AppContext);
 
         var result = await handler.Handle(new GetCbhpmGeralQuery
         {
@@ -181,8 +177,7 @@ public class CbhpmQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetCbhpmGeralQueryHandler(
-            lease.AppContext,
-            NullLogger<GetCbhpmGeralQueryHandler>.Instance);
+            lease.AppContext);
 
         var result = await handler.Handle(new GetCbhpmGeralQuery
         {
@@ -214,8 +209,7 @@ public class CbhpmQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetCbhpmGeralQueryHandler(
-            lease.AppContext,
-            NullLogger<GetCbhpmGeralQueryHandler>.Instance);
+            lease.AppContext);
 
         var result = await handler.Handle(new GetCbhpmGeralQuery
         {
@@ -249,8 +243,7 @@ public class CbhpmQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetCbhpmGeralQueryHandler(
-            lease.AppContext,
-            NullLogger<GetCbhpmGeralQueryHandler>.Instance);
+            lease.AppContext);
 
         var result = await handler.Handle(new GetCbhpmGeralQuery
         {

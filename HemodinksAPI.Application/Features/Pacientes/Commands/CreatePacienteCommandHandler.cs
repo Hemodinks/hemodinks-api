@@ -68,132 +68,124 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
 
     public async Task<PacienteDto> Handle(CreatePacienteCommand request, CancellationToken cancellationToken)
     {
-        try
+        var clinicaId = _clinicaContext.GetRequiredClinicaId();
+        if (!PacienteCommandAccess.CanCreate(request.CurrentPerfilId))
         {
-            var clinicaId = _clinicaContext.GetRequiredClinicaId();
-            if (!PacienteCommandAccess.CanCreate(request.CurrentPerfilId))
-            {
-                throw new UnauthorizedAccessException("Sem permissao para criar paciente");
-            }
-
-            PacienteRules.ValidateNome(request.NomePaciente);
-            TipoCirurgiaRules.Validate(request.TipoCirurgia);
-            var diagnostico = PacienteRules.TrimAndValidateOptional(request.Diagnostico, 100, "Diagnostico excede 100 caracteres");
-            var tratamentoMedico = PacienteRules.TrimAndValidateOptional(request.TratamentoMedico, 100, "Tratamento medico excede 100 caracteres");
-            var cpf = await PacienteRules.NormalizeAndValidateCpfAsync(_context, request.Cpf, null, cancellationToken);
-            var email = await PacienteRules.ResolveEmailAsync(_context, request.Email, cpf, null, cancellationToken);
-            var telefone = PacienteRules.ResolveTelefone(request.Telefone);
-            var fotoPerfil = await _profilePhotoStorage.SaveAsync(request.FotoPerfil, null, cancellationToken);
-            var medico = await PacienteRules.ResolveOptionalMedicoAsync(
-                _context,
-                request.CurrentPerfilId,
-                request.CurrentUserId,
-                request.CurrentEquipeId,
-                request.MedicoUserId,
-                request.Medico,
-                cancellationToken);
-            var medicoAuxiliar1 = await PacienteRules.ResolveOptionalMedicoAsync(
-                _context,
-                request.CurrentPerfilId,
-                request.CurrentUserId,
-                request.CurrentEquipeId,
-                request.MedicoAuxiliar1UserId,
-                request.MedicoAuxiliar1,
-                cancellationToken);
-            var medicoAuxiliar2 = await PacienteRules.ResolveOptionalMedicoAsync(
-                _context,
-                request.CurrentPerfilId,
-                request.CurrentUserId,
-                request.CurrentEquipeId,
-                request.MedicoAuxiliar2UserId,
-                request.MedicoAuxiliar2,
-                cancellationToken);
-            HemodinksAPI.Domain.Services.SurgicalTeamRules.Validate(medico.UserId, medicoAuxiliar1.UserId, medicoAuxiliar2.UserId);
-            var hospital = request.HospitalId.HasValue || !string.IsNullOrWhiteSpace(request.Hospital)
-                ? await PacienteRules.ResolveHospitalAsync(_context, clinicaId, request.HospitalId, request.Hospital, cancellationToken)
-                : null;
-            var convenio = await PacienteRules.ResolveConvenioAsync(_context, clinicaId, request.ConvenioId, request.Convenio, cancellationToken);
-            var opmeFornecedor = await PacienteRules.ResolveOpmeFornecedorAsync(_context, clinicaId, request.OpmeFornecedorId, request.OpmeFornecedor, cancellationToken);
-            var procedimentos = await PacienteRules.ResolveProcedimentosAsync(_cbhpmCache, request.Procedimentos,
-                request.CbhpmCodigo, request.Procedimento, request.CbhpmPorte, cancellationToken);
-            var procedimentoPrincipal = procedimentos.FirstOrDefault();
-            var temporaryPassword = TemporaryPasswordGenerator.Generate();
-            passwordPolicy.Validate(temporaryPassword);
-            var user = new User
-            {
-                ClinicaId = clinicaId,
-                Nome = request.NomePaciente.Trim(),
-                Email = email,
-                Telefone = telefone,
-                Cpf = cpf,
-                FotoPerfil = fotoPerfil,
-                Senha = _passwordHasher.HashPassword(temporaryPassword),
-                DataCadastro = DateTime.UtcNow,
-                DataNascimento = request.DataNascimento,
-                Ativo = request.Ativo,
-                PrecisaTrocarSenha = true,
-                PerfilId = Perfil.PacientesId
-            };
-
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync(cancellationToken);
-            await GlobalIdentityService.EnsureForUserAsync(_context, user, cancellationToken);
-
-            var paciente = new Paciente
-            {
-                ClinicaId = clinicaId,
-                UserId = user.Id,
-                User = user,
-                Data = request.Data,
-                DataAtendimento = request.DataAtendimento,
-                TipoCirurgia = request.TipoCirurgia,
-                NomePaciente = user.Nome,
-                Diagnostico = diagnostico,
-                TratamentoMedico = tratamentoMedico,
-                HospitalId = hospital?.Id,
-                HospitalReferencia = hospital?.Referencia,
-                Hospital = hospital?.Nome,
-                MedicoUserId = medico.UserId,
-                Medico = medico.Nome,
-                MedicoAuxiliar1UserId = medicoAuxiliar1.UserId,
-                MedicoAuxiliar1 = medicoAuxiliar1.Nome,
-                MedicoAuxiliar2UserId = medicoAuxiliar2.UserId,
-                MedicoAuxiliar2 = medicoAuxiliar2.Nome,
-                ConvenioId = convenio?.Id,
-                ConvenioReferencia = convenio?.Referencia,
-                Convenio = convenio?.Descricao,
-                OpmeFornecedorId = opmeFornecedor?.Id > 0 ? opmeFornecedor.Id : null,
-                OpmeFornecedorReferencia = opmeFornecedor?.FornecedorReferencia,
-                OpmeFornecedor = opmeFornecedor?.Fornecedor,
-                CbhpmCodigo = procedimentoPrincipal?.Codigo,
-                CbhpmPorte = procedimentoPrincipal?.Porte,
-                Procedimento = procedimentoPrincipal?.Nome,
-                Autorizacao = PacienteRules.TrimOptional(request.Autorizacao),
-                Pagamento = PacienteRules.TrimOptional(request.Pagamento),
-                RepasseGlosa = PacienteRules.TrimOptional(request.RepasseGlosa),
-                StatusPago = request.StatusPago,
-                Procedimentos = PacienteRules.ToPacienteProcedimentos(procedimentos, clinicaId)
-            };
-
-            _context.Pacientes.Add(paciente);
-            var faturamento = FaturamentoMedicoSync.EnsureSynced(paciente, DateTime.UtcNow);
-            faturamento.DataPagamento = request.StatusPago ? request.DataPagamento : null;
-            await _context.SaveChangesAsync(cancellationToken);
-
-            var invitationSent = await FirstAccessInvitation.TrySendAsync(
-                _context,
-                _passwordResetNotificationSender,
-                user,
-                _logger,
-                cancellationToken);
-            var response = PacienteMapper.ToDto(paciente);
-            response.ConvitePrimeiroAcessoEnviado = invitationSent;
-            return response;
+            throw new UnauthorizedAccessException("Sem permissao para criar paciente");
         }
-        catch (Exception ex)
+
+        PacienteRules.ValidateNome(request.NomePaciente);
+        TipoCirurgiaRules.Validate(request.TipoCirurgia);
+        var diagnostico = PacienteRules.TrimAndValidateOptional(request.Diagnostico, 100, "Diagnostico excede 100 caracteres");
+        var tratamentoMedico = PacienteRules.TrimAndValidateOptional(request.TratamentoMedico, 100, "Tratamento medico excede 100 caracteres");
+        var cpf = await PacienteRules.NormalizeAndValidateCpfAsync(_context, request.Cpf, null, cancellationToken);
+        var email = await PacienteRules.ResolveEmailAsync(_context, request.Email, cpf, null, cancellationToken);
+        var telefone = PacienteRules.ResolveTelefone(request.Telefone);
+        var fotoPerfil = await _profilePhotoStorage.SaveAsync(request.FotoPerfil, null, cancellationToken);
+        var medico = await PacienteRules.ResolveOptionalMedicoAsync(
+            _context,
+            request.CurrentPerfilId,
+            request.CurrentUserId,
+            request.CurrentEquipeId,
+            request.MedicoUserId,
+            request.Medico,
+            cancellationToken);
+        var medicoAuxiliar1 = await PacienteRules.ResolveOptionalMedicoAsync(
+            _context,
+            request.CurrentPerfilId,
+            request.CurrentUserId,
+            request.CurrentEquipeId,
+            request.MedicoAuxiliar1UserId,
+            request.MedicoAuxiliar1,
+            cancellationToken);
+        var medicoAuxiliar2 = await PacienteRules.ResolveOptionalMedicoAsync(
+            _context,
+            request.CurrentPerfilId,
+            request.CurrentUserId,
+            request.CurrentEquipeId,
+            request.MedicoAuxiliar2UserId,
+            request.MedicoAuxiliar2,
+            cancellationToken);
+        HemodinksAPI.Domain.Services.SurgicalTeamRules.Validate(medico.UserId, medicoAuxiliar1.UserId, medicoAuxiliar2.UserId);
+        var hospital = request.HospitalId.HasValue || !string.IsNullOrWhiteSpace(request.Hospital)
+            ? await PacienteRules.ResolveHospitalAsync(_context, clinicaId, request.HospitalId, request.Hospital, cancellationToken)
+            : null;
+        var convenio = await PacienteRules.ResolveConvenioAsync(_context, clinicaId, request.ConvenioId, request.Convenio, cancellationToken);
+        var opmeFornecedor = await PacienteRules.ResolveOpmeFornecedorAsync(_context, clinicaId, request.OpmeFornecedorId, request.OpmeFornecedor, cancellationToken);
+        var procedimentos = await PacienteRules.ResolveProcedimentosAsync(_cbhpmCache, request.Procedimentos,
+            request.CbhpmCodigo, request.Procedimento, request.CbhpmPorte, cancellationToken);
+        var procedimentoPrincipal = procedimentos.FirstOrDefault();
+        var temporaryPassword = TemporaryPasswordGenerator.Generate();
+        passwordPolicy.Validate(temporaryPassword);
+        var user = new User
         {
-            _logger.LogError(ex, "Erro ao criar paciente");
-            throw;
-        }
+            ClinicaId = clinicaId,
+            Nome = request.NomePaciente.Trim(),
+            Email = email,
+            Telefone = telefone,
+            Cpf = cpf,
+            FotoPerfil = fotoPerfil,
+            Senha = _passwordHasher.HashPassword(temporaryPassword),
+            DataCadastro = DateTime.UtcNow,
+            DataNascimento = request.DataNascimento,
+            Ativo = request.Ativo,
+            PrecisaTrocarSenha = true,
+            PerfilId = Perfil.PacientesId
+        };
+
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync(cancellationToken);
+        await GlobalIdentityService.EnsureForUserAsync(_context, user, cancellationToken);
+
+        var paciente = new Paciente
+        {
+            ClinicaId = clinicaId,
+            UserId = user.Id,
+            User = user,
+            Data = request.Data,
+            DataAtendimento = request.DataAtendimento,
+            TipoCirurgia = request.TipoCirurgia,
+            NomePaciente = user.Nome,
+            Diagnostico = diagnostico,
+            TratamentoMedico = tratamentoMedico,
+            HospitalId = hospital?.Id,
+            HospitalReferencia = hospital?.Referencia,
+            Hospital = hospital?.Nome,
+            MedicoUserId = medico.UserId,
+            Medico = medico.Nome,
+            MedicoAuxiliar1UserId = medicoAuxiliar1.UserId,
+            MedicoAuxiliar1 = medicoAuxiliar1.Nome,
+            MedicoAuxiliar2UserId = medicoAuxiliar2.UserId,
+            MedicoAuxiliar2 = medicoAuxiliar2.Nome,
+            ConvenioId = convenio?.Id,
+            ConvenioReferencia = convenio?.Referencia,
+            Convenio = convenio?.Descricao,
+            OpmeFornecedorId = opmeFornecedor?.Id > 0 ? opmeFornecedor.Id : null,
+            OpmeFornecedorReferencia = opmeFornecedor?.FornecedorReferencia,
+            OpmeFornecedor = opmeFornecedor?.Fornecedor,
+            CbhpmCodigo = procedimentoPrincipal?.Codigo,
+            CbhpmPorte = procedimentoPrincipal?.Porte,
+            Procedimento = procedimentoPrincipal?.Nome,
+            Autorizacao = PacienteRules.TrimOptional(request.Autorizacao),
+            Pagamento = PacienteRules.TrimOptional(request.Pagamento),
+            RepasseGlosa = PacienteRules.TrimOptional(request.RepasseGlosa),
+            StatusPago = request.StatusPago,
+            Procedimentos = PacienteRules.ToPacienteProcedimentos(procedimentos, clinicaId)
+        };
+
+        _context.Pacientes.Add(paciente);
+        var faturamento = FaturamentoMedicoSync.EnsureSynced(paciente, DateTime.UtcNow);
+        faturamento.DataPagamento = request.StatusPago ? request.DataPagamento : null;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var invitationSent = await FirstAccessInvitation.TrySendAsync(
+            _context,
+            _passwordResetNotificationSender,
+            user,
+            _logger,
+            cancellationToken);
+        var response = PacienteMapper.ToDto(paciente);
+        response.ConvitePrimeiroAcessoEnviado = invitationSent;
+        return response;
     }
 }

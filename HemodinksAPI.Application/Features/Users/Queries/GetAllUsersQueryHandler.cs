@@ -24,68 +24,60 @@ public class GetAllUsersQueryHandler : IRequestHandler<GetAllUsersQuery, UserLis
 
     public async Task<UserListResult> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
     {
-        try
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var search = request.Search?.Trim();
+        var digits = string.IsNullOrWhiteSpace(search)
+            ? string.Empty
+            : new string(search.Where(char.IsDigit).ToArray());
+
+        _logger.LogInformation("Buscando usuarios. Pagina: {Page}, Tamanho: {PageSize}", page, pageSize);
+
+        var query = _context.Users
+            .AsNoTracking()
+            .Where(user => user.PerfilId != Perfil.PacientesId);
+        if (request.CurrentUser?.IsEquipe == true)
         {
-            var page = Math.Max(1, request.Page);
-            var pageSize = Math.Clamp(request.PageSize, 1, 100);
-            var search = request.Search?.Trim();
-            var digits = string.IsNullOrWhiteSpace(search)
-                ? string.Empty
-                : new string(search.Where(char.IsDigit).ToArray());
-
-            _logger.LogInformation("Buscando usuarios. Pagina: {Page}, Tamanho: {PageSize}", page, pageSize);
-
-            var query = _context.Users
-                .AsNoTracking()
-                .Where(user => user.PerfilId != Perfil.PacientesId);
-            if (request.CurrentUser?.IsEquipe == true)
-            {
-                var equipeId = request.CurrentUser.EquipeId
-                    ?? throw new UnauthorizedAccessException("Equipe ausente na sessao");
-                query = query.Where(user => _context.EquipeMembros.Any(membro => membro.EquipeId == equipeId
-                    && membro.UserId == user.Id
-                    && membro.Ativo));
-            }
-            // Panorama de situação no escopo da lista (antes de busca, perfil e situação).
-            var totalAtivos = await query.CountAsync(user => user.Ativo, cancellationToken);
-            var totalInativos = await query.CountAsync(user => !user.Ativo, cancellationToken);
-            if (request.Ativo.HasValue)
-            {
-                var ativo = request.Ativo.Value;
-                query = query.Where(user => user.Ativo == ativo);
-            }
-
-            // CPF: busca exata por hash (#227); parcial nao e possivel com o dado cifrado.
-            var cpfHashes = digits.Length == 11 ? _context.ComputeCpfLookupHashCandidates(digits) : null;
-            query = ApplyFilters(query, request.ProfileId, search, digits, cpfHashes, _supportsFullTextSearch);
-
-            var totalItems = await query.CountAsync(cancellationToken);
-            query = UserQueryOrdering.ApplyOrdering(query, request.SortBy, request.SortDirection);
-
-            var users = await query
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(UserQueryMapper.ToListItemProjection())
-                .ToListAsync(cancellationToken);
-
-            _logger.LogInformation("Encontrados {Count} usuarios na pagina de {Total} registros", users.Count, totalItems);
-
-            return new UserListResult
-            {
-                TotalAtivos = totalAtivos,
-                TotalInativos = totalInativos,
-                Items = users,
-                Page = page,
-                PageSize = pageSize,
-                TotalItems = totalItems,
-                TotalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize))
-            };
+            var equipeId = request.CurrentUser.EquipeId
+                ?? throw new UnauthorizedAccessException("Equipe ausente na sessao");
+            query = query.Where(user => _context.EquipeMembros.Any(membro => membro.EquipeId == equipeId
+                && membro.UserId == user.Id
+                && membro.Ativo));
         }
-        catch (Exception ex)
+        // Panorama de situação no escopo da lista (antes de busca, perfil e situação).
+        var totalAtivos = await query.CountAsync(user => user.Ativo, cancellationToken);
+        var totalInativos = await query.CountAsync(user => !user.Ativo, cancellationToken);
+        if (request.Ativo.HasValue)
         {
-            _logger.LogError(ex, "Erro ao buscar usuarios");
-            throw;
+            var ativo = request.Ativo.Value;
+            query = query.Where(user => user.Ativo == ativo);
         }
+
+        // CPF: busca exata por hash (#227); parcial nao e possivel com o dado cifrado.
+        var cpfHashes = digits.Length == 11 ? _context.ComputeCpfLookupHashCandidates(digits) : null;
+        query = ApplyFilters(query, request.ProfileId, search, digits, cpfHashes, _supportsFullTextSearch);
+
+        var totalItems = await query.CountAsync(cancellationToken);
+        query = UserQueryOrdering.ApplyOrdering(query, request.SortBy, request.SortDirection);
+
+        var users = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(UserQueryMapper.ToListItemProjection())
+            .ToListAsync(cancellationToken);
+
+        _logger.LogInformation("Encontrados {Count} usuarios na pagina de {Total} registros", users.Count, totalItems);
+
+        return new UserListResult
+        {
+            TotalAtivos = totalAtivos,
+            TotalInativos = totalInativos,
+            Items = users,
+            Page = page,
+            PageSize = pageSize,
+            TotalItems = totalItems,
+            TotalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize))
+        };
     }
 
     private static IQueryable<User> ApplyFilters(

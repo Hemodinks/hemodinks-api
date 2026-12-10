@@ -2,7 +2,6 @@ using HemodinksAPI.Application.Features.Pacientes.Commands;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Utils;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -34,8 +33,7 @@ public partial class PacienteCommandHandlerTests
         var handler = new UpdatePacienteCommandHandler(
             context,
             CreateCbhpmCache(context),
-            new FakeProfilePhotoStorage(),
-            NullLogger<UpdatePacienteCommandHandler>.Instance);
+            new FakeProfilePhotoStorage());
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => handler.Handle(new UpdatePacienteCommand
         {
@@ -90,8 +88,7 @@ public partial class PacienteCommandHandlerTests
         var handler = new UpdatePacienteCommandHandler(
             context,
             CreateCbhpmCache(context),
-            new FakeProfilePhotoStorage(),
-            NullLogger<UpdatePacienteCommandHandler>.Instance);
+            new FakeProfilePhotoStorage());
 
         var response = await handler.Handle(new UpdatePacienteCommand
         {
@@ -159,7 +156,7 @@ public partial class PacienteCommandHandlerTests
         context.Pacientes.Add(paciente);
         await context.SaveChangesAsync();
         var handler = new UpdatePacienteCommandHandler(
-            context, CreateCbhpmCache(context), new FakeProfilePhotoStorage(), NullLogger<UpdatePacienteCommandHandler>.Instance);
+            context, CreateCbhpmCache(context), new FakeProfilePhotoStorage());
         UpdatePacienteCommand Command(string? pagamento, string? glosa) => new()
         {
             Id = paciente.Id, NomePaciente = user.Nome, Email = user.Email, Telefone = user.Telefone, Cpf = user.Cpf!,
@@ -218,8 +215,7 @@ public partial class PacienteCommandHandlerTests
         var handler = new UpdatePacienteCommandHandler(
             context,
             CreateCbhpmCache(context),
-            new FakeProfilePhotoStorage(),
-            NullLogger<UpdatePacienteCommandHandler>.Instance);
+            new FakeProfilePhotoStorage());
 
         var response = await handler.Handle(new UpdatePacienteCommand
         {
@@ -280,8 +276,7 @@ public partial class PacienteCommandHandlerTests
         var handler = new UpdatePacienteCommandHandler(
             context,
             CreateCbhpmCache(context),
-            new FakeProfilePhotoStorage(),
-            NullLogger<UpdatePacienteCommandHandler>.Instance);
+            new FakeProfilePhotoStorage());
 
         var response = await handler.Handle(new UpdatePacienteCommand
         {

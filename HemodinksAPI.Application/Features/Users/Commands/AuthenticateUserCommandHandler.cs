@@ -229,11 +229,6 @@ public class AuthenticateUserCommandHandler : IRequestHandler<AuthenticateUserCo
             _logger.LogWarning("Autenticacao recusada devido a alteracao concorrente de credenciais");
             throw InvalidCredentials();
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erro ao autenticar usuario");
-            throw;
-        }
     }
 
     // Resposta do login concluido (senha, ou senha + MFA): a mesma nos dois caminhos.
