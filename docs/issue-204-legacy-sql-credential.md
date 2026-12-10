@@ -129,6 +129,49 @@ o que derruba producao e homologacao. Para chegar la, sem custo de recurso novo:
 E uma mudanca de autenticacao em producao, com plano e janela proprios (alto risco
 pelo `AGENTS.md`). Fica registrada aqui e na #197; nao faz parte do aceite da #204.
 
+## Atualizacao 10/12/2026 - diagnostico de producao e ensaio local da rotacao
+
+A linha "Migrations ... a comprovar" da tabela do passo 2 ficou obsoleta: as duas
+identidades de migration estao comprovadas sem dbo.
+
+- **Producao:** `migrate-production` do release de 10/12 (run 48548983576):
+  `MigrationIdentityMapsToDbo=false MigrationIdentityInDbOwnerRole=false`. As 12
+  migrations do release foram aplicadas com essa identidade.
+- **Homologacao:** ja comprovado em 25/11 (ver passo 2).
+
+**Ensaio local da rotacao** (SQL Server 2022 em Docker, conteiner e banco descartaveis,
+senhas aleatorias em memoria, nada reaproveitado do ambiente de dev). Topologia igual a
+de producao: admin SQL, usuario contido de migration (`db_ddladmin` + `db_datareader` +
+`db_datawriter`, sem `db_owner`) e usuario contido de runtime configurado por
+`ConfigureSqlRuntimeRole.sql`. O admin aplicou o historico ate 16/11 e o usuario de
+migration aplicou as 12 migrations seguintes, como no release.
+
+| Verificacao | Antes da rotacao | Depois da rotacao (17:06Z) |
+| --- | --- | --- |
+| `--validate-connections` | ok | ok |
+| SchemaGuard com o runtime (auditoria de privilegio + historico) | exit 0 | exit 0 |
+| `--report-migration-identity` com o usuario de migration | false/false | false/false |
+| Controle negativo: report com o admin | true/true | true/true (senha nova) |
+| Runtime: DML ok, DDL negado (262), DELETE no historico negado (229) | ok | ok |
+| API local com o runtime: `/healthz` e login inexistente | 200 Healthy / 401 | 200 / 401, com a API em execucao e apos reinicio |
+| Usuario de migration reverte e reaplica a ultima migration | - | ok |
+| Senha antiga do admin | - | `Login failed` (18456) |
+
+Conclusao: trocar a senha do admin SQL nao afeta runtime, migrations, SchemaGuard nem a
+API. O ensaio nao prova o caminho de recuperacao no Azure (admin Entra e RBAC), que segue
+como pre-requisito.
+
+**Achado:** num banco **novo**, a `Baseline` exige dbo. O passo de full-text grava uma
+propriedade estendida no proprio banco (`sp_addextendedproperty` em `class = 0`), e
+`db_ddladmin` nao pode fazer isso (erro 1088). Nao afeta o deploy normal, porque a
+`Baseline` ja esta aplicada em producao e homologacao. Mas um banco recriado do zero (#184,
+restauracao sem dados) precisa ser inicializado pelo admin Entra. Depois da rotacao, isso
+continua possivel sem a senha SQL.
+
+Pre-requisitos que continuam pendentes para executar o passo 3: confirmacao do
+`<banco-legado>`, prova do login com o admin Entra e do RBAC no servidor, e janela
+aprovada.
+
 ## Aceite da #204
 
 Fecha quando: o diagnostico mostrar migrations sem dbo nos dois ambientes, os secrets
