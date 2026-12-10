@@ -1,10 +1,15 @@
 using System.Collections.Concurrent;
 using HemodinksAPI.Api;
+using HemodinksAPI.Application.Features.Cbhpm;
+using HemodinksAPI.Application.Features.Pacientes.Commands;
 using HemodinksAPI.Application.Features.Users.Queries;
+using HemodinksAPI.Application.Storage;
 using HemodinksAPI.Application.Tenancy;
+using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Data;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -17,20 +22,59 @@ public sealed class SingleErrorLogTests
     public async Task Forced_handler_failure_produces_a_single_error_log_record()
     {
         var logs = new CapturingLoggerProvider();
-        using var loggerFactory = LoggerFactory.Create(builder => builder
-            .SetMinimumLevel(LogLevel.Trace)
-            .AddProvider(logs));
+        using var loggerFactory = CreateLoggerFactory(logs);
+        var context = CreateContext(loggerFactory);
+        await context.DisposeAsync(); // falha forcada: contexto descartado gera excecao inesperada (500)
+        var handler = new GetUserByIdQueryHandler(context, loggerFactory.CreateLogger<GetUserByIdQueryHandler>());
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
+        var status = await InvokeThroughGlobalHandlerAsync(loggerFactory,
+            () => handler.Handle(new GetUserByIdQuery(1), CancellationToken.None));
+
+        Assert.Equal(StatusCodes.Status500InternalServerError, status);
+        var withException = Assert.Single(logs.Entries, entry => entry.Exception != null);
+        Assert.Equal(typeof(ApiExceptionHandlingMiddleware).FullName, withException.Category);
+        Assert.Equal(LogLevel.Error, withException.Level);
+        Assert.IsType<ObjectDisposedException>(withException.Exception);
+        Assert.Single(logs.Entries, entry => entry.Level >= LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task Expected_handler_failure_produces_a_single_warning_and_no_error()
+    {
+        var logs = new CapturingLoggerProvider();
+        using var loggerFactory = CreateLoggerFactory(logs);
+        await using var context = CreateContext(loggerFactory);
+        var handler = new UpdatePacienteCommandHandler(
+            context,
+            new CbhpmCache(context, new MemoryCache(new MemoryCacheOptions()), loggerFactory.CreateLogger<CbhpmCache>()),
+            new UnusedProfilePhotoStorage());
+
+        var status = await InvokeThroughGlobalHandlerAsync(loggerFactory, () => handler.Handle(
+            new UpdatePacienteCommand { Id = 404, NomePaciente = "Paciente", CurrentPerfilId = Perfil.AdministradorId },
+            CancellationToken.None));
+
+        Assert.Equal(StatusCodes.Status404NotFound, status);
+        var withException = Assert.Single(logs.Entries, entry => entry.Exception != null);
+        Assert.Equal(typeof(ApiExceptionHandlingMiddleware).FullName, withException.Category);
+        Assert.Equal(LogLevel.Warning, withException.Level);
+        Assert.DoesNotContain(logs.Entries, entry => entry.Level >= LogLevel.Error);
+    }
+
+    private static ILoggerFactory CreateLoggerFactory(CapturingLoggerProvider logs) =>
+        LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
+
+    private static AppDbContext CreateContext(ILoggerFactory loggerFactory) => new(
+        new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .UseLoggerFactory(loggerFactory)
-            .Options;
-        var context = new AppDbContext(options, ClinicaContextFactory.CreatePlatform(), TestCpfProtection.Instance);
-        await context.DisposeAsync(); // falha forcada: contexto descartado gera excecao inesperada (500)
+            .Options,
+        ClinicaContextFactory.CreateDefaultResolved(),
+        TestCpfProtection.Instance);
 
-        var handler = new GetUserByIdQueryHandler(context, loggerFactory.CreateLogger<GetUserByIdQueryHandler>());
+    private static async Task<int> InvokeThroughGlobalHandlerAsync(ILoggerFactory loggerFactory, Func<Task> handle)
+    {
         var middleware = new ApiExceptionHandlingMiddleware(
-            _ => handler.Handle(new GetUserByIdQuery(1), CancellationToken.None),
+            async _ => await handle(),
             loggerFactory.CreateLogger<ApiExceptionHandlingMiddleware>());
         var httpContext = new DefaultHttpContext
         {
@@ -39,13 +83,19 @@ public sealed class SingleErrorLogTests
         };
 
         await middleware.InvokeAsync(httpContext);
+        return httpContext.Response.StatusCode;
+    }
 
-        Assert.Equal(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
-        var withException = Assert.Single(logs.Entries, entry => entry.Exception != null);
-        Assert.Equal(typeof(ApiExceptionHandlingMiddleware).FullName, withException.Category);
-        Assert.Equal(LogLevel.Error, withException.Level);
-        Assert.IsType<ObjectDisposedException>(withException.Exception);
-        Assert.Single(logs.Entries, entry => entry.Level >= LogLevel.Error);
+    private sealed class UnusedProfilePhotoStorage : IProfilePhotoStorage
+    {
+        public Task<string?> SaveAsync(string? fotoPerfil, string? currentFotoPerfil, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ProfilePhotoFile?> GetAsync(string? fotoPerfil, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task DeleteAsync(string? fotoPerfil, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed record LogEntry(string Category, LogLevel Level, Exception? Exception);
