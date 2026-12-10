@@ -257,9 +257,10 @@ public sealed class PushNotificationTests
         Assert.Equal(Fcm, request.Uri);
         Assert.Equal(0, request.BodyLength);
         Assert.Equal("86400", request.Ttl);
-        Assert.StartsWith("vapid t=", request.Authorization);
-        Assert.EndsWith($", k={publicKey}", request.Authorization);
-        var jwt = request.Authorization!["vapid t=".Length..request.Authorization.IndexOf(',')];
+        var authorization = Assert.IsType<string>(request.Authorization);
+        Assert.StartsWith("vapid t=", authorization);
+        Assert.EndsWith($", k={publicKey}", authorization);
+        var jwt = authorization["vapid t=".Length..authorization.IndexOf(',')];
         var validation = await new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().ValidateTokenAsync(jwt, new TokenValidationParameters
         {
             ValidAudience = "https://fcm.googleapis.com", ValidateIssuer = false,

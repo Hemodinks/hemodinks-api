@@ -1,10 +1,6 @@
 using HemodinksAPI.Application.Authorization;
-using HemodinksAPI.Application.Data;
 using HemodinksAPI.Application.Features.Common;
-using HemodinksAPI.Application.Storage;
-using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using HemodinksAPI.Domain.Exceptions;
 

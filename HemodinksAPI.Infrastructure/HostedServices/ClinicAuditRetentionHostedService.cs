@@ -1,7 +1,5 @@
 using HemodinksAPI.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace HemodinksAPI.Infrastructure.HostedServices;
 

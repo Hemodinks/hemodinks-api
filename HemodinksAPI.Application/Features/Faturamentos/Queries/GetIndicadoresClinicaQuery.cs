@@ -1,5 +1,4 @@
 using HemodinksAPI.Application.Data;
-using HemodinksAPI.Domain.Models;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
