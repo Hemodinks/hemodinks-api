@@ -30,6 +30,12 @@ EXPOSE 8080
 
 COPY --from=publish /app/publish .
 
+# CVE-2026-136270 (glibc, HIGH): a base aspnet:10.0 de 08/12/2026 ainda traz libc6 2.39-0ubuntu8.12; a correcao
+# (8.13) ja esta no noble-security. Atualiza so a glibc; remover quando a imagem base trouxer a versao corrigida.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin \
+    && rm -rf /var/lib/apt/lists/*
+
 # #371: roda sem root. O binario, o agente New Relic e a configuracao continuam de root (somente
 # leitura para o processo); so os diretorios gravados em runtime pertencem ao usuario `app` da
 # imagem base ($APP_UID): logs (Serilog, observacoes de seguranca, New Relic) e o storage local
