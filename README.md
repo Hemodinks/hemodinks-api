@@ -403,6 +403,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/faturamentos-medicos` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/faturamentos-medicos/a-receber` | Adm, Méd, Ctrl, SA, Eq |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos` | Adm, Méd, Ctrl, SA, Eq |
 | `DELETE` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}/download` | Adm, Méd, Ctrl, SA, Eq |

@@ -170,6 +170,7 @@ API_MATRIX = [
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
     ("Atendimentos cirúrgicos", ["CRUD", "~CRUD · escopo", NO, "CRUD", "CRUD", NO]),
     ("Faturamentos, glosas e recursos", ["CRUD", "~R · escopo", NO, "CRUD", "CRUD", NO]),
