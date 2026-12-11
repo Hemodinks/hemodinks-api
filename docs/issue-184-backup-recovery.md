@@ -293,7 +293,7 @@ copiar depois de restaurar aqui não elimina a exposição inicial.
 ## Integridade e segurança antes de liberar a cópia
 
 O verificador `scripts/ValidateRestoredDatabase.sql` atende ao contrato de schema
-`20261211150352_AddMotivosGlosa` deste checkout (atualizado em 11/12/2026: motivos de glosa, #517). Exige banco com prefixo
+`20261211171848_AddMensagensWhatsapp` deste checkout (atualizado em 11/12/2026: mensagens de WhatsApp, #417). Exige banco com prefixo
 literal `restore184-`, confirmação exata do nome (case e tamanho), permissões
 `SELECT` e `VIEW DEFINITION` e cópia sem escritores. Em conexão dedicada da cópia
 **já isolada**, definir primeiro e então executar o arquivo na mesma sessão:

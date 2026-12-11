@@ -28,6 +28,15 @@ internal sealed class ConfiguracaoSistemaConfiguration : IEntityTypeConfiguratio
 
         entity.Property(e => e.DataAtualizacao);
 
+        entity.Property(e => e.MensagemWhatsappPreOperatorio)
+            .HasMaxLength(ConfiguracaoSistema.MensagemWhatsappMaxLength);
+
+        entity.Property(e => e.MensagemWhatsappPosOperatorio)
+            .HasMaxLength(ConfiguracaoSistema.MensagemWhatsappMaxLength);
+
+        entity.Property(e => e.MensagemWhatsappLembreteConsulta)
+            .HasMaxLength(ConfiguracaoSistema.MensagemWhatsappMaxLength);
+
         entity.HasIndex(e => e.ClinicaId)
             .IsUnique();
 

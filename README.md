@@ -361,6 +361,8 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 
 | Método | Rota | Acesso |
 | --- | --- | --- |
+| `GET` | `/api/mensagens-whatsapp` | Adm, Méd, Ctrl, SA, Eq |
+| `PUT` | `/api/mensagens-whatsapp` | Adm, SA |
 | `GET` | `/api/pacientes` | Autenticado |
 | `POST` | `/api/pacientes` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `GET` | `/api/pacientes/calendario/solicitacoes` | Autenticado |
@@ -376,6 +378,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `POST` | `/api/pacientes/{id}/observacoes/marcar-lidas` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/pacientes/{id}/reativacao` | Adm, SA |
 | `GET` | `/api/pacientes/{id}/resumo-financeiro` | Autenticado |
+| `POST` | `/api/pacientes/{id}/whatsapp` | Adm, Méd, Ctrl, SA, Eq |
 
 ### Auditoria de pacientes
 

@@ -26,6 +26,7 @@ public static partial class ApiApplicationExtensions
         app.MapConvenioEndpoints();
         app.MapOpmeEndpoints();
         app.MapMotivoGlosaEndpoints();
+        app.MapMensagemWhatsappEndpoints();
         app.MapGrupoMedicoEndpoints();
         app.MapConfiguracaoSistemaEndpoints();
         app.MapUserEndpoints();

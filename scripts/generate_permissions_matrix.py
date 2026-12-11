@@ -185,6 +185,8 @@ API_MATRIX = [
     ("Hospitais, convênios e OPME", ["R", "R", "R", "R", "R", "R"]),
     ("Prazo de recurso de glosa do convênio (`PUT /api/convenios/{id}/prazo-recurso-glosa`)", ["U", NO, NO, NO, "U", NO]),
     ("Regras de pendências antes da cirurgia (`/api/pendencias-cirurgia/configuracao`)", ["R/U", NO, NO, NO, "R/U", NO]),
+    ("Modelos de mensagem do WhatsApp da clínica (`/api/mensagens-whatsapp`)", ["R/U", "R", NO, "R", "R/U", "R"]),
+    ("Registrar link de WhatsApp do paciente na trilha, sem o texto (`POST /api/pacientes/{id}/whatsapp`)", ["C", "~C · escopo", NO, "C", "C", "~C · escopo"]),
     ("Pendências antes da cirurgia no painel (guia, OPME, documento)", ["R clínica", "~R · próprias", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Licença própria", ["R", "R", "R", "R", "R", "R"]),
     ("Licenças de médicos", ["R/U/liberar", NO, NO, NO, "R/U/liberar", NO]),
