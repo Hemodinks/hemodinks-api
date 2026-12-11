@@ -121,6 +121,7 @@ internal sealed class RelationalCbhpmTestAppDbContext : ICbhpmFeatureDbContext
     public DbSet<Hospital> Hospitais => throw new NotSupportedException();
     public DbSet<Convenio> Convenios => throw new NotSupportedException();
     public DbSet<Opme> OPME => throw new NotSupportedException();
+    public DbSet<GlosaMotivo> MotivosGlosa => throw new NotSupportedException();
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

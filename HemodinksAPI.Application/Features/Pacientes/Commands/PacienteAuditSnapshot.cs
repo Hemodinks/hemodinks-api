@@ -27,7 +27,8 @@ internal sealed record PacienteAuditSnapshot(
     DateTime? DataPagamento,
     DateOnly? DataGlosa,
     DateOnly? PrazoRecursoGlosa,
-    DateOnly? DataEnvioRecursoGlosa)
+    DateOnly? DataEnvioRecursoGlosa,
+    string? MotivoGlosa)
 {
     public static PacienteAuditSnapshot Capture(Paciente paciente) => new(
         paciente.NomePaciente,
@@ -52,7 +53,8 @@ internal sealed record PacienteAuditSnapshot(
         paciente.FaturamentoMedico?.DataPagamento,
         paciente.FaturamentoMedico?.DataGlosa,
         paciente.FaturamentoMedico?.PrazoRecursoGlosa,
-        paciente.FaturamentoMedico?.DataEnvioRecursoGlosa);
+        paciente.FaturamentoMedico?.DataEnvioRecursoGlosa,
+        paciente.FaturamentoMedico?.MotivoGlosa);
 
     public static ClinicAuditDetail Compare(PacienteAuditSnapshot antes, PacienteAuditSnapshot depois) => new ClinicAuditDetail()
         .Texto("Nome", antes.Nome, depois.Nome)
@@ -76,5 +78,6 @@ internal sealed record PacienteAuditSnapshot(
         .Campo("Data do pagamento", antes.DataPagamento, depois.DataPagamento)
         .Campo("Data da glosa", antes.DataGlosa, depois.DataGlosa)
         .Campo("Prazo do recurso de glosa", antes.PrazoRecursoGlosa, depois.PrazoRecursoGlosa)
-        .Campo("Envio do recurso de glosa", antes.DataEnvioRecursoGlosa, depois.DataEnvioRecursoGlosa);
+        .Campo("Envio do recurso de glosa", antes.DataEnvioRecursoGlosa, depois.DataEnvioRecursoGlosa)
+        .Campo("Motivo da glosa", antes.MotivoGlosa, depois.MotivoGlosa);
 }

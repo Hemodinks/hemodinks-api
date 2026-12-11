@@ -25,6 +25,7 @@ public static partial class ApiApplicationExtensions
         app.MapHospitalEndpoints();
         app.MapConvenioEndpoints();
         app.MapOpmeEndpoints();
+        app.MapMotivoGlosaEndpoints();
         app.MapGrupoMedicoEndpoints();
         app.MapConfiguracaoSistemaEndpoints();
         app.MapUserEndpoints();

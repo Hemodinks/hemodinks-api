@@ -87,6 +87,7 @@ public interface IPlatformClinicDbContext : IPlatformTeamDbContext, IAuditDbCont
     DbSet<Convenio> Convenios { get; }
     DbSet<Hospital> Hospitais { get; }
     DbSet<Opme> OPME { get; }
+    DbSet<GlosaMotivo> MotivosGlosa { get; }
 }
 
 public interface ISessionDbContext : IGlobalIdentityDbContext, IClinicDirectoryDbContext, IUserDbContext;
@@ -122,6 +123,7 @@ public interface IClinicalReferenceDbContext
     DbSet<Convenio> Convenios { get; }
     DbSet<Hospital> Hospitais { get; }
     DbSet<Opme> OPME { get; }
+    DbSet<GlosaMotivo> MotivosGlosa { get; }
 }
 
 public interface IPatientDataDbContext : IUserDbContext

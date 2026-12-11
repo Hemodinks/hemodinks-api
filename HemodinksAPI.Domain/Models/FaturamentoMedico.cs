@@ -47,6 +47,13 @@ public class FaturamentoMedico : IClinicaOwnedEntity
 
     public DateOnly? DataEnvioRecursoGlosa { get; set; }
 
+    // #517: motivo da glosa (cadastro da clinica) e o texto gravado, como em OPME/convenio.
+    public int? MotivoGlosaId { get; set; }
+
+    public GlosaMotivo? MotivoGlosaReferencia { get; set; }
+
+    public string? MotivoGlosa { get; set; }
+
     public bool ConferenciaPagamentoRealizada { get; set; }
 
     public DateTime? DataPagamento { get; set; }

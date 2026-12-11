@@ -1,5 +1,5 @@
 -- Issue #184: logical integrity of an isolated, quiescent restored copy ONLY.
--- Schema contract: 20261211123307_AddPendenciasCirurgia and the current EF model.
+-- Schema contract: 20261211150352_AddMotivosGlosa and the current EF model.
 -- Run in a dedicated connection after setting SESSION_CONTEXT key
 -- Restore184ExpectedDatabase to the exact restored database name (nvarchar).
 -- Require database SELECT + VIEW DEFINITION. Execute with a client that exits on
@@ -32,7 +32,7 @@ BEGIN TRY
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
     DECLARE @currentSchema bit;
     EXEC sys.sp_executesql
-        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261211123307_AddPendenciasCirurgia'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
+        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261211150352_AddMotivosGlosa'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
         N'@valid bit OUTPUT', @valid = @currentSchema OUTPUT;
     IF COALESCE(@currentSchema, 0) <> 1
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
@@ -101,6 +101,7 @@ BEGIN TRY
 (N'FK_Faturamentos_Clinicas_ClinicaId', N'Faturamentos', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_Faturamentos_Convenios_ConvenioId', N'Faturamentos', N'Convenios', N'ConvenioId', N'IdConvenio'),
 (N'FK_FaturamentosMedicos_Clinicas_ClinicaId', N'FaturamentosMedicos', N'Clinicas', N'ClinicaId', N'Id'),
+(N'FK_FaturamentosMedicos_MotivosGlosa_MotivoGlosaId', N'FaturamentosMedicos', N'MotivosGlosa', N'MotivoGlosaId', N'Id'),
 (N'FK_FaturamentosMedicos_Pacientes_ClinicaId_PacienteId', N'FaturamentosMedicos', N'Pacientes', N'ClinicaId,PacienteId', N'ClinicaId,Id'),
 (N'FK_FinanceiroMigracaoInconsistencias_Clinicas_ClinicaId', N'FinanceiroMigracaoInconsistencias', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_FinanceiroMigracaoInconsistencias_Pacientes_ClinicaId_PacienteId', N'FinanceiroMigracaoInconsistencias', N'Pacientes', N'ClinicaId,PacienteId', N'ClinicaId,Id'),
@@ -121,6 +122,7 @@ BEGIN TRY
 (N'FK_MfaLoginDesafios_Clinicas_ClinicaId', N'MfaLoginDesafios', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_MfaLoginDesafios_Users_ClinicaId_UserId', N'MfaLoginDesafios', N'Users', N'ClinicaId,UserId', N'ClinicaId,Id'),
 (N'FK_MfaLoginDesafios_UsuariosGlobais_UsuarioGlobalId', N'MfaLoginDesafios', N'UsuariosGlobais', N'UsuarioGlobalId', N'Id'),
+(N'FK_MotivosGlosa_Clinicas_ClinicaId', N'MotivosGlosa', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_NotificacoesPlataforma_Clinicas_ClinicaId', N'NotificacoesPlataforma', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_NotificacoesPlataforma_UsuariosGlobais_UsuarioGlobalId', N'NotificacoesPlataforma', N'UsuariosGlobais', N'UsuarioGlobalId', N'Id'),
 (N'FK_Observacoes_Clinicas_ClinicaId', N'Observacoes', N'Clinicas', N'ClinicaId', N'Id'),

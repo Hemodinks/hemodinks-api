@@ -170,6 +170,8 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
         faturamento.DataPagamento = request.StatusPago ? request.DataPagamento : null;
         PrazoRecursoGlosaRules.Apply(faturamento, request.DataGlosa, request.PrazoRecursoGlosa,
             request.DataEnvioRecursoGlosa, convenio?.Referencia.PrazoRecursoGlosaDias);
+        await PacienteRules.ApplyMotivoGlosaAsync(_context, faturamento, clinicaId, request.MotivoGlosaId, request.MotivoGlosa,
+            cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         if (_audit is not null && await _audit.AuditarAtendimentosAsync(cancellationToken))

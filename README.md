@@ -408,6 +408,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `DELETE` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}/download` | Adm, Méd, Ctrl, SA, Eq |
 | `GET` | `/api/faturamentos-medicos/indicadores` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/motivos-glosa` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/faturamentos-medicos/historico/{ano}/{mes}/arquivos` | Adm, Ctrl, SA |
 
 ### Faturamento (lotes, glosas e recursos)

@@ -81,6 +81,10 @@ internal static class PacienteProjection
                 DataGlosa = p.FaturamentoMedico.DataGlosa,
                 PrazoRecursoGlosa = p.FaturamentoMedico.PrazoRecursoGlosa,
                 DataEnvioRecursoGlosa = p.FaturamentoMedico.DataEnvioRecursoGlosa,
+                MotivoGlosaId = p.FaturamentoMedico.MotivoGlosaId,
+                MotivoGlosa = p.FaturamentoMedico.MotivoGlosaReferencia != null
+                    ? p.FaturamentoMedico.MotivoGlosaReferencia.Descricao
+                    : p.FaturamentoMedico.MotivoGlosa,
                 ConferenciaPagamentoRealizada = p.FaturamentoMedico.ConferenciaPagamentoRealizada,
                 DataPagamento = p.FaturamentoMedico.DataPagamento,
                 RepasseMedico = p.FaturamentoMedico.RepasseMedico,

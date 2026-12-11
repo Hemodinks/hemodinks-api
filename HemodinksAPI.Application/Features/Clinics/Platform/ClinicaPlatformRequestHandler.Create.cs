@@ -267,5 +267,8 @@ public sealed partial class ClinicaPlatformRequestHandler
         .Select(item => item.Fornecedor)
         .ToListAsync(cancellationToken);
         context.OPME.AddRange(fornecedores.Select(nome => new Domain.Models.Opme { ClinicaId = targetClinicaId, Fornecedor = nome }));
+
+        // #517: so a lista inicial fixa; motivos digitados por usuarios da clinica padrao nao passam para outra clinica.
+        context.MotivosGlosa.AddRange(GlosaMotivo.Padrao.Select(descricao => new GlosaMotivo { ClinicaId = targetClinicaId, Descricao = descricao }));
         }
 }
