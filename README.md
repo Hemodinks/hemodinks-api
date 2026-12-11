@@ -354,6 +354,8 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/dashboard/notifications` | Autenticado + licença `Dashboard.Visualizar` |
 | `GET` | `/api/dashboard/summary` | Autenticado + licença `Dashboard.Visualizar` |
+| `GET` | `/api/pendencias-cirurgia/configuracao` | Adm, SA |
+| `PUT` | `/api/pendencias-cirurgia/configuracao` | Adm, SA |
 
 ### Pacientes e cirurgias
 

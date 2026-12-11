@@ -175,6 +175,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Catalogos clinicos", "Listar convenios", HttpMethod.Get, "/api/convenios/", AllProfiles),
             Probe("Catalogos clinicos", "Alterar prazo de recurso de glosa", HttpMethod.Put,
                 "/api/convenios/999999/prazo-recurso-glosa", Administrators, BodyKind.EmptyJson),
+            Probe("Pendencias antes da cirurgia", "Visualizar regras", HttpMethod.Get, "/api/pendencias-cirurgia/configuracao", Administrators),
+            Probe("Pendencias antes da cirurgia", "Alterar regras", HttpMethod.Put, "/api/pendencias-cirurgia/configuracao",
+                Administrators, BodyKind.EmptyJson),
             Probe("Catalogos clinicos", "Listar OPME", HttpMethod.Get, "/api/opme/", AllProfiles),
 
             Probe("Licencas", "Visualizar propria", HttpMethod.Get, "/api/licencas/current", AllProfiles),

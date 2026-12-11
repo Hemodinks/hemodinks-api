@@ -81,6 +81,8 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | CBHPM | R + importar | R | R | R | R + importar | R |
 | Hospitais, convênios e OPME | R | R | R | R | R | R |
 | Prazo de recurso de glosa do convênio (`PUT /api/convenios/{id}/prazo-recurso-glosa`) | U | — | — | — | U | — |
+| Regras de pendências antes da cirurgia (`/api/pendencias-cirurgia/configuracao`) | R/U | — | — | — | R/U | — |
+| Pendências antes da cirurgia no painel (guia, OPME, documento) | R clínica | R · próprias | — | R clínica | R clínica | R · escopo |
 | Licença própria | R | R | R | R | R | R |
 | Licenças de médicos | R/U/liberar | — | — | — | R/U/liberar | — |
 | Exportações (`POST /api/exports`) | Solicitar | Solicitar · escopo | Solicitar · próprio | Solicitar | Solicitar | Solicitar · escopo |

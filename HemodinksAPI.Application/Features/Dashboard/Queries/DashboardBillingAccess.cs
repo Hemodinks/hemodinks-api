@@ -15,8 +15,17 @@ internal static class DashboardBillingAccess
 
     // Mesma regra do ClinicaModuleAccessMiddleware para /api/faturamentos-medicos: o plano precisa do
     // modulo Faturamento; Administrador e SuperAdministrador sao dispensados. Sem dados para checar, nega.
-    public static async Task<bool> HasBillingModuleAsync(
+    public static Task<bool> HasBillingModuleAsync(
         int perfilId,
+        IClinicDirectoryDbContext? clinicDirectory,
+        IClinicaContext? clinicaContext,
+        CancellationToken cancellationToken) =>
+        HasModuleAsync(perfilId, ClinicaModulos.Faturamento, clinicDirectory, clinicaContext, cancellationToken);
+
+    // #519: a mesma checagem para outro modulo do plano (Pacientes, nas pendencias antes da cirurgia).
+    public static async Task<bool> HasModuleAsync(
+        int perfilId,
+        string modulo,
         IClinicDirectoryDbContext? clinicDirectory,
         IClinicaContext? clinicaContext,
         CancellationToken cancellationToken)
@@ -28,7 +37,7 @@ internal static class DashboardBillingAccess
             .Select(item => new { item.Plano, item.ModulosLiberados })
             .SingleOrDefaultAsync(cancellationToken);
         return subscription != null && ClinicaModulos.GetEffective(subscription.Plano, subscription.ModulosLiberados)
-            .Contains(ClinicaModulos.Faturamento, StringComparer.OrdinalIgnoreCase);
+            .Contains(modulo, StringComparer.OrdinalIgnoreCase);
     }
 
     public static async Task<bool> CanSeeAsync(
