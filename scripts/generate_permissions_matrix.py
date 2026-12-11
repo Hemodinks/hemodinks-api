@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "07/12/2026"
+UPDATED = "11/12/2026"
 
 CSS = r"""
     :root {
@@ -181,6 +181,7 @@ API_MATRIX = [
     ("Notificações push da agenda neste dispositivo (`/api/push`)", ["~Próprio", "~Próprio", "~Próprio", "~Próprio", "~Próprio", "~Próprio"]),
     ("CBHPM", ["R + importar", "R", "R", "R", "R + importar", "R"]),
     ("Hospitais, convênios e OPME", ["R", "R", "R", "R", "R", "R"]),
+    ("Prazo de recurso de glosa do convênio (`PUT /api/convenios/{id}/prazo-recurso-glosa`)", ["U", NO, NO, NO, "U", NO]),
     ("Licença própria", ["R", "R", "R", "R", "R", "R"]),
     ("Licenças de médicos", ["R/U/liberar", NO, NO, NO, "R/U/liberar", NO]),
     ("Exportações (`POST /api/exports`)", ["Solicitar", "~Solicitar · escopo", "~Solicitar · próprio", "Solicitar", "Solicitar", "~Solicitar · escopo"]),
@@ -195,6 +196,7 @@ MENU = [
     ("Pacientes", ["Sim", "Sim", "~Leitura", "Licença", "Sim", "Licença"]),
     ("Faturamento médico, histórico e relatórios", ["Sim", "Sim", NO, "Sim", "Sim", "Sim"]),
     ("Grupos médicos", ["Sim", NO, NO, "Sim", "Sim", NO]),
+    ("Convênios (prazo de recurso de glosa)", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Agenda e notificações", ["Sim", "Sim", "Sim", "Sim", "Sim", "Sim"]),
     ("Usuários", ["Sim", NO, NO, NO, "Sim", "Sim"]),
     ("Meu cadastro", [NO, "Sim", "Sim", NO, NO, NO]),

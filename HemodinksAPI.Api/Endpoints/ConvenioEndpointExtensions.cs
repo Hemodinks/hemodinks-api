@@ -1,3 +1,4 @@
+using HemodinksAPI.Application.Features.Convenios.Commands;
 using HemodinksAPI.Application.Features.Convenios.Queries;
 using MediatR;
 
@@ -14,6 +15,26 @@ public static class ConvenioEndpointExtensions
         group.MapGet("/", GetConvenios)
             .WithName("GetConvenios")
             .WithSummary("Listar convenios");
+
+        // #515: prazo padrao para recorrer de glosa (dias); null remove o padrao.
+        group.MapPut("/{id:int}/prazo-recurso-glosa", SetPrazoRecursoGlosa)
+            .WithName("SetConvenioPrazoRecursoGlosa")
+            .WithSummary("Definir o prazo de recurso de glosa do convenio")
+            .RequireAuthorization("Administrador");
+    }
+
+    public sealed record PrazoRecursoGlosaRequest(int? PrazoRecursoGlosaDias);
+
+    private static Task<IResult> SetPrazoRecursoGlosa(
+        int id,
+        PrazoRecursoGlosaRequest request,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+            Results.Ok(await mediator.Send(new SetConvenioPrazoRecursoGlosaCommand(id, request.PrazoRecursoGlosaDias), cancellationToken)),
+            logger, "Erro ao definir prazo de recurso de glosa do convenio", "Erro ao definir prazo de recurso de glosa");
     }
 
     private static Task<IResult> GetConvenios(

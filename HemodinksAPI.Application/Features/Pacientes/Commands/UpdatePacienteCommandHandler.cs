@@ -168,6 +168,8 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
             paciente.Procedimentos.Add(procedimentoItem);
         var faturamento = FaturamentoMedicoSync.EnsureSynced(paciente, DateTime.UtcNow, pagamentoAnterior, glosaAnterior);
         faturamento.DataPagamento = request.StatusPago ? request.DataPagamento : null;
+        PrazoRecursoGlosaRules.Apply(faturamento, request.DataGlosa, request.PrazoRecursoGlosa,
+            request.DataEnvioRecursoGlosa, convenio?.Referencia.PrazoRecursoGlosaDias);
         await _context.SaveChangesAsync(cancellationToken);
 
         if (_audit is not null && await _audit.AuditarAtendimentosAsync(cancellationToken))

@@ -40,6 +40,13 @@ public class FaturamentoMedico : IClinicaOwnedEntity
 
     public string? RecursoGlosa { get; set; }
 
+    // #515: data da glosa, prazo para recorrer (padrao = data + dias do convenio, editavel) e envio do recurso.
+    public DateOnly? DataGlosa { get; set; }
+
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
+
     public bool ConferenciaPagamentoRealizada { get; set; }
 
     public DateTime? DataPagamento { get; set; }
