@@ -511,6 +511,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/convenios` | Autenticado |
+| `PUT` | `/api/convenios/{id}/prazo-recurso-glosa` | Adm, SA |
 
 ### OPME
 

@@ -35,9 +35,20 @@ public class DashboardSummaryDto
 
     // Ultimos 12 meses (inclui o atual) pela data da consolidacao; meses sem cirurgia vem zerados.
     public IReadOnlyList<DashboardMonthlyBillingDto>? FaturamentoMensal { get; set; }
+
+    // #515: glosas com recurso em aberto vencendo em ate 7 dias e vencidas. Nulos para perfis sem acesso ao faturamento.
+    public int? GlosasPrazoAVencerCount { get; set; }
+
+    public int? GlosasPrazoVencidoCount { get; set; }
+
+    // Ate 20 itens, vencidas primeiro (prazo mais antigo).
+    public IReadOnlyList<DashboardGlosaPrazoDto>? GlosasPrazoRecurso { get; set; }
 }
 
 public sealed record DashboardMonthlyBillingDto(int Ano, int Mes, int Cirurgias, decimal Faturado, decimal Recebido);
+
+public sealed record DashboardGlosaPrazoDto(
+    int PacienteId, string NomePaciente, string? Convenio, decimal? ValorGlosa, DateOnly PrazoRecursoGlosa, bool Vencido);
 
 public class DashboardNotificationDto
 {

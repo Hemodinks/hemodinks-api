@@ -19,6 +19,8 @@ internal sealed class ConvenioConfiguration : IEntityTypeConfiguration<Convenio>
             .IsRequired()
             .HasMaxLength(255);
 
+        entity.Property(e => e.PrazoRecursoGlosaDias);
+
         entity.HasIndex(e => new { e.ClinicaId, e.DescricaoConvenio })
             .IsUnique();
 

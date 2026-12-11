@@ -71,6 +71,9 @@ public class PacienteFaturamentoDto
     public decimal? ValorGlosa { get; set; }
     public string? GlosaStatus { get; set; }
     public string? RecursoGlosa { get; set; }
+    public DateOnly? DataGlosa { get; set; }
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
     public bool ConferenciaPagamentoRealizada { get; set; }
     public DateTime? DataPagamento { get; set; }
     public decimal? RepasseMedico { get; set; }

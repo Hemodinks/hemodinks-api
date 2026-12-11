@@ -1,6 +1,6 @@
 # Matriz de perfis e permissões
 
-Atualizado em 07/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
+Atualizado em 11/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
 
 Esta documentação descreve o comportamento efetivamente aplicado na API e a visibilidade atual da interface. As permissões sempre acumulam estas restrições:
 
@@ -80,6 +80,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Notificações push da agenda neste dispositivo (`/api/push`) | Próprio | Próprio | Próprio | Próprio | Próprio | Próprio |
 | CBHPM | R + importar | R | R | R | R + importar | R |
 | Hospitais, convênios e OPME | R | R | R | R | R | R |
+| Prazo de recurso de glosa do convênio (`PUT /api/convenios/{id}/prazo-recurso-glosa`) | U | — | — | — | U | — |
 | Licença própria | R | R | R | R | R | R |
 | Licenças de médicos | R/U/liberar | — | — | — | R/U/liberar | — |
 | Exportações (`POST /api/exports`) | Solicitar | Solicitar · escopo | Solicitar · próprio | Solicitar | Solicitar | Solicitar · escopo |
@@ -118,6 +119,7 @@ O perfil `Equipe` possui um fluxo de autenticação próprio e não deve ser cri
 | Pacientes | Sim | Sim | Leitura | Licença | Sim | Licença |
 | Faturamento médico, histórico e relatórios | Sim | Sim | — | Sim | Sim | Sim |
 | Grupos médicos | Sim | — | — | Sim | Sim | — |
+| Convênios (prazo de recurso de glosa) | Sim | — | — | — | Sim | — |
 | Agenda e notificações | Sim | Sim | Sim | Sim | Sim | Sim |
 | Usuários | Sim | — | — | — | Sim | Sim |
 | Meu cadastro | — | Sim | Sim | — | — | — |

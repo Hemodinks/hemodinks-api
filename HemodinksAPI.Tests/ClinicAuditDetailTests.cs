@@ -142,7 +142,8 @@ public sealed class ClinicAuditDetailTests : ApiEndpointTestBase
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(url, new
         {
             nomePaciente = "Paciente Financeiro", medicoUserId = seed.MedicoId, pagamento = "1500",
-            statusPago = true, convenioId = seed.ConvenioId, diagnostico = Diagnostico
+            statusPago = true, convenioId = seed.ConvenioId, diagnostico = Diagnostico,
+            dataGlosa = "2026-12-01", prazoRecursoGlosa = "2026-12-20", dataEnvioRecursoGlosa = "2026-12-10"
         })).StatusCode);
 
         var row = (await ReadTrailAsync(factory)).Where(item => item.Acao == "paciente.editar").OrderBy(item => item.Id).Last();
@@ -152,6 +153,10 @@ public sealed class ClinicAuditDetailTests : ApiEndpointTestBase
         var alteracoes = Alteracoes(row);
         Assert.Equal(("1000", "1500"), alteracoes["Pagamento"]);
         Assert.Equal(("Nao", "Sim"), alteracoes["Pago"]);
+        // #515: datas da glosa entram na trilha como antes/depois.
+        Assert.Equal((null, "01/12/2026"), alteracoes["Data da glosa"]);
+        Assert.Equal((null, "20/12/2026"), alteracoes["Prazo do recurso de glosa"]);
+        Assert.Equal((null, "10/12/2026"), alteracoes["Envio do recurso de glosa"]);
         Assert.Equal((null, null), alteracoes["Diagnostico"]);
         Assert.True(alteracoes.ContainsKey("Convenio"));
         Assert.False(alteracoes.ContainsKey("Nome"));

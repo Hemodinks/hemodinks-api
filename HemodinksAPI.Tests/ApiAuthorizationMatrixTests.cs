@@ -173,6 +173,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("CBHPM", "Importar", HttpMethod.Post, "/api/cbhpm/import", Administrators, BodyKind.EmptyJson),
             Probe("Catalogos clinicos", "Listar hospitais", HttpMethod.Get, "/api/hospitais/", AllProfiles),
             Probe("Catalogos clinicos", "Listar convenios", HttpMethod.Get, "/api/convenios/", AllProfiles),
+            Probe("Catalogos clinicos", "Alterar prazo de recurso de glosa", HttpMethod.Put,
+                "/api/convenios/999999/prazo-recurso-glosa", Administrators, BodyKind.EmptyJson),
             Probe("Catalogos clinicos", "Listar OPME", HttpMethod.Get, "/api/opme/", AllProfiles),
 
             Probe("Licencas", "Visualizar propria", HttpMethod.Get, "/api/licencas/current", AllProfiles),

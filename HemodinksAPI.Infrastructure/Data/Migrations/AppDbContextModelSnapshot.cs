@@ -17,7 +17,7 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -840,6 +840,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<int?>("PrazoRecursoGlosaDias")
+                        .HasColumnType("int");
 
                     b.HasKey("IdConvenio");
 
@@ -1679,6 +1682,12 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<DateOnly?>("DataEnvioRecursoGlosa")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("DataGlosa")
+                        .HasColumnType("date");
+
                     b.Property<DateTime?>("DataPagamento")
                         .HasColumnType("datetime2");
 
@@ -1718,6 +1727,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateOnly?>("PrazoRecursoGlosa")
+                        .HasColumnType("date");
+
                     b.Property<string>("ReciboNotaContrato")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -1754,6 +1766,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
 
                     b.HasIndex("ClinicaId", "PacienteId")
                         .IsUnique();
+
+                    b.HasIndex("ClinicaId", "PrazoRecursoGlosa");
 
                     b.ToTable("FaturamentosMedicos", (string)null);
                 });

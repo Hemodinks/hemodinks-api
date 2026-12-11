@@ -266,3 +266,6 @@ public interface ILicensingFeatureDbContext :
 }
 
 public interface ICatalogQueryDbContext : IClinicalReferenceDbContext;
+
+// #515: ajuste do prazo de recurso de glosa por convenio.
+public interface IConvenioFeatureDbContext : IUnitOfWork, IClinicalReferenceDbContext;

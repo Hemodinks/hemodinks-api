@@ -58,6 +58,10 @@ internal sealed class FaturamentoMedicoConfiguration : IEntityTypeConfiguration<
         entity.Property(e => e.RecursoGlosa)
             .HasMaxLength(1000);
 
+        entity.Property(e => e.DataGlosa).HasColumnType("date");
+        entity.Property(e => e.PrazoRecursoGlosa).HasColumnType("date");
+        entity.Property(e => e.DataEnvioRecursoGlosa).HasColumnType("date");
+
         entity.Property(e => e.ConferenciaPagamentoRealizada)
             .IsRequired()
             .HasDefaultValue(false);
@@ -93,6 +97,9 @@ internal sealed class FaturamentoMedicoConfiguration : IEntityTypeConfiguration<
         entity.HasIndex(e => new { e.ClinicaId, e.DataPagamento });
 
         entity.HasIndex(e => new { e.ClinicaId, e.DataCadastro });
+
+        // #515: pendencias do painel (prazo de recurso em aberto).
+        entity.HasIndex(e => new { e.ClinicaId, e.PrazoRecursoGlosa });
 
         entity.HasOne(e => e.Clinica)
             .WithMany()

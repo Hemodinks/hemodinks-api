@@ -42,6 +42,10 @@ public class CreatePacienteCommand : IRequest<PacienteDto>
     public string? RepasseGlosa { get; set; }
     public bool StatusPago { get; set; }
     public DateTime? DataPagamento { get; set; }
+    // #515: glosa e prazo de recurso (sem prazo informado, a API usa data da glosa + dias do convenio).
+    public DateOnly? DataGlosa { get; set; }
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
     public bool Ativo { get; set; } = true;
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }
@@ -86,6 +90,10 @@ public class UpdatePacienteCommand : IRequest<PacienteDto>
     public string? RepasseGlosa { get; set; }
     public bool StatusPago { get; set; }
     public DateTime? DataPagamento { get; set; }
+    // #515: glosa e prazo de recurso (sem prazo informado, a API usa data da glosa + dias do convenio).
+    public DateOnly? DataGlosa { get; set; }
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
     public bool Ativo { get; set; }
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }
