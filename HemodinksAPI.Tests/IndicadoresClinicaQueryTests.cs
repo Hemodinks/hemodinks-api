@@ -137,6 +137,82 @@ public sealed class IndicadoresClinicaQueryTests
         Assert.Null(semEquipe.TaxaGlosa);
     }
 
+    // #517: quebra por convênio sobre as mesmas cirurgias do período; a soma bate com o total da clínica.
+    [Fact]
+    public async Task ByInsurer_BreaksDownTotalsAndSumsMatchClinicTotals()
+    {
+        var options = NewOptions();
+        await SeedConveniosAsync(options);
+
+        var result = await QueryAsync(options, Clinica.DefaultId, Perfil.AdministradorId, userId: 1, meses: 6);
+
+        Assert.Equal(4, result.CirurgiasConsolidadas);
+        Assert.Equal(2400m, result.ValorFaturado);
+        Assert.Equal(240m, result.ValorGlosado);
+        Assert.Collection(result.Convenios,
+            unimed =>
+            {
+                Assert.NotNull(unimed.ConvenioId);
+                Assert.Equal(("Unimed", 2, 1500m, 200m, 0.1333m), (unimed.Convenio, unimed.Cirurgias, unimed.ValorFaturado, unimed.ValorGlosado, unimed.TaxaGlosa));
+                Assert.Equal(25.0, unimed.DiasMediosConsolidacaoRecebimento);
+                Assert.Equal(2, unimed.AmostraConsolidacaoRecebimento);
+            },
+            bradesco =>
+            {
+                Assert.Null(bradesco.ConvenioId);
+                Assert.Equal(("Bradesco", 1, 800m, 40m, 0.05m), (bradesco.Convenio, bradesco.Cirurgias, bradesco.ValorFaturado, bradesco.ValorGlosado, bradesco.TaxaGlosa));
+                Assert.Null(bradesco.DiasMediosConsolidacaoRecebimento);
+                Assert.Equal(0, bradesco.AmostraConsolidacaoRecebimento);
+            },
+            semConvenio =>
+            {
+                Assert.Equal(GetIndicadoresClinicaQueryHandler.SemConvenio, semConvenio.Convenio);
+                Assert.Equal((1, 100m, 0m, 0m), (semConvenio.Cirurgias, semConvenio.ValorFaturado, semConvenio.ValorGlosado, semConvenio.TaxaGlosa));
+            });
+        Assert.Equal(result.CirurgiasConsolidadas, result.Convenios.Sum(item => item.Cirurgias));
+        Assert.Equal(result.ValorFaturado, result.Convenios.Sum(item => item.ValorFaturado));
+        Assert.Equal(result.ValorGlosado, result.Convenios.Sum(item => item.ValorGlosado));
+        Assert.Equal(result.AmostraConsolidacaoRecebimento, result.Convenios.Sum(item => item.AmostraConsolidacaoRecebimento));
+    }
+
+    // Tenant (AGENTS.md): convênios e valores da Clínica B não aparecem na quebra da A, e vice-versa.
+    [Fact]
+    public async Task ByInsurer_ClinicBInsurersAreIsolated()
+    {
+        var options = NewOptions();
+        await SeedConveniosAsync(options);
+
+        var resultA = await QueryAsync(options, Clinica.DefaultId, Perfil.AdministradorId, userId: 1, meses: 6);
+        Assert.DoesNotContain(resultA.Convenios, item => item.Convenio == "Convênio B");
+
+        var resultB = await QueryAsync(options, ClinicaB, Perfil.AdministradorId, userId: 1, meses: 6);
+        var unico = Assert.Single(resultB.Convenios);
+        Assert.Equal(("Convênio B", 1, 9999m), (unico.Convenio, unico.Cirurgias, unico.ValorFaturado));
+    }
+
+    // Cenário dos convênios (hoje 07/12/2026, janela de 6 meses):
+    // Unimed (cadastrado): 1000 com glosa 200 paga em 20 dias; 500 paga em 30 dias; uma de jan/2026 fora da janela.
+    // Bradesco (texto livre): 800 com glosa 40, a receber. Sem convênio: 100.
+    private static async Task SeedConveniosAsync(DbContextOptions<AppDbContext> options)
+    {
+        await using var seed = new PlatformDbContext(options, TestCpfProtection.Instance);
+        await seed.Database.EnsureCreatedAsync();
+        seed.Clinicas.Add(new Clinica { Id = ClinicaB, Nome = "Clinica B", Slug = $"clinica-{ClinicaB}", Plano = ClinicaPlanos.Completa });
+        var unimed = new Convenio { ClinicaId = Clinica.DefaultId, DescricaoConvenio = "Unimed" };
+        seed.Convenios.Add(unimed);
+        await seed.SaveChangesAsync();
+
+        Add(seed, Clinica.DefaultId, "U1", null, new DateTime(2026, 11, 1), 1000m, glosa: 200m, pago: true,
+            pagamento: new DateTime(2026, 11, 21), convenio: unimed);
+        Add(seed, Clinica.DefaultId, "U2", null, new DateTime(2026, 10, 1), 500m, pago: true,
+            pagamento: new DateTime(2026, 10, 31), convenio: unimed);
+        Add(seed, Clinica.DefaultId, "U-antiga", null, new DateTime(2026, 1, 15), 700m, convenio: unimed);
+        Add(seed, Clinica.DefaultId, "B1", null, new DateTime(2026, 11, 10), 800m, glosa: 40m, convenioTexto: "Bradesco");
+        Add(seed, Clinica.DefaultId, "S1", null, new DateTime(2026, 11, 15), 100m, convenioTexto: "  ");
+        Add(seed, ClinicaB, "B-cirurgia", null, new DateTime(2026, 11, 5), 9999m, convenioTexto: "Convênio B");
+        await seed.SaveChangesAsync();
+    }
+
     private static async Task<IndicadoresClinicaDto> QueryAsync(DbContextOptions<AppDbContext> options, int clinicaId, int perfilId,
         int userId, int meses, int? equipeId = null)
     {
@@ -186,12 +262,14 @@ public sealed class IndicadoresClinicaQueryTests
     };
 
     private static void Add(PlatformDbContext seed, int clinicaId, string nome, DateTime? solicitacao, DateTime? consolidacao,
-        decimal honorarios, decimal? glosa = null, bool pago = false, DateTime? pagamento = null, int? medicoUserId = null, bool ativo = true)
+        decimal honorarios, decimal? glosa = null, bool pago = false, DateTime? pagamento = null, int? medicoUserId = null, bool ativo = true,
+        string? convenioTexto = null, Convenio? convenio = null)
     {
         var paciente = new Paciente
         {
             ClinicaId = clinicaId, User = NewUser(clinicaId, nome, Perfil.PacientesId), NomePaciente = nome,
-            Data = solicitacao, DataAtendimento = consolidacao, StatusPago = pago, MedicoUserId = medicoUserId, Ativo = ativo
+            Data = solicitacao, DataAtendimento = consolidacao, StatusPago = pago, MedicoUserId = medicoUserId, Ativo = ativo,
+            Convenio = convenioTexto, ConvenioReferencia = convenio
         };
         paciente.FaturamentoMedico = new FaturamentoMedico
         {
