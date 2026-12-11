@@ -1,3 +1,4 @@
+using System.Globalization;
 using HemodinksAPI.Application.Data;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -28,10 +29,25 @@ public sealed record IndicadoresClinicaDto(
     int AmostraConsolidacaoRecebimento,
     decimal ValorFaturado,
     decimal ValorGlosado,
-    decimal? TaxaGlosa);
+    decimal? TaxaGlosa,
+    IReadOnlyList<IndicadorConvenioDto> Convenios);
+
+// #517: mesmos indicadores quebrados por convênio, sobre as mesmas cirurgias do período (a soma bate com o total).
+public sealed record IndicadorConvenioDto(
+    int? ConvenioId,
+    string Convenio,
+    int Cirurgias,
+    decimal ValorFaturado,
+    decimal ValorGlosado,
+    decimal? TaxaGlosa,
+    double? DiasMediosConsolidacaoRecebimento,
+    int AmostraConsolidacaoRecebimento);
 
 public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresClinicaQuery, IndicadoresClinicaDto>
 {
+    public const string SemConvenio = "Sem convênio";
+    private static readonly StringComparer OrdemConvenio = StringComparer.Create(CultureInfo.GetCultureInfo("pt-BR"), ignoreCase: true);
+
     private readonly IFaturamentoMedicoFeatureDbContext _context;
     private readonly TimeProvider _timeProvider;
 
@@ -61,6 +77,8 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             .Where(paciente => paciente.DataAtendimento >= inicio && paciente.DataAtendimento < fim)
             .Select(paciente => new
             {
+                paciente.ConvenioId,
+                NomeConvenio = paciente.ConvenioReferencia != null ? paciente.ConvenioReferencia.DescricaoConvenio : paciente.Convenio,
                 Solicitacao = paciente.Data,
                 Consolidacao = paciente.DataAtendimento!.Value,
                 paciente.StatusPago,
@@ -74,12 +92,42 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             .Where(linha => linha.Solicitacao.HasValue && linha.Solicitacao.Value.Date <= linha.Consolidacao.Date)
             .Select(linha => (linha.Consolidacao.Date - linha.Solicitacao!.Value.Date).TotalDays)
             .ToList();
+        static double? DiasAteReceber(bool pago, DateTime? pagamento, DateTime consolidacao) =>
+            pago && pagamento.HasValue && pagamento.Value.Date >= consolidacao.Date
+                ? (pagamento.Value.Date - consolidacao.Date).TotalDays
+                : null;
         var consolidacaoRecebimento = linhas
-            .Where(linha => linha.StatusPago && linha.Pagamento.HasValue && linha.Pagamento.Value.Date >= linha.Consolidacao.Date)
-            .Select(linha => (linha.Pagamento!.Value.Date - linha.Consolidacao.Date).TotalDays)
+            .Select(linha => DiasAteReceber(linha.StatusPago, linha.Pagamento, linha.Consolidacao))
+            .OfType<double>()
             .ToList();
         var faturado = linhas.Sum(linha => linha.Faturado);
         var glosado = linhas.Sum(linha => linha.Glosado);
+
+        // Convênio cadastrado agrupa pelo id; texto livre (legado) pelo nome; vazio vira "Sem convênio".
+        var convenios = linhas
+            .GroupBy(linha => (linha.ConvenioId,
+                Nome: string.IsNullOrWhiteSpace(linha.NomeConvenio) ? SemConvenio : linha.NomeConvenio.Trim()))
+            .Select(grupo =>
+            {
+                var dias = grupo
+                    .Select(linha => DiasAteReceber(linha.StatusPago, linha.Pagamento, linha.Consolidacao))
+                    .OfType<double>()
+                    .ToList();
+                var faturadoConvenio = grupo.Sum(linha => linha.Faturado);
+                var glosadoConvenio = grupo.Sum(linha => linha.Glosado);
+                return new IndicadorConvenioDto(
+                    grupo.Key.ConvenioId,
+                    grupo.Key.Nome,
+                    grupo.Count(),
+                    faturadoConvenio,
+                    glosadoConvenio,
+                    faturadoConvenio > 0 ? Math.Round(glosadoConvenio / faturadoConvenio, 4) : null,
+                    Media(dias),
+                    dias.Count);
+            })
+            .OrderByDescending(item => item.ValorFaturado)
+            .ThenBy(item => item.Convenio, OrdemConvenio)
+            .ToList();
 
         return new IndicadoresClinicaDto(
             meses,
@@ -92,7 +140,8 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             consolidacaoRecebimento.Count,
             faturado,
             glosado,
-            faturado > 0 ? Math.Round(glosado / faturado, 4) : null);
+            faturado > 0 ? Math.Round(glosado / faturado, 4) : null,
+            convenios);
     }
 
     private static double? Media(IReadOnlyCollection<double> valores) =>
