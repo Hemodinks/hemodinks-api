@@ -43,6 +43,7 @@ public class PacienteDto
     public string? Cpf { get; set; }
     public string Email { get; set; } = null!;
     public string Telefone { get; set; } = null!;
+    public string? EmailContato { get; set; }
     public string? FotoPerfil { get; set; }
     public DateTime? DataNascimento { get; set; }
     public bool Ativo { get; set; }

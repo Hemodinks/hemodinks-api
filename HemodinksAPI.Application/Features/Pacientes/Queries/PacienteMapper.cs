@@ -45,6 +45,7 @@ internal static class PacienteMapper
             Cpf = paciente.User.Cpf,
             Email = paciente.User.Email,
             Telefone = paciente.User.Telefone,
+            EmailContato = paciente.EmailContato,
             FotoPerfil = paciente.User.FotoPerfil,
             DataNascimento = paciente.User.DataNascimento,
             Ativo = paciente.User.Ativo,

@@ -38,6 +38,7 @@ internal static class PacienteCommandValidator
             request.MedicoAuxiliar1, request.MedicoAuxiliar2, request.Convenio, request.Autorizacao, request.Pagamento,
             request.RepasseGlosa);
         ValidateDates(request.Data, request.DataAtendimento);
+        ValidateEmailContato(request.EmailContato);
     }
 
     public static void Validate(UpdatePacienteCommand request)
@@ -47,6 +48,23 @@ internal static class PacienteCommandValidator
             request.MedicoAuxiliar1, request.MedicoAuxiliar2, request.Convenio, request.Autorizacao, request.Pagamento,
             request.RepasseGlosa);
         ValidateDates(request.Data, request.DataAtendimento);
+        ValidateEmailContato(request.EmailContato);
+    }
+
+    // E-mail de contato: opcional; preenchido, precisa ser um endereço válido e caber na coluna (255).
+    private static void ValidateEmailContato(string? emailContato)
+    {
+        var email = emailContato?.Trim();
+        if (string.IsNullOrEmpty(email))
+        {
+            return;
+        }
+
+        FieldLength.Ensure(email, 255, "O e-mail de contato");
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email)
+        {
+            throw new BusinessRuleException("Informe um e-mail de contato valido.");
+        }
     }
 
     // Tamanhos das colunas de Pacientes e Users (o paciente também é um usuário: e-mail e telefone).
