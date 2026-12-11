@@ -34,6 +34,7 @@ public static partial class ApiApplicationExtensions
         app.MapAuditoriaClinicaEndpoints();
         app.MapPendenciasCirurgiaEndpoints();
         app.MapFaturamentoMedicoEndpoints();
+        app.MapFaturamentoConciliacaoEndpoints();
         app.MapFinanceiroEndpoints();
         app.MapLicencaEndpoints();
         app.MapEventEndpoints();

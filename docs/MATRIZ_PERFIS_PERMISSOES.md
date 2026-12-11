@@ -72,6 +72,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente) | R clínica | R clínica | — | R clínica | R clínica | R clínica |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
+| Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo) | U clínica | — | — | U clínica | U clínica | — |
 | Atendimentos cirúrgicos | CRUD | CRUD · escopo | — | CRUD | CRUD | — |
 | Faturamentos, glosas e recursos | CRUD | R · escopo | — | CRUD | CRUD | — |
 | Contas a receber e recebimentos | CRUD | — | — | CRUD | CRUD | — |
