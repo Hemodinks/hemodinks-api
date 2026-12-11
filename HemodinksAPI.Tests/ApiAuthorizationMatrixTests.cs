@@ -158,6 +158,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Faturamento medico", "Visualizar", HttpMethod.Get, "/api/faturamentos-medicos/", ClinicalOperators),
             Probe("Faturamento medico", "Indicadores", HttpMethod.Get, "/api/faturamentos-medicos/indicadores", ClinicalOperators),
             Probe("Faturamento medico", "A receber", HttpMethod.Get, "/api/faturamentos-medicos/a-receber", ClinicalOperators),
+            Probe("Faturamento medico", "Previa da conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/previa", AdministratorsAndController, BodyKind.DemonstrativoCsv),
+            Probe("Faturamento medico", "Confirmar conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/confirmar", AdministratorsAndController, BodyKind.DemonstrativoCsv),
             Probe("Faturamento medico", "Motivos de glosa", HttpMethod.Get, "/api/motivos-glosa", ClinicalOperators),
 
             Probe("Grupos medicos", "Listar", HttpMethod.Get, "/api/grupos-medicos/", AdministratorsAndController),
@@ -212,6 +214,12 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
         if (probe.BodyKind == BodyKind.EmptyJson)
         {
             request.Content = JsonContent.Create(new { });
+        }
+        else if (probe.BodyKind == BodyKind.DemonstrativoCsv)
+        {
+            var arquivo = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("guia;valor_pago\n999999;10,00\n"));
+            arquivo.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/csv");
+            request.Content = new MultipartFormDataContent { { arquivo, "arquivo", "demonstrativo.csv" } };
         }
         else if (probe.BodyKind == BodyKind.ValidOwnUser)
         {
@@ -373,7 +381,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
     {
         None,
         EmptyJson,
-        ValidOwnUser
+        ValidOwnUser,
+        // Upload multipart (IFormFile): com JSON o roteamento responde 415 antes da autorização.
+        DemonstrativoCsv
     }
 
     private sealed class SemRedeNoticias : HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider
