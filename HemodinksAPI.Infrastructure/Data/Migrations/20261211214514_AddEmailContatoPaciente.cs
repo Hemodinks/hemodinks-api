@@ -18,16 +18,11 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                 nullable: true);
 
             // Pacientes que já tinham e-mail real no usuário passam a tê-lo como contato; o técnico fica de fora.
+            // EXEC adia a compilação: no script idempotente a coluna nova ainda não existe quando o lote é compilado.
             migrationBuilder.Sql(
-                """
-                UPDATE p
-                SET p.EmailContato = u.Email
-                FROM Pacientes AS p
-                INNER JOIN Users AS u ON u.Id = p.UserId
-                WHERE u.Email IS NOT NULL
-                  AND u.Email NOT LIKE N'%@hemodinks.local'
-                  AND LEN(u.Email) <= 255;
-                """);
+                "EXEC(N'UPDATE p SET p.EmailContato = u.Email FROM Pacientes AS p " +
+                "INNER JOIN Users AS u ON u.Id = p.UserId " +
+                "WHERE u.Email IS NOT NULL AND u.Email NOT LIKE N''%@hemodinks.local'' AND LEN(u.Email) <= 255;');");
         }
 
         /// <inheritdoc />
