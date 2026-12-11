@@ -151,6 +151,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Pacientes", "Alterar", HttpMethod.Put, "/api/pacientes/999999", ClinicalOperators, BodyKind.EmptyJson),
             Probe("Pacientes", "Excluir", HttpMethod.Delete, "/api/pacientes/999999", PatientDeleters),
             Probe("Pacientes", "Reativar", HttpMethod.Post, "/api/pacientes/999999/reativacao", PatientDeleters),
+            Probe("Pacientes", "Registrar link de WhatsApp", HttpMethod.Post, "/api/pacientes/999999/whatsapp", ClinicalOperators),
+            Probe("Mensagens de WhatsApp", "Visualizar modelos", HttpMethod.Get, "/api/mensagens-whatsapp", ClinicalOperators),
+            Probe("Mensagens de WhatsApp", "Alterar modelos", HttpMethod.Put, "/api/mensagens-whatsapp", Administrators, BodyKind.EmptyJson),
 
             Probe("Faturamento medico", "Visualizar", HttpMethod.Get, "/api/faturamentos-medicos/", ClinicalOperators),
             Probe("Faturamento medico", "Indicadores", HttpMethod.Get, "/api/faturamentos-medicos/indicadores", ClinicalOperators),

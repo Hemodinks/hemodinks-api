@@ -30,6 +30,16 @@ public class ConfiguracaoSistema : IClinicaOwnedEntity
 
     public bool PendenciasCirurgiaExigirDocumento { get; set; }
 
+    // #417: modelos de mensagem para o paciente no WhatsApp (link wa.me aberto pelo proprio usuario).
+    // Nulo = texto padrao. So variaveis seguras: {primeiroNome}, {data}, {hora}, {hospital}.
+    public const int MensagemWhatsappMaxLength = 1000;
+
+    public string? MensagemWhatsappPreOperatorio { get; set; }
+
+    public string? MensagemWhatsappPosOperatorio { get; set; }
+
+    public string? MensagemWhatsappLembreteConsulta { get; set; }
+
     public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
     public DateTime? DataAtualizacao { get; set; }

@@ -707,6 +707,18 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<string>("FotoEmpresa")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("MensagemWhatsappLembreteConsulta")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("MensagemWhatsappPosOperatorio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("MensagemWhatsappPreOperatorio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("NomeEmpresa")
                         .IsRequired()
                         .HasMaxLength(120)
