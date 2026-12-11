@@ -69,6 +69,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Ligar auditoria de alterações de pacientes e atendimentos | Sim | — | — | — | Sim · clínica ativa | — |
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Indicadores da clínica (`/api/faturamentos-medicos/indicadores`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
+| A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
 | Atendimentos cirúrgicos | CRUD | CRUD · escopo | — | CRUD | CRUD | — |
 | Faturamentos, glosas e recursos | CRUD | R · escopo | — | CRUD | CRUD | — |
