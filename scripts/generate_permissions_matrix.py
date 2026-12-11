@@ -171,6 +171,7 @@ API_MATRIX = [
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente)", ["R clínica", "R clínica", NO, "R clínica", "R clínica", "R clínica"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
     ("Atendimentos cirúrgicos", ["CRUD", "~CRUD · escopo", NO, "CRUD", "CRUD", NO]),
     ("Faturamentos, glosas e recursos", ["CRUD", "~R · escopo", NO, "CRUD", "CRUD", NO]),

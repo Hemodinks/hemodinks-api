@@ -14,6 +14,8 @@ internal sealed record ResolvedOpmeFornecedor(
     string Fornecedor,
     HemodinksAPI.Domain.Models.Opme FornecedorReferencia);
 
+internal sealed record ResolvedMotivoGlosa(int Id, string Descricao, GlosaMotivo Referencia);
+
 internal static class ClinicalReferenceResolver
 {
     public static async Task<ResolvedHospital> ResolveHospitalAsync(
@@ -126,6 +128,40 @@ internal static class ClinicalReferenceResolver
             throw new BusinessRuleException("Fornecedor OPME invalido");
 
         return new ResolvedOpmeFornecedor(fornecedor.IdFornecedor, fornecedor.Fornecedor, fornecedor);
+    }
+
+    // #517: motivo da glosa pelo id (da clinica) ou pelo texto; texto novo vira motivo cadastrado da clinica.
+    public static async Task<ResolvedMotivoGlosa?> ResolveMotivoGlosaAsync(
+        IClinicalReferenceDbContext context,
+        int clinicaId,
+        int? motivoId,
+        string? motivoDescricao,
+        CancellationToken cancellationToken)
+    {
+        GlosaMotivo? motivo;
+        if (motivoId.HasValue)
+        {
+            motivo = await context.MotivosGlosa
+                .FirstOrDefaultAsync(item => item.Id == motivoId.Value, cancellationToken)
+                ?? throw new BusinessRuleException("Motivo da glosa invalido");
+        }
+        else
+        {
+            var descricao = TrimAndValidateOptional(motivoDescricao, GlosaMotivo.DescricaoMaxLength,
+                $"Motivo da glosa excede {GlosaMotivo.DescricaoMaxLength} caracteres");
+            if (descricao == null)
+                return null;
+
+            motivo = await context.MotivosGlosa
+                .FirstOrDefaultAsync(item => item.Descricao == descricao, cancellationToken);
+            if (motivo == null)
+            {
+                motivo = new GlosaMotivo { ClinicaId = clinicaId, Descricao = descricao };
+                context.MotivosGlosa.Add(motivo);
+            }
+        }
+
+        return new ResolvedMotivoGlosa(motivo.Id, motivo.Descricao, motivo);
     }
 
     private static string? TrimAndValidateOptional(string? value, int maxLength, string errorMessage)

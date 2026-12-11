@@ -62,6 +62,16 @@ internal sealed class FaturamentoMedicoConfiguration : IEntityTypeConfiguration<
         entity.Property(e => e.PrazoRecursoGlosa).HasColumnType("date");
         entity.Property(e => e.DataEnvioRecursoGlosa).HasColumnType("date");
 
+        entity.Property(e => e.MotivoGlosa)
+            .HasMaxLength(GlosaMotivo.DescricaoMaxLength);
+
+        entity.HasIndex(e => e.MotivoGlosaId);
+
+        entity.HasOne(e => e.MotivoGlosaReferencia)
+            .WithMany(e => e.Faturamentos)
+            .HasForeignKey(e => e.MotivoGlosaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         entity.Property(e => e.ConferenciaPagamentoRealizada)
             .IsRequired()
             .HasDefaultValue(false);

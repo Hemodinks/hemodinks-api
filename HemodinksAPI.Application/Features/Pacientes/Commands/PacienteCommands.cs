@@ -46,6 +46,9 @@ public class CreatePacienteCommand : IRequest<PacienteDto>
     public DateOnly? DataGlosa { get; set; }
     public DateOnly? PrazoRecursoGlosa { get; set; }
     public DateOnly? DataEnvioRecursoGlosa { get; set; }
+    // #517: motivo da glosa (id da lista da clinica ou texto; texto novo e cadastrado).
+    public int? MotivoGlosaId { get; set; }
+    public string? MotivoGlosa { get; set; }
     public bool Ativo { get; set; } = true;
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }
@@ -94,6 +97,9 @@ public class UpdatePacienteCommand : IRequest<PacienteDto>
     public DateOnly? DataGlosa { get; set; }
     public DateOnly? PrazoRecursoGlosa { get; set; }
     public DateOnly? DataEnvioRecursoGlosa { get; set; }
+    // #517: motivo da glosa (id da lista da clinica ou texto; texto novo e cadastrado).
+    public int? MotivoGlosaId { get; set; }
+    public string? MotivoGlosa { get; set; }
     public bool Ativo { get; set; }
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }

@@ -30,7 +30,12 @@ public sealed record IndicadoresClinicaDto(
     decimal ValorFaturado,
     decimal ValorGlosado,
     decimal? TaxaGlosa,
-    IReadOnlyList<IndicadorConvenioDto> Convenios);
+    IReadOnlyList<IndicadorConvenioDto> Convenios,
+    IReadOnlyList<IndicadorMotivoGlosaDto> MotivosGlosa);
+
+// #517 (fase 2): glosa por motivo no período. Só cirurgias com valor glosado; sem motivo vira "Não informado".
+// Participação = glosado do motivo / glosado total do período.
+public sealed record IndicadorMotivoGlosaDto(string Motivo, int Cirurgias, decimal ValorGlosado, decimal Participacao);
 
 // #517: mesmos indicadores quebrados por convênio, sobre as mesmas cirurgias do período (a soma bate com o total).
 public sealed record IndicadorConvenioDto(
@@ -46,6 +51,7 @@ public sealed record IndicadorConvenioDto(
 public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresClinicaQuery, IndicadoresClinicaDto>
 {
     public const string SemConvenio = "Sem convênio";
+    public const string MotivoNaoInformado = "Não informado";
     private static readonly StringComparer OrdemConvenio = StringComparer.Create(CultureInfo.GetCultureInfo("pt-BR"), ignoreCase: true);
 
     private readonly IFaturamentoMedicoFeatureDbContext _context;
@@ -79,6 +85,10 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             {
                 paciente.ConvenioId,
                 NomeConvenio = paciente.ConvenioReferencia != null ? paciente.ConvenioReferencia.DescricaoConvenio : paciente.Convenio,
+                MotivoGlosa = paciente.FaturamentoMedico == null ? null
+                    : paciente.FaturamentoMedico.MotivoGlosaReferencia != null
+                        ? paciente.FaturamentoMedico.MotivoGlosaReferencia.Descricao
+                        : paciente.FaturamentoMedico.MotivoGlosa,
                 Solicitacao = paciente.Data,
                 Consolidacao = paciente.DataAtendimento!.Value,
                 paciente.StatusPago,
@@ -129,6 +139,18 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             .ThenBy(item => item.Convenio, OrdemConvenio)
             .ToList();
 
+        var motivos = linhas
+            .Where(linha => linha.Glosado > 0)
+            .GroupBy(linha => string.IsNullOrWhiteSpace(linha.MotivoGlosa) ? MotivoNaoInformado : linha.MotivoGlosa.Trim())
+            .Select(grupo =>
+            {
+                var valor = grupo.Sum(linha => linha.Glosado);
+                return new IndicadorMotivoGlosaDto(grupo.Key, grupo.Count(), valor, glosado > 0 ? Math.Round(valor / glosado, 4) : 0m);
+            })
+            .OrderByDescending(item => item.ValorGlosado)
+            .ThenBy(item => item.Motivo, OrdemConvenio)
+            .ToList();
+
         return new IndicadoresClinicaDto(
             meses,
             inicio,
@@ -141,7 +163,8 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             faturado,
             glosado,
             faturado > 0 ? Math.Round(glosado / faturado, 4) : null,
-            convenios);
+            convenios,
+            motivos);
     }
 
     private static double? Media(IReadOnlyCollection<double> valores) =>

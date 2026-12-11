@@ -115,6 +115,8 @@ public partial class AppDbContext : DbContext,
 
     public DbSet<Opme> OPME { get; set; } = null!;
 
+    public DbSet<GlosaMotivo> MotivosGlosa { get; set; } = null!;
+
     public DbSet<PacienteArquivo> PacienteArquivos { get; set; } = null!;
 
     public DbSet<PacienteProcedimento> PacienteProcedimentos { get; set; } = null!;

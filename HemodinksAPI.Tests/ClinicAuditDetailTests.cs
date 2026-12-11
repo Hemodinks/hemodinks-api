@@ -143,7 +143,8 @@ public sealed class ClinicAuditDetailTests : ApiEndpointTestBase
         {
             nomePaciente = "Paciente Financeiro", medicoUserId = seed.MedicoId, pagamento = "1500",
             statusPago = true, convenioId = seed.ConvenioId, diagnostico = Diagnostico,
-            dataGlosa = "2026-12-01", prazoRecursoGlosa = "2026-12-20", dataEnvioRecursoGlosa = "2026-12-10"
+            dataGlosa = "2026-12-01", prazoRecursoGlosa = "2026-12-20", dataEnvioRecursoGlosa = "2026-12-10",
+            motivoGlosa = "Documentação incompleta"
         })).StatusCode);
 
         var row = (await ReadTrailAsync(factory)).Where(item => item.Acao == "paciente.editar").OrderBy(item => item.Id).Last();
@@ -157,6 +158,8 @@ public sealed class ClinicAuditDetailTests : ApiEndpointTestBase
         Assert.Equal((null, "01/12/2026"), alteracoes["Data da glosa"]);
         Assert.Equal((null, "20/12/2026"), alteracoes["Prazo do recurso de glosa"]);
         Assert.Equal((null, "10/12/2026"), alteracoes["Envio do recurso de glosa"]);
+        // #517: motivo da glosa é um item da lista da clínica, registrado com antes/depois.
+        Assert.Equal((null, "Documentação incompleta"), alteracoes["Motivo da glosa"]);
         Assert.Equal((null, null), alteracoes["Diagnostico"]);
         Assert.True(alteracoes.ContainsKey("Convenio"));
         Assert.False(alteracoes.ContainsKey("Nome"));

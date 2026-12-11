@@ -112,6 +112,8 @@ internal static class PacienteMapper
             DataGlosa = faturamento.DataGlosa,
             PrazoRecursoGlosa = faturamento.PrazoRecursoGlosa,
             DataEnvioRecursoGlosa = faturamento.DataEnvioRecursoGlosa,
+            MotivoGlosaId = faturamento.MotivoGlosaId,
+            MotivoGlosa = faturamento.MotivoGlosaReferencia?.Descricao ?? faturamento.MotivoGlosa,
             ConferenciaPagamentoRealizada = faturamento.ConferenciaPagamentoRealizada,
             DataPagamento = faturamento.DataPagamento,
             RepasseMedico = faturamento.RepasseMedico,

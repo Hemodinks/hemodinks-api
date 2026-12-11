@@ -175,6 +175,27 @@ public sealed class IndicadoresClinicaQueryTests
         Assert.Equal(result.AmostraConsolidacaoRecebimento, result.Convenios.Sum(item => item.AmostraConsolidacaoRecebimento));
     }
 
+    // #517 (fase 2): glosa por motivo; sem motivo vira "Não informado" e a participação soma 100%.
+    [Fact]
+    public async Task ByGlosaReason_GroupsGlosaAndSharesSumToTotal()
+    {
+        var options = NewOptions();
+        await SeedConveniosAsync(options);
+
+        var result = await QueryAsync(options, Clinica.DefaultId, Perfil.AdministradorId, userId: 1, meses: 6);
+
+        Assert.Collection(result.MotivosGlosa,
+            documentacao => Assert.Equal(("Documentação incompleta", 1, 200m, 0.8333m),
+                (documentacao.Motivo, documentacao.Cirurgias, documentacao.ValorGlosado, documentacao.Participacao)),
+            naoInformado => Assert.Equal((GetIndicadoresClinicaQueryHandler.MotivoNaoInformado, 1, 40m, 0.1667m),
+                (naoInformado.Motivo, naoInformado.Cirurgias, naoInformado.ValorGlosado, naoInformado.Participacao)));
+        Assert.Equal(result.ValorGlosado, result.MotivosGlosa.Sum(item => item.ValorGlosado));
+        Assert.DoesNotContain(result.MotivosGlosa, item => item.Motivo == "Motivo da B");
+
+        var resultB = await QueryAsync(options, ClinicaB, Perfil.AdministradorId, userId: 1, meses: 6);
+        Assert.Equal("Motivo da B", Assert.Single(resultB.MotivosGlosa).Motivo);
+    }
+
     // Tenant (AGENTS.md): convênios e valores da Clínica B não aparecem na quebra da A, e vice-versa.
     [Fact]
     public async Task ByInsurer_ClinicBInsurersAreIsolated()
@@ -203,13 +224,14 @@ public sealed class IndicadoresClinicaQueryTests
         await seed.SaveChangesAsync();
 
         Add(seed, Clinica.DefaultId, "U1", null, new DateTime(2026, 11, 1), 1000m, glosa: 200m, pago: true,
-            pagamento: new DateTime(2026, 11, 21), convenio: unimed);
+            pagamento: new DateTime(2026, 11, 21), convenio: unimed, motivoGlosa: "Documentação incompleta");
         Add(seed, Clinica.DefaultId, "U2", null, new DateTime(2026, 10, 1), 500m, pago: true,
             pagamento: new DateTime(2026, 10, 31), convenio: unimed);
         Add(seed, Clinica.DefaultId, "U-antiga", null, new DateTime(2026, 1, 15), 700m, convenio: unimed);
         Add(seed, Clinica.DefaultId, "B1", null, new DateTime(2026, 11, 10), 800m, glosa: 40m, convenioTexto: "Bradesco");
         Add(seed, Clinica.DefaultId, "S1", null, new DateTime(2026, 11, 15), 100m, convenioTexto: "  ");
-        Add(seed, ClinicaB, "B-cirurgia", null, new DateTime(2026, 11, 5), 9999m, convenioTexto: "Convênio B");
+        Add(seed, ClinicaB, "B-cirurgia", null, new DateTime(2026, 11, 5), 9999m, glosa: 500m, convenioTexto: "Convênio B",
+            motivoGlosa: "Motivo da B");
         await seed.SaveChangesAsync();
     }
 
@@ -263,7 +285,7 @@ public sealed class IndicadoresClinicaQueryTests
 
     private static void Add(PlatformDbContext seed, int clinicaId, string nome, DateTime? solicitacao, DateTime? consolidacao,
         decimal honorarios, decimal? glosa = null, bool pago = false, DateTime? pagamento = null, int? medicoUserId = null, bool ativo = true,
-        string? convenioTexto = null, Convenio? convenio = null)
+        string? convenioTexto = null, Convenio? convenio = null, string? motivoGlosa = null)
     {
         var paciente = new Paciente
         {
@@ -273,7 +295,8 @@ public sealed class IndicadoresClinicaQueryTests
         };
         paciente.FaturamentoMedico = new FaturamentoMedico
         {
-            ClinicaId = clinicaId, Paciente = paciente, HonorariosCirurgiao = honorarios, ValorGlosa = glosa, DataPagamento = pagamento
+            ClinicaId = clinicaId, Paciente = paciente, HonorariosCirurgiao = honorarios, ValorGlosa = glosa, DataPagamento = pagamento,
+            MotivoGlosa = motivoGlosa
         };
         seed.Pacientes.Add(paciente);
     }

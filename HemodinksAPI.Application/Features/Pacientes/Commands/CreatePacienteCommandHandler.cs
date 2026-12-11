@@ -178,6 +178,8 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
         faturamento.DataPagamento = request.StatusPago ? request.DataPagamento : null;
         PrazoRecursoGlosaRules.Apply(faturamento, request.DataGlosa, request.PrazoRecursoGlosa,
             request.DataEnvioRecursoGlosa, convenio?.Referencia.PrazoRecursoGlosaDias);
+        await PacienteRules.ApplyMotivoGlosaAsync(_context, faturamento, clinicaId, request.MotivoGlosaId, request.MotivoGlosa,
+            cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         var invitationSent = await FirstAccessInvitation.TrySendAsync(
