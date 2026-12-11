@@ -19,6 +19,8 @@ public class CreatePacienteCommand : IRequest<PacienteDto>
     public string? Cpf { get; set; }
     public string? Email { get; set; }
     public string? Telefone { get; set; }
+    /// <summary>E-mail de contato do paciente (opcional, só informativo; não é login).</summary>
+    public string? EmailContato { get; set; }
     public string? FotoPerfil { get; set; }
     public DateTime? DataNascimento { get; set; }
     public int? HospitalId { get; set; }
@@ -70,6 +72,8 @@ public class UpdatePacienteCommand : IRequest<PacienteDto>
     public string? Cpf { get; set; }
     public string? Email { get; set; }
     public string? Telefone { get; set; }
+    /// <summary>E-mail de contato do paciente (opcional, só informativo; não é login).</summary>
+    public string? EmailContato { get; set; }
     public string? FotoPerfil { get; set; }
     public DateTime? DataNascimento { get; set; }
     public int? HospitalId { get; set; }

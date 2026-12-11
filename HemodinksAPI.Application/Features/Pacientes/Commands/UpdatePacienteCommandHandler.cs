@@ -137,6 +137,8 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
         paciente.DataAtendimento = request.DataAtendimento;
         paciente.TipoCirurgia = request.TipoCirurgia ?? paciente.TipoCirurgia;
         paciente.NomePaciente = paciente.User.Nome;
+        // E-mail de contato segue o payload (o front sempre envia); vazio limpa.
+        paciente.EmailContato = PacienteRules.TrimOptional(request.EmailContato);
         paciente.Diagnostico = PacienteRules.TrimAndValidateOptional(request.Diagnostico, 100, "Diagnostico excede 100 caracteres");
         paciente.TratamentoMedico = PacienteRules.TrimAndValidateOptional(request.TratamentoMedico, 100, "Tratamento medico excede 100 caracteres");
         paciente.HospitalId = hospital?.Id;

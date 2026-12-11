@@ -146,6 +146,7 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
             DataAtendimento = request.DataAtendimento,
             TipoCirurgia = request.TipoCirurgia,
             NomePaciente = user.Nome,
+            EmailContato = PacienteRules.TrimOptional(request.EmailContato),
             Diagnostico = diagnostico,
             TratamentoMedico = tratamentoMedico,
             HospitalId = hospital?.Id,

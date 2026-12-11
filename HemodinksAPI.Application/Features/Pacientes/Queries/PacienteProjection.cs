@@ -56,6 +56,7 @@ internal static class PacienteProjection
             Cpf = p.User.Cpf,
             Email = p.User.Email,
             Telefone = p.User.Telefone,
+            EmailContato = p.EmailContato,
             FotoPerfil = p.User.FotoPerfil,
             DataNascimento = p.User.DataNascimento,
             Ativo = p.User.Ativo,

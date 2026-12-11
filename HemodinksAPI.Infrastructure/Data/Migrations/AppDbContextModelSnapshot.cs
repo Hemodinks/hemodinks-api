@@ -2564,6 +2564,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("EmailContato")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("Hospital")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
