@@ -102,9 +102,17 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
             ? await DashboardGlosaPrazo.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
                 request.CurrentEquipeId, PrazoRecursoGlosaRules.HojeBrasilia(_timeProvider), DashboardGlosaPrazo.MaxItens, cancellationToken)
             : null;
+        var pendenciasCirurgia = await DashboardPendenciasCirurgia.CanSeeAsync(
+                request.CurrentPerfilId, _clinicDirectory, _clinicaContext, cancellationToken)
+            ? await DashboardPendenciasCirurgia.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
+                request.CurrentEquipeId, _timeProvider.GetUtcNow().UtcDateTime, DashboardPendenciasCirurgia.MaxItens, cancellationToken)
+            : null;
 
         return new DashboardSummaryDto
         {
+            CirurgiasComPendenciaCount = pendenciasCirurgia?.Total,
+            PendenciasCirurgiaDias = pendenciasCirurgia?.Dias,
+            PendenciasCirurgia = pendenciasCirurgia?.Itens,
             CirurgiasNaoConsolidadasCount = surgicalBilling?.NaoConsolidadas,
             CirurgiasAReceberCount = surgicalBilling?.AReceber,
             ValorAReceber = surgicalBilling?.ValorAReceber,

@@ -712,6 +712,15 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<int>("PendenciasCirurgiaDias")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PendenciasCirurgiaExigirDocumento")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PendenciasCirurgiaExigirOpme")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClinicaId")
@@ -726,7 +735,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                             AuditarAtendimentos = false,
                             ClinicaId = 1,
                             DataCadastro = new DateTime(2026, 6, 22, 0, 0, 0, 0, DateTimeKind.Utc),
-                            NomeEmpresa = "Hemodinks"
+                            NomeEmpresa = "Hemodinks",
+                            PendenciasCirurgiaDias = 7,
+                            PendenciasCirurgiaExigirDocumento = false,
+                            PendenciasCirurgiaExigirOpme = false
                         });
                 });
 

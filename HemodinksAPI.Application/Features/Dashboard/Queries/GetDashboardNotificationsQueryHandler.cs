@@ -45,12 +45,14 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
         var observationNotifications = await GetObservationNotificationsAsync(request, limit, cancellationToken);
         var agendaNotifications = await GetAgendaNotificationsAsync(request.CurrentUserId, limit, cancellationToken);
         var glosaNotifications = await GetGlosaPrazoNotificationsAsync(request, limit, cancellationToken);
+        var pendenciaCirurgiaNotifications = await GetPendenciaCirurgiaNotificationsAsync(request, cancellationToken);
 
         return pendingNotifications
             .Concat(eventNotifications)
             .Concat(observationNotifications)
             .Concat(agendaNotifications)
             .Concat(glosaNotifications)
+            .Concat(pendenciaCirurgiaNotifications)
             .OrderByDescending(notification => notification.Data ?? DateTime.MinValue)
             .Take(limit)
             .ToList();
@@ -160,6 +162,38 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
                 Data = item.PrazoRecursoGlosa.ToDateTime(TimeOnly.MinValue)
             })
             .ToList();
+    }
+
+    // #519: um unico aviso agregado, sem nome de paciente: "N cirurgias dos proximos D dias com pendencia".
+    private async Task<IReadOnlyList<DashboardNotificationDto>> GetPendenciaCirurgiaNotificationsAsync(
+        GetDashboardNotificationsQuery request,
+        CancellationToken cancellationToken)
+    {
+        if (!await DashboardPendenciasCirurgia.CanSeeAsync(request.CurrentPerfilId, _clinicDirectory, _clinicaContext, cancellationToken))
+        {
+            return [];
+        }
+
+        var agora = _timeProvider.GetUtcNow().UtcDateTime;
+        var pendencias = await DashboardPendenciasCirurgia.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
+            request.CurrentEquipeId, agora, limit: 1, cancellationToken);
+        if (pendencias.Total == 0)
+        {
+            return [];
+        }
+
+        return
+        [
+            new DashboardNotificationDto
+            {
+                Id = 0,
+                Tipo = "PendenciaCirurgia",
+                Titulo = "Cirurgias com pendencia",
+                Mensagem = $"{pendencias.Total} {(pendencias.Total == 1 ? "cirurgia" : "cirurgias")} dos proximos {pendencias.Dias} dias"
+                    + " sem guia, OPME ou documento.",
+                Data = agora
+            }
+        ];
     }
 
     private async Task<IReadOnlyList<DashboardNotificationDto>> GetAgendaNotificationsAsync(

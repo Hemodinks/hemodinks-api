@@ -88,7 +88,8 @@ internal static class DashboardEventScope
         }
     }
 
-    private static IQueryable<Event> ApplyEventScope(
+    // #519: tambem usado pelas pendencias antes da cirurgia (so eventos que o perfil ve na agenda).
+    internal static IQueryable<Event> ApplyEventScope(
         IDashboardFeatureDbContext context,
         IQueryable<Event> query,
         int perfilId,
