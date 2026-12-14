@@ -1,5 +1,3 @@
-using HemodinksAPI.Application.Authorization;
-
 namespace HemodinksAPI.Application.Tenancy;
 
 public sealed class ClinicaContext : IClinicaContext
@@ -35,25 +33,5 @@ public sealed class ClinicaContext : IClinicaContext
     {
         return ClinicaId
             ?? throw new InvalidOperationException("Clinica atual nao resolvida para a requisicao.");
-    }
-
-    public string GetRequiredClinicaSlug()
-    {
-        return ClinicaSlug
-            ?? throw new InvalidOperationException("Slug da clinica atual nao resolvido para a requisicao.");
-    }
-
-    public void EnsureCurrentMatches(CurrentUserContext currentUser)
-    {
-        var clinicaId = ClinicaId;
-        if (!clinicaId.HasValue)
-        {
-            throw new InvalidOperationException("Clinica atual nao resolvida para a requisicao.");
-        }
-
-        if (currentUser.ClinicaId != clinicaId.Value)
-        {
-            throw new UnauthorizedAccessException("Usuario autenticado nao pertence a clinica resolvida.");
-        }
     }
 }

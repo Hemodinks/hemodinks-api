@@ -59,27 +59,6 @@ internal static partial class PacienteRules
         return resolvedEmail;
     }
 
-    public static async Task ValidateEmailAsync(
-        IPatientFeatureDbContext context,
-        string email,
-        int? currentUserId,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            throw new BusinessRuleException("Email obrigatorio");
-        }
-
-        var trimmedEmail = email.Trim();
-        var emailAlreadyExists = await context.Users
-            .AnyAsync(u => u.Email == trimmedEmail && (!currentUserId.HasValue || u.Id != currentUserId.Value), cancellationToken);
-
-        if (emailAlreadyExists)
-        {
-            throw new BusinessRuleException("Email ja cadastrado");
-        }
-    }
-
     private static string GenerateTechnicalEmail(string? cpf)
     {
         return !string.IsNullOrWhiteSpace(cpf)

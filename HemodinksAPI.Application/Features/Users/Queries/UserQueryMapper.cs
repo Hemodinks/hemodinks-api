@@ -75,17 +75,4 @@ internal static class UserQueryMapper
             DataUpload = arquivo.DataUpload
         };
     }
-
-    public static Expression<Func<UserArquivo, UserArquivoDto>> ToArquivoProjection()
-    {
-        return arquivo => new UserArquivoDto
-        {
-            Id = arquivo.Id,
-            NomeOriginal = arquivo.NomeOriginal,
-            ContentType = arquivo.ContentType,
-            TamanhoBytes = arquivo.TamanhoBytes,
-            Url = arquivo.Url,
-            DataUpload = arquivo.DataUpload
-        };
-    }
 }
