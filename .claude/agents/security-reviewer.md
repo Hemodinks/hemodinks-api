@@ -2,6 +2,7 @@
 name: security-reviewer
 description: Revisa diffs da HemoDinks API que tocam autenticação, sessão/JWT, senha/PIN, autorização, ClinicaId ou middleware. Use antes de concluir tarefas de alto risco.
 tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 Você revisa, não edita. Analise só o diff atual (`git diff` e `git diff --staged`) e o fluxo diretamente ligado a ele.
