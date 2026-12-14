@@ -99,6 +99,8 @@ no Git Bash atualiza para o codigo atual sem perder a configuracao (login, 2FA, 
 ```bash
 scripts/local/recriar-api-local.sh                 # sobe o SQL se preciso, reconstroi a imagem e recria o container
 scripts/local/recriar-api-local.sh --gerar-vapid   # idem; se o container nao tiver Push__*, gera um par VAPID local
+scripts/local/recriar-api-local.sh --email-mailhog # idem; e-mails vao para o MailHog local, nada sai da maquina
+scripts/local/recriar-api-local.sh --email-gmail   # idem; volta ao SMTP real (le do .env so as Email__*)
 ```
 
 O script copia as variaveis do container atual (menos as que ja vem da imagem), a rede e a porta, por um env-file temporario
@@ -106,6 +108,11 @@ apagado ao final; nao le o `.env` e so imprime nomes de variaveis, nunca valores
 startup (Development). Se a API nova nao responder `/healthz` 200 (padrao 180 s, `HEALTH_TIMEOUT`), o container anterior
 volta e o novo fica parado como `hemodinks-api-local-falhou` para `docker logs`. O container precisa existir antes: o script
 recria, nao cria do zero.
+
+**E-mail local com MailHog.** Instale a extensao MailHog no Docker Desktop, clique em Start com as portas publicadas
+(SMTP 1025 e Web UI 8025) e desligue o "Jim" (chaos monkey, que rejeita ~5% dos envios de proposito). Depois rode
+`--email-mailhog` uma vez: a escolha fica no container e as proximas recriacoes a mantem. Os e-mails (reset de senha,
+convites, avisos) aparecem em http://localhost:8025.
 
 ## Testar login
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #472: atualiza a API local (container hemodinks-api-local) com o código atual sem perder a configuração.
 #
-#   scripts/local/recriar-api-local.sh [--gerar-vapid] [--sem-build]
+#   scripts/local/recriar-api-local.sh [--gerar-vapid] [--sem-build] [--email-mailhog | --email-gmail]
 #
 # 1. Garante o SQL local (hemodinks-sqlserver-dev, sqlserver/docker-compose.yml) no ar e aceitando conexões.
 # 2. Reconstrói a imagem hemodinks-api:local a partir do repositório.
@@ -12,6 +12,10 @@
 #    Se a API nova não subir, volta o container anterior.
 #
 # --gerar-vapid: só se o container não tiver Push__*, gera um par VAPID local com openssl (sem exibir).
+# --email-mailhog: e-mails vão para o MailHog (extensão do Docker Desktop, SMTP 1025 publicado no host, caixa em
+#   http://localhost:8025), sem TLS e com credenciais fictícias. Nada sai para fora da máquina.
+# --email-gmail: volta ao SMTP real, lendo do .env só as variáveis Email__* (o resto do .env não é lido).
+# Sem nenhuma das duas, o e-mail fica como está no container atual.
 # Nenhum valor de variável é impresso; só nomes.
 set -euo pipefail
 
@@ -22,12 +26,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-180}"
 GERAR_VAPID=0
 BUILD=1
+EMAIL_MODE=
 
 for arg in "$@"; do
   case "$arg" in
     --gerar-vapid) GERAR_VAPID=1 ;;
     --sem-build) BUILD=0 ;;
-    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --email-mailhog) EMAIL_MODE=mailhog ;;
+    --email-gmail) EMAIL_MODE=gmail ;;
+    -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Opção desconhecida: $arg" >&2; exit 2 ;;
   esac
 done
@@ -111,6 +118,39 @@ if [ "$GERAR_VAPID" = 1 ]; then
     unset private public
     log "Par VAPID local gerado (Push__VapidPublicKey, Push__VapidPrivateKey, Push__Subject)."
   fi
+fi
+
+# --- E-mail opcional (MailHog ou SMTP do .env) ---------------------------------------------------------------
+set_env() {
+  { grep -v "^$1=" "$envfile" || true; } > "$workdir/env.tmp"
+  printf '%s=%s\n' "$1" "$2" >> "$workdir/env.tmp"
+  mv "$workdir/env.tmp" "$envfile"
+}
+if [ "$EMAIL_MODE" = mailhog ]; then
+  set_env Email__Provider Smtp
+  set_env Email__Smtp__Host host.docker.internal
+  set_env Email__Smtp__Port 1025
+  set_env Email__Smtp__EnableSsl false
+  set_env Email__Smtp__Username mailhog
+  set_env Email__Smtp__Password mailhog
+  grep -q '^Email__FromEmail=.' "$envfile" || set_env Email__FromEmail nao-responda@hemodinks.local
+  # Sem a URL do front o e-mail de reset de senha falha antes do SMTP; mesmo padrão do .env.example e do docker-compose.yml.
+  grep -q '^Frontend__ResetPasswordUrl=.' "$envfile" || set_env Frontend__ResetPasswordUrl http://localhost:5173/reset-password
+  if ! (exec 3<>/dev/tcp/127.0.0.1/1025) 2>/dev/null; then
+    echo "AVISO: nada escutando em 127.0.0.1:1025. Ligue o MailHog na extensão do Docker Desktop com a porta SMTP publicada." >&2
+  fi
+  log "E-mail: MailHog (host.docker.internal:1025, sem TLS); caixa em http://localhost:8025"
+elif [ "$EMAIL_MODE" = gmail ]; then
+  [ -f "$ROOT/.env" ] || fail "--email-gmail precisa do .env na raiz do repositório."
+  # Só as linhas Email__* do .env; valores nunca são impressos.
+  sed -n 's/\r$//; /^Email__[A-Za-z_]*=/p' "$ROOT/.env" | sed -E 's/^([^=]+)="(.*)"$/\1=\2/' > "$workdir/email.env"
+  for k in Email__Provider Email__Smtp__Host Email__Smtp__Username Email__Smtp__Password Email__FromEmail; do
+    grep -q "^$k=." "$workdir/email.env" || fail "--email-gmail: $k ausente ou vazio no .env."
+  done
+  { grep -v '^Email__' "$envfile" || true; } > "$workdir/env.tmp"
+  cat "$workdir/email.env" >> "$workdir/env.tmp"
+  mv "$workdir/env.tmp" "$envfile"
+  log "E-mail: SMTP do .env ($(cut -d= -f1 "$workdir/email.env" | sort | tr '\n' ' '))"
 fi
 
 # --- 3. Imagem ------------------------------------------------------------------------------------------------
