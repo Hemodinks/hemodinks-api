@@ -28,37 +28,4 @@ public static partial class ApiApplicationExtensions
             ? Results.Ok(payload)
             : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
-
-    internal static async Task<IResult> DetailedHealthCheckAsync(
-        HealthCheckService healthChecks,
-        IConfiguration configuration,
-        CancellationToken cancellationToken)
-    {
-        var report = await healthChecks.CheckHealthAsync(cancellationToken);
-        var payload = new
-        {
-            status = report.Status.ToString(),
-            checkedAt = DateTimeOffset.UtcNow,
-            deployment = new
-            {
-                commitSha = configuration["Deployment:CommitSha"],
-                containerAppName = Environment.GetEnvironmentVariable("CONTAINER_APP_NAME"),
-                containerAppRevision = Environment.GetEnvironmentVariable("CONTAINER_APP_REVISION")
-            },
-            totalDurationMs = report.TotalDuration.TotalMilliseconds,
-            checks = report.Entries.ToDictionary(
-                entry => entry.Key,
-                entry => new
-                {
-                    status = entry.Value.Status.ToString(),
-                    description = entry.Value.Description,
-                    durationMs = entry.Value.Duration.TotalMilliseconds,
-                    data = entry.Value.Data
-                })
-        };
-
-        return report.Status == HealthStatus.Healthy
-            ? Results.Ok(payload)
-            : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
-    }
 }

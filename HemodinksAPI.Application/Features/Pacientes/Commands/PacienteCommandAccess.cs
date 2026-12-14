@@ -14,11 +14,6 @@ internal static class PacienteCommandAccess
             || perfilId == Perfil.EquipeId;
     }
 
-    public static bool CanManage(int perfilId)
-    {
-        return Perfil.IsAdministradorOuSuper(perfilId);
-    }
-
     public static async Task<bool> CanEditPacienteAsync(IPatientFeatureDbContext context, Paciente paciente, int perfilId, int currentUserId, int? equipeId, CancellationToken cancellationToken)
     {
         if (Perfil.IsAdministradorOuSuper(perfilId))
