@@ -1,3 +1,4 @@
+using HemodinksAPI.Application.Security;
 using HemodinksAPI.Application.Validation;
 using HemodinksAPI.Domain.Exceptions;
 
@@ -46,7 +47,13 @@ internal static class UserCommandValidator
 {
     public static void ValidateProfile(CreateUserCommand request)
     {
-        ValidateProfile(request.Nome, request.Email, request.Cpf);
+        ValidateNome(request.Nome);
+        // O e-mail é opcional no cadastro, mas o domínio interno é reservado ao servidor.
+        if (!string.IsNullOrWhiteSpace(request.Email) && TechnicalEmail.IsForbiddenFromClient(request.Email))
+        {
+            throw new BusinessRuleException("Informe um email valido ou deixe o campo vazio.");
+        }
+
         // Tamanhos das colunas de Users.
         FieldLength.Ensure(request.Nome, 255, "O nome");
         FieldLength.Ensure(request.Email, 255, "O e-mail");
@@ -55,23 +62,23 @@ internal static class UserCommandValidator
 
     public static void ValidateProfile(UpdateUserCommand request)
     {
-        ValidateProfile(request.Nome, request.Email, request.Cpf);
+        ValidateNome(request.Nome);
+        if (string.IsNullOrWhiteSpace(request.Email))
+        {
+            throw new BusinessRuleException("Email obrigatorio");
+        }
+
         // Tamanhos das colunas de Users.
         FieldLength.Ensure(request.Nome, 255, "O nome");
         FieldLength.Ensure(request.Email, 255, "O e-mail");
         FieldLength.Ensure(request.Telefone, 20, "O telefone");
     }
 
-    private static void ValidateProfile(string? nome, string? email, string? cpf)
+    private static void ValidateNome(string? nome)
     {
         if (string.IsNullOrWhiteSpace(nome))
         {
             throw new BusinessRuleException("Nome obrigatorio");
-        }
-
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            throw new BusinessRuleException("Email obrigatorio");
         }
     }
 }

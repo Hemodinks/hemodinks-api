@@ -60,6 +60,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Equipes (`/api/equipes`) | CRUD | — | — | — | CRUD | Trocar PIN próprio |
 | Pacientes e cirurgias | CRUD | CRU · escopo | R próprio | CRU | CRUD | CRU · escopo |
 | Inativar, listar inativos e reativar paciente (com motivo) | Sim | — | — | — | Sim | — |
+| Importação de pacientes por planilha (`/api/pacientes/importacao`; XLSX/CSV lido em memória, sem guardar o arquivo) | C clínica | — | — | C clínica | C clínica | — |
 | Pendências de cadastro de pacientes (ano da consolidação) | R clínica | R · escopo | — | R clínica | R clínica | — |
 | Arquivos de pacientes | CRD | CRD · escopo | R próprios | CRD | CRD | CRD · escopo |
 | Observações de pacientes | CRU | CRU · escopo | — | CRU | CRU | CRU · escopo |

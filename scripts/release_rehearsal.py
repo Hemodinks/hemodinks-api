@@ -171,7 +171,7 @@ def change_first_password(api, user_id, current, report, label):
 
 def create_medico(api, tag, seed):
     status, user = api.call("POST", "/api/users/", {
-        "nome": f"Medico Ensaio {tag}", "email": f"medico.ensaio.{tag.lower()}@hemodinks.local",
+        "nome": f"Medico Ensaio {tag}", "email": f"medico.ensaio.{tag.lower()}@example.invalid",
         "telefone": f"+5581990000{seed % 1000:03d}", "cpf": cpf(seed), "crm": str(seed % 100000), "crmUf": "PE"})
     if status not in (200, 201):
         print(f"   criar medico: HTTP {status} {error_text(user)}")

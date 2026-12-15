@@ -1,5 +1,8 @@
+using System.Text.Json;
+using HemodinksAPI.Application.Auditing;
 using HemodinksAPI.Application.Data;
 using HemodinksAPI.Application.Features.Faturamentos;
+using HemodinksAPI.Application.Features.Pacientes.Importacao;
 using HemodinksAPI.Application.Features.Pacientes.Queries;
 using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
@@ -15,19 +18,22 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
     private readonly TimeProvider _timeProvider;
     private readonly IClinicDirectoryDbContext? _clinicDirectory;
     private readonly IClinicaContext? _clinicaContext;
+    private readonly IClinicAuditDbContext? _auditContext;
 
     public GetDashboardNotificationsQueryHandler(
         IDashboardFeatureDbContext context,
         ILogger<GetDashboardNotificationsQueryHandler> logger,
         TimeProvider? timeProvider = null,
         IClinicDirectoryDbContext? clinicDirectory = null,
-        IClinicaContext? clinicaContext = null)
+        IClinicaContext? clinicaContext = null,
+        IClinicAuditDbContext? auditContext = null)
     {
         _context = context;
         _logger = logger;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _clinicDirectory = clinicDirectory;
         _clinicaContext = clinicaContext;
+        _auditContext = auditContext;
     }
 
     public async Task<IReadOnlyList<DashboardNotificationDto>> Handle(GetDashboardNotificationsQuery request, CancellationToken cancellationToken)
@@ -46,6 +52,7 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
         var agendaNotifications = await GetAgendaNotificationsAsync(request.CurrentUserId, limit, cancellationToken);
         var glosaNotifications = await GetGlosaPrazoNotificationsAsync(request, limit, cancellationToken);
         var pendenciaCirurgiaNotifications = await GetPendenciaCirurgiaNotificationsAsync(request, cancellationToken);
+        var importacaoNotifications = await GetImportacaoNotificationsAsync(request, cancellationToken);
 
         return pendingNotifications
             .Concat(eventNotifications)
@@ -53,6 +60,7 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
             .Concat(agendaNotifications)
             .Concat(glosaNotifications)
             .Concat(pendenciaCirurgiaNotifications)
+            .Concat(importacaoNotifications)
             .OrderByDescending(notification => notification.Data ?? DateTime.MinValue)
             .Take(limit)
             .ToList();
@@ -194,6 +202,46 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
                 Data = agora
             }
         ];
+    }
+
+    // #544: linhas que a importacao de pacientes recusou, para quem importou, por 7 dias. Sai da trilha da clinica,
+    // que so guarda numeros de linha e motivos (sem nome nem CPF).
+    private async Task<IReadOnlyList<DashboardNotificationDto>> GetImportacaoNotificationsAsync(
+        GetDashboardNotificationsQuery request,
+        CancellationToken cancellationToken)
+    {
+        if (_auditContext is null || !ImportacaoPacientesAudit.PodeImportar(request.CurrentPerfilId))
+        {
+            return [];
+        }
+
+        var desde = _timeProvider.GetUtcNow().UtcDateTime.AddDays(-7);
+        var importacoes = await _auditContext.AuditoriasClinica
+            .AsNoTracking()
+            .Where(item => item.Acao == ImportacaoPacientesAudit.Acao && item.UsuarioId == request.CurrentUserId
+                && item.Sucesso && item.Detalhe != null && item.Detalhe.Contains("\"motivo\"") && item.DataUtc >= desde)
+            .OrderByDescending(item => item.DataUtc)
+            .Take(5)
+            .Select(item => new { item.Id, item.Detalhe, item.DataUtc })
+            .ToListAsync(cancellationToken);
+        return importacoes
+            .Select(item => new { item.Id, item.DataUtc, Motivo = LerMotivo(item.Detalhe!) })
+            .Where(item => item.Motivo is not null)
+            .Select(item => new DashboardNotificationDto
+            {
+                Id = (int)(item.Id % int.MaxValue),
+                Tipo = "ImportacaoPacientes",
+                Titulo = "Pacientes não importados",
+                Mensagem = item.Motivo!,
+                Data = item.DataUtc
+            })
+            .ToList();
+    }
+
+    private static string? LerMotivo(string detalhe)
+    {
+        using var json = JsonDocument.Parse(detalhe);
+        return json.RootElement.TryGetProperty("motivo", out var motivo) ? motivo.GetString() : null;
     }
 
     private async Task<IReadOnlyList<DashboardNotificationDto>> GetAgendaNotificationsAsync(

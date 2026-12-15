@@ -161,6 +161,7 @@ API_MATRIX = [
     ("Equipes (`/api/equipes`)", ["CRUD", NO, NO, NO, "CRUD", "~Trocar PIN próprio"]),
     ("Pacientes e cirurgias", ["CRUD", "~CRU · escopo", "~R próprio", "CRU", "CRUD", "~CRU · escopo"]),
     ("Inativar, listar inativos e reativar paciente (com motivo)", ["Sim", NO, NO, NO, "Sim", NO]),
+    ("Importação de pacientes por planilha (`/api/pacientes/importacao`; XLSX/CSV lido em memória, sem guardar o arquivo)", ["C clínica", NO, NO, "C clínica", "C clínica", NO]),
     ("Pendências de cadastro de pacientes (ano da consolidação)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", NO]),
     ("Arquivos de pacientes", ["CRD", "~CRD · escopo", "~R próprios", "CRD", "CRD", "~CRD · escopo"]),
     ("Observações de pacientes", ["CRU", "~CRU · escopo", NO, "CRU", "CRU", "~CRU · escopo"]),

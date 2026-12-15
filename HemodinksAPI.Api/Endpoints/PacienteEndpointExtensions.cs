@@ -108,5 +108,6 @@ public static partial class PacienteEndpointExtensions
             .WithPacienteAudit("paciente.whatsapp-link");
 
         MapRecursoGlosa(group);
+        MapImportacao(group);
     }
 }

@@ -49,7 +49,8 @@ public class ResetUserPasswordByEmailCommandHandler : IRequestHandler<ResetUserP
         var response = PasswordResetRules.CreateRequestResponse();
         var user = await PasswordCommandQueries.GetActiveUserByEmailAsync(_context, email, cancellationToken);
 
-        if (user == null)
+        // Cadastro sem e-mail: mesma resposta de conta inexistente, sem token nem envio.
+        if (user == null || HemodinksAPI.Application.Security.TechnicalEmail.IsTechnical(user.Email))
         {
             return response;
         }

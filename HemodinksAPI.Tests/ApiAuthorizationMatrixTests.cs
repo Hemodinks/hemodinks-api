@@ -150,6 +150,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Pacientes", "Calendario solicitacoes", HttpMethod.Get, "/api/pacientes/calendario/solicitacoes?inicio=2026-12-01&fim=2026-12-31", AllProfiles),
             Probe("Pacientes", "Pendencias data consolidacao", HttpMethod.Get, "/api/pacientes/pendencias/data-consolidacao", PatientPendingViewers),
             Probe("Pacientes", "Cadastrar", HttpMethod.Post, "/api/pacientes/", ClinicalOperators, BodyKind.EmptyJson),
+            Probe("Pacientes", "Previa da importacao", HttpMethod.Post, "/api/pacientes/importacao/previa", AdministratorsAndController, BodyKind.PacientesCsv),
+            Probe("Pacientes", "Confirmar importacao", HttpMethod.Post, "/api/pacientes/importacao/confirmar", AdministratorsAndController, BodyKind.PacientesCsv),
             Probe("Pacientes", "Alterar", HttpMethod.Put, "/api/pacientes/999999", ClinicalOperators, BodyKind.EmptyJson),
             Probe("Pacientes", "Excluir", HttpMethod.Delete, "/api/pacientes/999999", PatientDeleters),
             Probe("Pacientes", "Reativar", HttpMethod.Post, "/api/pacientes/999999/reativacao", PatientDeleters),
@@ -237,6 +239,13 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             var arquivo = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("guia;valor_pago\n999999;10,00\n"));
             arquivo.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/csv");
             request.Content = new MultipartFormDataContent { { arquivo, "arquivo", "demonstrativo.csv" } };
+        }
+        else if (probe.BodyKind == BodyKind.PacientesCsv)
+        {
+            // CPF invalido: o perfil autorizado recebe 200 sem criar paciente.
+            var arquivo = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("nome;cpf\nLinha recusada;1\n"));
+            arquivo.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/csv");
+            request.Content = new MultipartFormDataContent { { arquivo, "arquivo", "pacientes.csv" } };
         }
         else if (probe.BodyKind == BodyKind.ValidOwnUser)
         {
@@ -400,7 +409,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
         EmptyJson,
         ValidOwnUser,
         // Upload multipart (IFormFile): com JSON o roteamento responde 415 antes da autorização.
-        DemonstrativoCsv
+        DemonstrativoCsv,
+        PacientesCsv
     }
 
     private sealed class SemRedeNoticias : HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider

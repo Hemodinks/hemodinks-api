@@ -366,6 +366,8 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/pacientes` | Autenticado |
 | `POST` | `/api/pacientes` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `GET` | `/api/pacientes/calendario/solicitacoes` | Autenticado |
+| `POST` | `/api/pacientes/importacao/confirmar` | Adm, Ctrl, SA |
+| `POST` | `/api/pacientes/importacao/previa` | Adm, Ctrl, SA |
 | `GET` | `/api/pacientes/pendencias/data-consolidacao` | Adm, Méd, Ctrl, SA |
 | `GET` | `/api/pacientes/{id}` | Autenticado |
 | `PUT` | `/api/pacientes/{id}` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |

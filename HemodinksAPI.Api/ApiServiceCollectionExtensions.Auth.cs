@@ -120,6 +120,10 @@ public static partial class ApiServiceCollectionExtensions
         options.AddPolicy("PacienteCadastrar", policy =>
             policy.RequireClaim("perfilId", Perfil.AdministradorId.ToString(), Perfil.SuperAdministradorId.ToString(), Perfil.ControllerId.ToString(), Perfil.MedicosId.ToString(), Perfil.EquipeId.ToString()));
 
+        // #544: a planilha cria muitos cadastros de uma vez; so a administracao da clinica importa.
+        options.AddPolicy("PacienteImportar", policy =>
+            policy.RequireClaim("perfilId", Perfil.AdministradorId.ToString(), Perfil.SuperAdministradorId.ToString(), Perfil.ControllerId.ToString()));
+
         options.AddPolicy("PacienteArquivosGerenciar", policy =>
             policy.RequireClaim("perfilId", Perfil.AdministradorId.ToString(), Perfil.SuperAdministradorId.ToString(), Perfil.MedicosId.ToString(), Perfil.ControllerId.ToString(), Perfil.EquipeId.ToString()));
 
