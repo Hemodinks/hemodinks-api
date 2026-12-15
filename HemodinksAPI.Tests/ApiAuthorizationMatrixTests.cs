@@ -151,9 +151,16 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Pacientes", "Alterar", HttpMethod.Put, "/api/pacientes/999999", ClinicalOperators, BodyKind.EmptyJson),
             Probe("Pacientes", "Excluir", HttpMethod.Delete, "/api/pacientes/999999", PatientDeleters),
             Probe("Pacientes", "Reativar", HttpMethod.Post, "/api/pacientes/999999/reativacao", PatientDeleters),
+            Probe("Pacientes", "Registrar link de WhatsApp", HttpMethod.Post, "/api/pacientes/999999/whatsapp", ClinicalOperators),
+            Probe("Mensagens de WhatsApp", "Visualizar modelos", HttpMethod.Get, "/api/mensagens-whatsapp", ClinicalOperators),
+            Probe("Mensagens de WhatsApp", "Alterar modelos", HttpMethod.Put, "/api/mensagens-whatsapp", Administrators, BodyKind.EmptyJson),
 
             Probe("Faturamento medico", "Visualizar", HttpMethod.Get, "/api/faturamentos-medicos/", ClinicalOperators),
             Probe("Faturamento medico", "Indicadores", HttpMethod.Get, "/api/faturamentos-medicos/indicadores", ClinicalOperators),
+            Probe("Faturamento medico", "A receber", HttpMethod.Get, "/api/faturamentos-medicos/a-receber", ClinicalOperators),
+            Probe("Faturamento medico", "Previa da conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/previa", AdministratorsAndController, BodyKind.DemonstrativoCsv),
+            Probe("Faturamento medico", "Confirmar conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/confirmar", AdministratorsAndController, BodyKind.DemonstrativoCsv),
+            Probe("Faturamento medico", "Motivos de glosa", HttpMethod.Get, "/api/motivos-glosa", ClinicalOperators),
 
             Probe("Grupos medicos", "Listar", HttpMethod.Get, "/api/grupos-medicos/", AdministratorsAndController),
             Probe("Grupos medicos", "Cadastrar", HttpMethod.Post, "/api/grupos-medicos/",
@@ -173,6 +180,11 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("CBHPM", "Importar", HttpMethod.Post, "/api/cbhpm/import", Administrators, BodyKind.EmptyJson),
             Probe("Catalogos clinicos", "Listar hospitais", HttpMethod.Get, "/api/hospitais/", AllProfiles),
             Probe("Catalogos clinicos", "Listar convenios", HttpMethod.Get, "/api/convenios/", AllProfiles),
+            Probe("Catalogos clinicos", "Alterar prazo de recurso de glosa", HttpMethod.Put,
+                "/api/convenios/999999/prazo-recurso-glosa", Administrators, BodyKind.EmptyJson),
+            Probe("Pendencias antes da cirurgia", "Visualizar regras", HttpMethod.Get, "/api/pendencias-cirurgia/configuracao", Administrators),
+            Probe("Pendencias antes da cirurgia", "Alterar regras", HttpMethod.Put, "/api/pendencias-cirurgia/configuracao",
+                Administrators, BodyKind.EmptyJson),
             Probe("Catalogos clinicos", "Listar OPME", HttpMethod.Get, "/api/opme/", AllProfiles),
 
             Probe("Licencas", "Visualizar propria", HttpMethod.Get, "/api/licencas/current", AllProfiles),
@@ -202,6 +214,12 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
         if (probe.BodyKind == BodyKind.EmptyJson)
         {
             request.Content = JsonContent.Create(new { });
+        }
+        else if (probe.BodyKind == BodyKind.DemonstrativoCsv)
+        {
+            var arquivo = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("guia;valor_pago\n999999;10,00\n"));
+            arquivo.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/csv");
+            request.Content = new MultipartFormDataContent { { arquivo, "arquivo", "demonstrativo.csv" } };
         }
         else if (probe.BodyKind == BodyKind.ValidOwnUser)
         {
@@ -363,7 +381,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
     {
         None,
         EmptyJson,
-        ValidOwnUser
+        ValidOwnUser,
+        // Upload multipart (IFormFile): com JSON o roteamento responde 415 antes da autorização.
+        DemonstrativoCsv
     }
 
     private sealed class SemRedeNoticias : HemodinksAPI.Application.Features.Noticias.INoticiasSaudeProvider

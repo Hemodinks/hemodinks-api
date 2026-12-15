@@ -3,7 +3,6 @@ using HemodinksAPI.Application.Features.Users.Commands;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Utils;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using HemodinksAPI.Domain.Exceptions;
 
 namespace HemodinksAPI.Tests;

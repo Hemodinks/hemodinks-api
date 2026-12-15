@@ -53,8 +53,7 @@ public class FullTextSearchFallbackTests
         await lease.Context.SaveChangesAsync();
 
         var handler = new GetCbhpmGeralQueryHandler(
-            lease.AppContext,
-            NullLogger<GetCbhpmGeralQueryHandler>.Instance);
+            lease.AppContext);
         var result = await handler.Handle(new GetCbhpmGeralQuery { Search = codigo }, CancellationToken.None);
 
         Assert.Single(result.Items);
@@ -104,8 +103,7 @@ public class FullTextSearchFallbackTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllPacientesQueryHandler(
-            context,
-            NullLogger<GetAllPacientesQueryHandler>.Instance);
+            context);
 
         var searches = new[]
         {
@@ -163,8 +161,7 @@ public class FullTextSearchFallbackTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllFaturamentosMedicosQueryHandler(
-            context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            context);
 
         foreach (var search in new[]
         {

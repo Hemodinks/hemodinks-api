@@ -43,6 +43,7 @@ public class PacienteDto
     public string? Cpf { get; set; }
     public string Email { get; set; } = null!;
     public string Telefone { get; set; } = null!;
+    public string? EmailContato { get; set; }
     public string? FotoPerfil { get; set; }
     public DateTime? DataNascimento { get; set; }
     public bool Ativo { get; set; }
@@ -71,6 +72,11 @@ public class PacienteFaturamentoDto
     public decimal? ValorGlosa { get; set; }
     public string? GlosaStatus { get; set; }
     public string? RecursoGlosa { get; set; }
+    public DateOnly? DataGlosa { get; set; }
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
+    public int? MotivoGlosaId { get; set; }
+    public string? MotivoGlosa { get; set; }
     public bool ConferenciaPagamentoRealizada { get; set; }
     public DateTime? DataPagamento { get; set; }
     public decimal? RepasseMedico { get; set; }

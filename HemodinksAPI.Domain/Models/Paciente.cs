@@ -26,6 +26,8 @@ public class Paciente : IClinicaOwnedEntity
     // Classification of this legacy surgical record, independent of normalized attendances.
     public TipoCirurgia TipoCirurgia { get; set; } = TipoCirurgia.Eletiva;
     public string NomePaciente { get; set; } = null!;
+    // E-mail de contato, só informativo: não é o e-mail de login (User.Email) e não gera convite de acesso.
+    public string? EmailContato { get; set; }
     public string? Diagnostico { get; set; }
     public string? TratamentoMedico { get; set; }
     public int? HospitalId { get; set; }

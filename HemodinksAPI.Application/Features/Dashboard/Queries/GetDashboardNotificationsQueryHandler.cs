@@ -1,5 +1,7 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.Faturamentos;
 using HemodinksAPI.Application.Features.Pacientes.Queries;
+using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -10,13 +12,22 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
 {
     private readonly IDashboardFeatureDbContext _context;
     private readonly ILogger<GetDashboardNotificationsQueryHandler> _logger;
+    private readonly TimeProvider _timeProvider;
+    private readonly IClinicDirectoryDbContext? _clinicDirectory;
+    private readonly IClinicaContext? _clinicaContext;
 
     public GetDashboardNotificationsQueryHandler(
         IDashboardFeatureDbContext context,
-        ILogger<GetDashboardNotificationsQueryHandler> logger)
+        ILogger<GetDashboardNotificationsQueryHandler> logger,
+        TimeProvider? timeProvider = null,
+        IClinicDirectoryDbContext? clinicDirectory = null,
+        IClinicaContext? clinicaContext = null)
     {
         _context = context;
         _logger = logger;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _clinicDirectory = clinicDirectory;
+        _clinicaContext = clinicaContext;
     }
 
     public async Task<IReadOnlyList<DashboardNotificationDto>> Handle(GetDashboardNotificationsQuery request, CancellationToken cancellationToken)
@@ -33,11 +44,15 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
             cancellationToken);
         var observationNotifications = await GetObservationNotificationsAsync(request, limit, cancellationToken);
         var agendaNotifications = await GetAgendaNotificationsAsync(request.CurrentUserId, limit, cancellationToken);
+        var glosaNotifications = await GetGlosaPrazoNotificationsAsync(request, limit, cancellationToken);
+        var pendenciaCirurgiaNotifications = await GetPendenciaCirurgiaNotificationsAsync(request, cancellationToken);
 
         return pendingNotifications
             .Concat(eventNotifications)
             .Concat(observationNotifications)
             .Concat(agendaNotifications)
+            .Concat(glosaNotifications)
+            .Concat(pendenciaCirurgiaNotifications)
             .OrderByDescending(notification => notification.Data ?? DateTime.MinValue)
             .Take(limit)
             .ToList();
@@ -119,6 +134,66 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
                 DataLeitura = observacao.DataLeitura
             })
             .ToListAsync(cancellationToken);
+    }
+
+    // #515: uma notificacao por glosa com recurso em aberto vencida ou vencendo em ate 7 dias (mesmo recorte do painel).
+    private async Task<IReadOnlyList<DashboardNotificationDto>> GetGlosaPrazoNotificationsAsync(
+        GetDashboardNotificationsQuery request,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        if (!await DashboardBillingAccess.CanSeeAsync(request.CurrentPerfilId, _clinicDirectory, _clinicaContext, cancellationToken))
+        {
+            return [];
+        }
+
+        var glosas = await DashboardGlosaPrazo.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
+            request.CurrentEquipeId, PrazoRecursoGlosaRules.HojeBrasilia(_timeProvider), limit, cancellationToken);
+        return glosas.Itens
+            .Select(item => new DashboardNotificationDto
+            {
+                Id = item.PacienteId,
+                Tipo = "PrazoRecursoGlosa",
+                Titulo = item.Vencido ? "Prazo de recurso de glosa vencido" : "Prazo de recurso de glosa vencendo",
+                Mensagem = $"Recurso da glosa de {item.NomePaciente}{(item.Convenio is { Length: > 0 } convenio ? $" ({convenio})" : string.Empty)}"
+                    + $" ate {item.PrazoRecursoGlosa:dd/MM/yyyy}.",
+                PacienteId = item.PacienteId,
+                NomePaciente = item.NomePaciente,
+                Data = item.PrazoRecursoGlosa.ToDateTime(TimeOnly.MinValue)
+            })
+            .ToList();
+    }
+
+    // #519: um unico aviso agregado, sem nome de paciente: "N cirurgias dos proximos D dias com pendencia".
+    private async Task<IReadOnlyList<DashboardNotificationDto>> GetPendenciaCirurgiaNotificationsAsync(
+        GetDashboardNotificationsQuery request,
+        CancellationToken cancellationToken)
+    {
+        if (!await DashboardPendenciasCirurgia.CanSeeAsync(request.CurrentPerfilId, _clinicDirectory, _clinicaContext, cancellationToken))
+        {
+            return [];
+        }
+
+        var agora = _timeProvider.GetUtcNow().UtcDateTime;
+        var pendencias = await DashboardPendenciasCirurgia.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
+            request.CurrentEquipeId, agora, limit: 1, cancellationToken);
+        if (pendencias.Total == 0)
+        {
+            return [];
+        }
+
+        return
+        [
+            new DashboardNotificationDto
+            {
+                Id = 0,
+                Tipo = "PendenciaCirurgia",
+                Titulo = "Cirurgias com pendencia",
+                Mensagem = $"{pendencias.Total} {(pendencias.Total == 1 ? "cirurgia" : "cirurgias")} dos proximos {pendencias.Dias} dias"
+                    + " sem guia, OPME ou documento.",
+                Data = agora
+            }
+        ];
     }
 
     private async Task<IReadOnlyList<DashboardNotificationDto>> GetAgendaNotificationsAsync(

@@ -133,7 +133,7 @@ public sealed class SessionActivityPersistenceTests
         public Guid Id;
         public AuthenticationSessionService Service(PlatformDbContext db) => new(new EfAuthenticationSessionStore(db),
             new JwtTokenService(new JwtSettings { SecretKey = new string('s', 64), Issuer = "test", Audience = "test",
-                ExpirationMinutes = 30 }, NullLogger<JwtTokenService>.Instance, Clock),
+                ExpirationMinutes = 30 }, Clock),
             new() { ActivityPersistenceIntervalSeconds = 30 }, Clock, NullLogger<AuthenticationSessionService>.Instance);
         public static async Task<Fixture> Create()
         {

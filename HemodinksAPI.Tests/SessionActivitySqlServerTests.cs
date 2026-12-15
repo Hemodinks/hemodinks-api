@@ -83,7 +83,7 @@ public sealed class SessionActivitySqlServerTests
             var settings = new AuthenticationSessionOptions { ActivityPersistenceIntervalSeconds = scenario is "repeated-touch" or "overlapping-touch" or "repeated-context-change" ? 0 : 30 };
             AuthenticationSessionService Service(PlatformDbContext db) => new(new EfAuthenticationSessionStore(db),
                 new JwtTokenService(new JwtSettings { SecretKey = new string('s', 64), Issuer = "test", Audience = "test",
-                    ExpirationMinutes = 30 }, NullLogger<JwtTokenService>.Instance, clock), settings, clock,
+                    ExpirationMinutes = 30 }, clock), settings, clock,
                 NullLogger<AuthenticationSessionService>.Instance);
             var issued = await Service(setup).StartAsync(member.UsuarioGlobalId, user.Id, user.ClinicaId, null, null, default);
             Assert.NotNull(issued);

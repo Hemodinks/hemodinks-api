@@ -17,7 +17,7 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -707,10 +707,31 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<string>("FotoEmpresa")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("MensagemWhatsappLembreteConsulta")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("MensagemWhatsappPosOperatorio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("MensagemWhatsappPreOperatorio")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("NomeEmpresa")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("PendenciasCirurgiaDias")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PendenciasCirurgiaExigirDocumento")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PendenciasCirurgiaExigirOpme")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -726,7 +747,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                             AuditarAtendimentos = false,
                             ClinicaId = 1,
                             DataCadastro = new DateTime(2026, 6, 22, 0, 0, 0, 0, DateTimeKind.Utc),
-                            NomeEmpresa = "Hemodinks"
+                            NomeEmpresa = "Hemodinks",
+                            PendenciasCirurgiaDias = 7,
+                            PendenciasCirurgiaExigirDocumento = false,
+                            PendenciasCirurgiaExigirOpme = false
                         });
                 });
 
@@ -840,6 +864,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<int?>("PrazoRecursoGlosaDias")
+                        .HasColumnType("int");
 
                     b.HasKey("IdConvenio");
 
@@ -1679,6 +1706,12 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<DateOnly?>("DataEnvioRecursoGlosa")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("DataGlosa")
+                        .HasColumnType("date");
+
                     b.Property<DateTime?>("DataPagamento")
                         .HasColumnType("datetime2");
 
@@ -1703,6 +1736,13 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<decimal?>("HonorariosCirurgiao")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("MotivoGlosa")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("MotivoGlosaId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Observacoes")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -1717,6 +1757,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<string>("PorteCirurgicoAnestesico")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateOnly?>("PrazoRecursoGlosa")
+                        .HasColumnType("date");
 
                     b.Property<string>("ReciboNotaContrato")
                         .HasMaxLength(255)
@@ -1746,6 +1789,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MotivoGlosaId");
+
                     b.HasIndex("ClinicaId", "ConferenciaPagamentoRealizada");
 
                     b.HasIndex("ClinicaId", "DataCadastro");
@@ -1754,6 +1799,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
 
                     b.HasIndex("ClinicaId", "PacienteId")
                         .IsUnique();
+
+                    b.HasIndex("ClinicaId", "PrazoRecursoGlosa");
 
                     b.ToTable("FaturamentosMedicos", (string)null);
                 });
@@ -1867,6 +1914,86 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.ToTable("Glosas", null, t =>
                         {
                             t.HasCheckConstraint("CK_Glosas_Valor", "[ValorGlosado] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.GlosaMotivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicaId", "Descricao")
+                        .IsUnique();
+
+                    b.ToTable("MotivosGlosa", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ClinicaId = 1,
+                            Descricao = "Ausência de autorização ou guia"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ClinicaId = 1,
+                            Descricao = "Código TUSS/CBHPM divergente"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ClinicaId = 1,
+                            Descricao = "Documentação incompleta"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ClinicaId = 1,
+                            Descricao = "Prazo de envio expirado"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            ClinicaId = 1,
+                            Descricao = "Procedimento não coberto"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            ClinicaId = 1,
+                            Descricao = "Valor acima do contratado"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            ClinicaId = 1,
+                            Descricao = "Cobrança em duplicidade"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            ClinicaId = 1,
+                            Descricao = "Dados do beneficiário incorretos"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            ClinicaId = 1,
+                            Descricao = "Outro"
                         });
                 });
 
@@ -2436,6 +2563,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<string>("Diagnostico")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EmailContato")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("Hospital")
                         .HasMaxLength(255)
@@ -3855,6 +3986,11 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("HemodinksAPI.Domain.Models.GlosaMotivo", "MotivoGlosaReferencia")
+                        .WithMany("Faturamentos")
+                        .HasForeignKey("MotivoGlosaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HemodinksAPI.Domain.Models.Paciente", "Paciente")
                         .WithOne("FaturamentoMedico")
                         .HasForeignKey("HemodinksAPI.Domain.Models.FaturamentoMedico", "ClinicaId", "PacienteId")
@@ -3863,6 +3999,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Clinica");
+
+                    b.Navigation("MotivoGlosaReferencia");
 
                     b.Navigation("Paciente");
                 });
@@ -3911,6 +4049,17 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Navigation("Faturamento");
 
                     b.Navigation("FaturamentoItem");
+                });
+
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.GlosaMotivo", b =>
+                {
+                    b.HasOne("HemodinksAPI.Domain.Models.Clinica", "Clinica")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinica");
                 });
 
             modelBuilder.Entity("HemodinksAPI.Domain.Models.GrupoMedico", b =>
@@ -4475,6 +4624,11 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
             modelBuilder.Entity("HemodinksAPI.Domain.Models.Glosa", b =>
                 {
                     b.Navigation("Recursos");
+                });
+
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.GlosaMotivo", b =>
+                {
+                    b.Navigation("Faturamentos");
                 });
 
             modelBuilder.Entity("HemodinksAPI.Domain.Models.GrupoMedico", b =>

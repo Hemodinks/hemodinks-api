@@ -7,7 +7,6 @@ using HemodinksAPI.Application.Services;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Security;
 using HemodinksAPI.Infrastructure.Utils;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace HemodinksAPI.Tests;

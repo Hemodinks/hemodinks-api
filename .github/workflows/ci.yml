@@ -210,8 +210,10 @@ jobs:
           dotnet list ./HemodinksAPI.slnx package --vulnerable --include-transitive --format json > "$RUNNER_TEMP/nuget-vulnerabilities.json"
           python3 -B scripts/check_nuget_vulnerabilities.py "$RUNNER_TEMP/nuget-vulnerabilities.json"
 
+      # #508: aviso novo (inclusive using sem uso, via EnforceCodeStyleInBuild) falha o PR. So no CI: a publicacao
+      # nao trava se uma imagem nova do SDK trouxer analisador novo; o proximo PR pega e corrige.
       - name: Build
-        run: dotnet build ./HemodinksAPI.slnx --configuration Release --no-restore
+        run: dotnet build ./HemodinksAPI.slnx --configuration Release --no-restore -p:TreatWarningsAsErrors=true
 
       - name: Validate migrations (dev-local)
         if: matrix.part == 1 && (github.ref_name == 'dev-local' || github.base_ref == 'dev-local')

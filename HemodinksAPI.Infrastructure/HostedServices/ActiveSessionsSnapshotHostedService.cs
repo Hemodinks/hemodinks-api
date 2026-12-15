@@ -1,7 +1,4 @@
 using HemodinksAPI.Application.Features.Clinics.Platform;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace HemodinksAPI.Infrastructure.HostedServices;
 

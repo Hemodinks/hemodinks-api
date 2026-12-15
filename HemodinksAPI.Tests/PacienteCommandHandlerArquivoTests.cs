@@ -4,7 +4,6 @@ using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Utils;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -34,8 +33,7 @@ public partial class PacienteCommandHandlerTests
 
         var handler = new UploadPacienteArquivoCommandHandler(
             context,
-            new FakePatientFileStorage(),
-            NullLogger<UploadPacienteArquivoCommandHandler>.Instance);
+            new FakePatientFileStorage());
 
         var file = new FormFile(new MemoryStream("conteudo"u8.ToArray()), 0, 8, "file", "laudo.pdf")
         {
@@ -95,8 +93,7 @@ public partial class PacienteCommandHandlerTests
 
         var handler = new UploadPacienteArquivoCommandHandler(
             context,
-            new FakePatientFileStorage(),
-            NullLogger<UploadPacienteArquivoCommandHandler>.Instance);
+            new FakePatientFileStorage());
 
         var file = new FormFile(new MemoryStream("conteudo"u8.ToArray()), 0, 8, "file", "laudo.pdf")
         {
@@ -162,11 +159,9 @@ public partial class PacienteCommandHandlerTests
         context.PacienteArquivos.Add(arquivo);
         await context.SaveChangesAsync();
 
-        var storage = new FakePatientFileStorage();
+        // O handler nao recebe o storage: a exclusao logica nao tem como apagar o arquivo.
         var handler = new DeletePacienteArquivoCommandHandler(
-            context,
-            storage,
-            NullLogger<DeletePacienteArquivoCommandHandler>.Instance);
+            context);
 
         await handler.Handle(new DeletePacienteArquivoCommand
         {
@@ -180,7 +175,6 @@ public partial class PacienteCommandHandlerTests
         var stored = await context.PacienteArquivos.SingleAsync();
         Assert.NotNull(stored.ExcluidoEm);
         Assert.Equal(doctor.Id, stored.ExcluidoPorUserId);
-        Assert.Equal(0, storage.Deletions);
         await Assert.ThrowsAsync<HemodinksAPI.Domain.Exceptions.ResourceNotFoundException>(() => handler.Handle(
             new DeletePacienteArquivoCommand
             {

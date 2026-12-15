@@ -19,6 +19,8 @@ public class CreatePacienteCommand : IRequest<PacienteDto>
     public string? Cpf { get; set; }
     public string? Email { get; set; }
     public string? Telefone { get; set; }
+    /// <summary>E-mail de contato do paciente (opcional, só informativo; não é login).</summary>
+    public string? EmailContato { get; set; }
     public string? FotoPerfil { get; set; }
     public DateTime? DataNascimento { get; set; }
     public int? HospitalId { get; set; }
@@ -42,6 +44,13 @@ public class CreatePacienteCommand : IRequest<PacienteDto>
     public string? RepasseGlosa { get; set; }
     public bool StatusPago { get; set; }
     public DateTime? DataPagamento { get; set; }
+    // #515: glosa e prazo de recurso (sem prazo informado, a API usa data da glosa + dias do convenio).
+    public DateOnly? DataGlosa { get; set; }
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
+    // #517: motivo da glosa (id da lista da clinica ou texto; texto novo e cadastrado).
+    public int? MotivoGlosaId { get; set; }
+    public string? MotivoGlosa { get; set; }
     public bool Ativo { get; set; } = true;
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }
@@ -63,6 +72,8 @@ public class UpdatePacienteCommand : IRequest<PacienteDto>
     public string? Cpf { get; set; }
     public string? Email { get; set; }
     public string? Telefone { get; set; }
+    /// <summary>E-mail de contato do paciente (opcional, só informativo; não é login).</summary>
+    public string? EmailContato { get; set; }
     public string? FotoPerfil { get; set; }
     public DateTime? DataNascimento { get; set; }
     public int? HospitalId { get; set; }
@@ -86,6 +97,13 @@ public class UpdatePacienteCommand : IRequest<PacienteDto>
     public string? RepasseGlosa { get; set; }
     public bool StatusPago { get; set; }
     public DateTime? DataPagamento { get; set; }
+    // #515: glosa e prazo de recurso (sem prazo informado, a API usa data da glosa + dias do convenio).
+    public DateOnly? DataGlosa { get; set; }
+    public DateOnly? PrazoRecursoGlosa { get; set; }
+    public DateOnly? DataEnvioRecursoGlosa { get; set; }
+    // #517: motivo da glosa (id da lista da clinica ou texto; texto novo e cadastrado).
+    public int? MotivoGlosaId { get; set; }
+    public string? MotivoGlosa { get; set; }
     public bool Ativo { get; set; }
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }

@@ -354,11 +354,15 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/dashboard/notifications` | Autenticado + licença `Dashboard.Visualizar` |
 | `GET` | `/api/dashboard/summary` | Autenticado + licença `Dashboard.Visualizar` |
+| `GET` | `/api/pendencias-cirurgia/configuracao` | Adm, SA |
+| `PUT` | `/api/pendencias-cirurgia/configuracao` | Adm, SA |
 
 ### Pacientes e cirurgias
 
 | Método | Rota | Acesso |
 | --- | --- | --- |
+| `GET` | `/api/mensagens-whatsapp` | Adm, Méd, Ctrl, SA, Eq |
+| `PUT` | `/api/mensagens-whatsapp` | Adm, SA |
 | `GET` | `/api/pacientes` | Autenticado |
 | `POST` | `/api/pacientes` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `GET` | `/api/pacientes/calendario/solicitacoes` | Autenticado |
@@ -374,6 +378,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `POST` | `/api/pacientes/{id}/observacoes/marcar-lidas` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/pacientes/{id}/reativacao` | Adm, SA |
 | `GET` | `/api/pacientes/{id}/resumo-financeiro` | Autenticado |
+| `POST` | `/api/pacientes/{id}/whatsapp` | Adm, Méd, Ctrl, SA, Eq |
 
 ### Auditoria de pacientes
 
@@ -401,10 +406,14 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/faturamentos-medicos` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/faturamentos-medicos/a-receber` | Adm, Méd, Ctrl, SA, Eq |
+| `POST` | `/api/faturamentos-medicos/conciliacao/confirmar` | Adm, Ctrl, SA |
+| `POST` | `/api/faturamentos-medicos/conciliacao/previa` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos` | Adm, Méd, Ctrl, SA, Eq |
 | `DELETE` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}/download` | Adm, Méd, Ctrl, SA, Eq |
 | `GET` | `/api/faturamentos-medicos/indicadores` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/motivos-glosa` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/faturamentos-medicos/historico/{ano}/{mes}/arquivos` | Adm, Ctrl, SA |
 
 ### Faturamento (lotes, glosas e recursos)
@@ -511,6 +520,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/convenios` | Autenticado |
+| `PUT` | `/api/convenios/{id}/prazo-recurso-glosa` | Adm, SA |
 
 ### OPME
 

@@ -117,7 +117,7 @@ public sealed class CriticalQuerySqlServerTests(ITestOutputHelper output)
                     $"p50Ms={samples[9]:F2}; p95Ms={samples[18]:F2}; indexes={indexes}");
             }
 
-            var patients = new GetAllPacientesQueryHandler(db, NullLogger<GetAllPacientesQueryHandler>.Instance);
+            var patients = new GetAllPacientesQueryHandler(db);
             await Measure("patients-page", 2, async () =>
             {
                 var page = await patients.Handle(new GetAllPacientesQuery { CurrentPerfilId = Perfil.AdministradorId,
@@ -126,7 +126,7 @@ public sealed class CriticalQuerySqlServerTests(ITestOutputHelper output)
                 Assert.Equal(Math.Min(5, size - 5), page.Items.Count());
                 Assert.All(page.Items, x => { Assert.StartsWith("Clinic1", x.NomePaciente); Assert.Equal(3, x.Procedimentos.Count); });
             });
-            var medicalBilling = new GetAllFaturamentosMedicosQueryHandler(db, NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            var medicalBilling = new GetAllFaturamentosMedicosQueryHandler(db);
             await Measure("medical-billing-page", 2, async () =>
             {
                 var page = await medicalBilling.Handle(new GetAllFaturamentosMedicosQuery { CurrentPerfilId = Perfil.AdministradorId,
@@ -206,7 +206,7 @@ public sealed class CriticalQuerySqlServerTests(ITestOutputHelper output)
             var foreignPatient = setup.Pacientes.Local.First(x => x.ClinicaId == 2);
             var foreignBill = setup.Faturamentos.Local.First(x => x.ClinicaId == 2);
             var foreignEvent = setup.Events.Local.First(x => x.ClinicaId == 2);
-            Assert.Null(await new GetPacienteByIdQueryHandler(db, NullLogger<GetPacienteByIdQueryHandler>.Instance)
+            Assert.Null(await new GetPacienteByIdQueryHandler(db)
                 .Handle(new(foreignPatient.Id, doctor.Id, Perfil.AdministradorId), default));
             Assert.Null(await agenda.Handle(new GetEventByIdQuery { Id = foreignEvent.Id,
                 CurrentUser = new(doctor.Id, Perfil.AdministradorId, "Synthetic", 1) }, default));

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "07/12/2026"
+UPDATED = "11/12/2026"
 
 CSS = r"""
     :root {
@@ -170,7 +170,10 @@ API_MATRIX = [
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente)", ["R clínica", "R clínica", NO, "R clínica", "R clínica", "R clínica"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
+    ("Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo)", ["U clínica", NO, NO, "U clínica", "U clínica", NO]),
     ("Atendimentos cirúrgicos", ["CRUD", "~CRUD · escopo", NO, "CRUD", "CRUD", NO]),
     ("Faturamentos, glosas e recursos", ["CRUD", "~R · escopo", NO, "CRUD", "CRUD", NO]),
     ("Contas a receber e recebimentos", ["CRUD", NO, NO, "CRUD", "CRUD", NO]),
@@ -181,6 +184,11 @@ API_MATRIX = [
     ("Notificações push da agenda neste dispositivo (`/api/push`)", ["~Próprio", "~Próprio", "~Próprio", "~Próprio", "~Próprio", "~Próprio"]),
     ("CBHPM", ["R + importar", "R", "R", "R", "R + importar", "R"]),
     ("Hospitais, convênios e OPME", ["R", "R", "R", "R", "R", "R"]),
+    ("Prazo de recurso de glosa do convênio (`PUT /api/convenios/{id}/prazo-recurso-glosa`)", ["U", NO, NO, NO, "U", NO]),
+    ("Regras de pendências antes da cirurgia (`/api/pendencias-cirurgia/configuracao`)", ["R/U", NO, NO, NO, "R/U", NO]),
+    ("Modelos de mensagem do WhatsApp da clínica (`/api/mensagens-whatsapp`)", ["R/U", "R", NO, "R", "R/U", "R"]),
+    ("Registrar link de WhatsApp do paciente na trilha, sem o texto (`POST /api/pacientes/{id}/whatsapp`)", ["C", "~C · escopo", NO, "C", "C", "~C · escopo"]),
+    ("Pendências antes da cirurgia no painel (guia, OPME, documento)", ["R clínica", "~R · próprias", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Licença própria", ["R", "R", "R", "R", "R", "R"]),
     ("Licenças de médicos", ["R/U/liberar", NO, NO, NO, "R/U/liberar", NO]),
     ("Exportações (`POST /api/exports`)", ["Solicitar", "~Solicitar · escopo", "~Solicitar · próprio", "Solicitar", "Solicitar", "~Solicitar · escopo"]),
@@ -195,6 +203,7 @@ MENU = [
     ("Pacientes", ["Sim", "Sim", "~Leitura", "Licença", "Sim", "Licença"]),
     ("Faturamento médico, histórico e relatórios", ["Sim", "Sim", NO, "Sim", "Sim", "Sim"]),
     ("Grupos médicos", ["Sim", NO, NO, "Sim", "Sim", NO]),
+    ("Convênios (prazo de recurso de glosa)", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Agenda e notificações", ["Sim", "Sim", "Sim", "Sim", "Sim", "Sim"]),
     ("Usuários", ["Sim", NO, NO, NO, "Sim", "Sim"]),
     ("Meu cadastro", [NO, "Sim", "Sim", NO, NO, NO]),

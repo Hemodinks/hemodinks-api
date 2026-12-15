@@ -141,7 +141,7 @@ public class PacienteObservacaoHandlerTests
         context.AddRange(admin, doctor, patientUser, paciente);
         await context.SaveChangesAsync();
 
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
 
         var result = await handler.Handle(new GetAllPacientesQuery
         {
@@ -191,8 +191,7 @@ public class PacienteObservacaoHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetPacienteObservacoesQueryHandler(
-            context,
-            NullLogger<GetPacienteObservacoesQueryHandler>.Instance);
+            context);
 
         var result = await handler.Handle(new GetPacienteObservacoesQuery
         {

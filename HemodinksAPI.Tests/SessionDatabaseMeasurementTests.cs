@@ -72,7 +72,7 @@ public sealed class SessionDatabaseMeasurementTests(ITestOutputHelper output)
             var sessionOptions = new AuthenticationSessionOptions { ActivityPersistenceIntervalSeconds = interval };
             AuthenticationSessionService Service(PlatformDbContext db) => new(new EfAuthenticationSessionStore(db),
                 new JwtTokenService(new JwtSettings { SecretKey = new string('s', 64), Issuer = "test", Audience = "test",
-                    ExpirationMinutes = 30 }, NullLogger<JwtTokenService>.Instance, clock), sessionOptions, clock,
+                    ExpirationMinutes = 30 }, clock), sessionOptions, clock,
                 NullLogger<AuthenticationSessionService>.Instance);
             var ids = new List<Guid>();
             var refreshTokens = new List<string>();

@@ -304,27 +304,6 @@ public sealed partial class AuthenticationSessionService
             && _lifetime.Failure(session.CreatedAt) == null;
     }
 
-    public async Task RevokeAsync(string? refreshToken, Guid? sessionId, CancellationToken cancellationToken)
-    {
-        AuthenticationSession? session = null;
-        if (!string.IsNullOrWhiteSpace(refreshToken))
-        {
-            var tokenHash = HashRefreshToken(refreshToken);
-            session = await _store.FindByRefreshTokenHashAsync(tokenHash, cancellationToken);
-        }
-
-        if (session == null && sessionId.HasValue)
-        {
-            session = await _store.FindByIdAsync(sessionId.Value, cancellationToken);
-        }
-
-        if (session is { RevokedAt: null })
-        {
-            session.RevokedAt = UtcNow();
-            await _store.SaveChangesAsync(cancellationToken);
-        }
-    }
-
     public async Task<SessionRevocationResult> RevokeMatchingAsync(string refreshToken, Guid sessionId, int membershipId,
         CancellationToken cancellationToken, Guid? authenticatedSessionId = null, int? authenticatedMembershipId = null)
     {

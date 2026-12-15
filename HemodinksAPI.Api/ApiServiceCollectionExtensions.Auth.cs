@@ -136,6 +136,10 @@ public static partial class ApiServiceCollectionExtensions
         options.AddPolicy("PacienteObservacaoGerenciar", policy =>
             policy.RequireClaim("perfilId", Perfil.AdministradorId.ToString(), Perfil.SuperAdministradorId.ToString(), Perfil.MedicosId.ToString(), Perfil.ControllerId.ToString(), Perfil.EquipeId.ToString()));
 
+        // #417: mensagem de WhatsApp para o paciente (modelos e registro na trilha). Perfil Paciente fica de fora.
+        options.AddPolicy("PacienteContatoWhatsapp", policy =>
+            policy.RequireClaim("perfilId", Perfil.AdministradorId.ToString(), Perfil.SuperAdministradorId.ToString(), Perfil.MedicosId.ToString(), Perfil.ControllerId.ToString(), Perfil.EquipeId.ToString()));
+
         options.AddPolicy("FaturamentoMedicoVisualizar", policy =>
             policy.RequireClaim("perfilId", Perfil.AdministradorId.ToString(), Perfil.SuperAdministradorId.ToString(), Perfil.MedicosId.ToString(), Perfil.ControllerId.ToString(), Perfil.EquipeId.ToString()));
 

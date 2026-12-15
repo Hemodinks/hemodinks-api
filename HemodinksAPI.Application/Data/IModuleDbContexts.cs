@@ -87,6 +87,7 @@ public interface IPlatformClinicDbContext : IPlatformTeamDbContext, IAuditDbCont
     DbSet<Convenio> Convenios { get; }
     DbSet<Hospital> Hospitais { get; }
     DbSet<Opme> OPME { get; }
+    DbSet<GlosaMotivo> MotivosGlosa { get; }
 }
 
 public interface ISessionDbContext : IGlobalIdentityDbContext, IClinicDirectoryDbContext, IUserDbContext;
@@ -122,6 +123,7 @@ public interface IClinicalReferenceDbContext
     DbSet<Convenio> Convenios { get; }
     DbSet<Hospital> Hospitais { get; }
     DbSet<Opme> OPME { get; }
+    DbSet<GlosaMotivo> MotivosGlosa { get; }
 }
 
 public interface IPatientDataDbContext : IUserDbContext
@@ -251,11 +253,18 @@ public interface IFaturamentoMedicoFeatureDbContext :
     IMedicalUserScopeDbContext,
     IClinicalReferenceDbContext;
 
+// #519: o painel le as regras de pendencias antes da cirurgia da clinica ativa.
+public interface IClinicSettingsReadDbContext
+{
+    DbSet<ConfiguracaoSistema> ConfiguracoesSistema { get; }
+}
+
 public interface IDashboardFeatureDbContext :
     IPatientDataDbContext,
     IMedicalUserScopeDbContext,
     IEventDataDbContext,
-    IDashboardFinancialReadDbContext;
+    IDashboardFinancialReadDbContext,
+    IClinicSettingsReadDbContext;
 
 public interface ILicensingFeatureDbContext :
     IUnitOfWork,
@@ -266,3 +275,6 @@ public interface ILicensingFeatureDbContext :
 }
 
 public interface ICatalogQueryDbContext : IClinicalReferenceDbContext;
+
+// #515: ajuste do prazo de recurso de glosa por convenio.
+public interface IConvenioFeatureDbContext : IUnitOfWork, IClinicalReferenceDbContext;

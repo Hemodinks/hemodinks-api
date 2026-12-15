@@ -49,6 +49,9 @@ internal sealed class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
             .IsRequired()
             .HasMaxLength(255);
 
+        entity.Property(e => e.EmailContato)
+            .HasMaxLength(255);
+
         entity.Property(e => e.Diagnostico)
             .HasMaxLength(100);
 

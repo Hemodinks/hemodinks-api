@@ -5,7 +5,6 @@ using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using HemodinksAPI.Domain.Exceptions;
 
 namespace HemodinksAPI.Tests;
@@ -36,7 +35,7 @@ public sealed class SurgeryTypeQueriesTests
         await seed.SaveChangesAsync();
         var tenant = new ClinicaContext(); tenant.SetCurrent(1, Clinica.DefaultSlug);
         await using var db = new AppDbContext(options, tenant);
-        var patients = new GetAllPacientesQueryHandler(db, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var patients = new GetAllPacientesQueryHandler(db);
         var selected = await patients.Handle(new() { CurrentPerfilId = Perfil.SuperAdministradorId,
             TipoCirurgia = TipoCirurgia.Urgencia, PageSize = 1 }, default);
         Assert.Equal(1, selected.TotalItems);
@@ -44,7 +43,7 @@ public sealed class SurgeryTypeQueriesTests
         var sorted = await patients.Handle(new() { CurrentPerfilId = Perfil.AdministradorId,
             SortBy = "tipoCirurgia", SortDirection = "asc" }, default);
         Assert.Equal(new[] { TipoCirurgia.Eletiva, TipoCirurgia.Urgencia }, sorted.Items.Select(x => x.TipoCirurgia));
-        var medicalBilling = new GetAllFaturamentosMedicosQueryHandler(db, NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+        var medicalBilling = new GetAllFaturamentosMedicosQueryHandler(db);
         var medical = await medicalBilling.Handle(new() { CurrentPerfilId = Perfil.AdministradorId, TipoCirurgia = TipoCirurgia.Urgencia }, default);
         Assert.Equal(urgentLegacy.Id, Assert.Single(medical.Items).Id);
         Assert.Equal(1, medical.TotalItems);
@@ -78,7 +77,7 @@ public sealed class SurgeryTypeQueriesTests
         Assert.Equal(0, hidden.ValorApresentado);
         Assert.Equal(0, hidden.RecebimentosPeriodo);
         Assert.Empty(hidden.PorTipoCirurgia);
-        Assert.Null(await new GetPacienteByIdQueryHandler(db, NullLogger<GetPacienteByIdQueryHandler>.Instance)
+        Assert.Null(await new GetPacienteByIdQueryHandler(db)
             .Handle(new(remote.Id, 0, Perfil.SuperAdministradorId), default));
         await Assert.ThrowsAsync<BusinessRuleException>(() => patients.Handle(new() { TipoCirurgia = (TipoCirurgia)999 }, default));
         await Assert.ThrowsAsync<BusinessRuleException>(() => reportHandler.Handle(new(null, null, null, null, null)

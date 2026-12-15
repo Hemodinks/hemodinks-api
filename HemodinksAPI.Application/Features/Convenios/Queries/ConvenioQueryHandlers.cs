@@ -21,7 +21,8 @@ public class GetConveniosQueryHandler : IRequestHandler<GetConveniosQuery, List<
             .Select(convenio => new ConvenioDto
             {
                 IdConvenio = convenio.IdConvenio,
-                DescricaoConvenio = convenio.DescricaoConvenio
+                DescricaoConvenio = convenio.DescricaoConvenio,
+                PrazoRecursoGlosaDias = convenio.PrazoRecursoGlosaDias
             })
             .ToListAsync(cancellationToken);
     }

@@ -1,6 +1,5 @@
 using HemodinksAPI.Application.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace HemodinksAPI.Application.Features.Push;
 

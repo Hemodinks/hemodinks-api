@@ -2,7 +2,6 @@ using HemodinksAPI.Application.Features.Faturamentos.Queries;
 using HemodinksAPI.Application.Features.Faturamentos;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Utils;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -51,8 +50,7 @@ public class FaturamentoMedicoQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllFaturamentosMedicosQueryHandler(
-            context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            context);
 
         var result = await handler.Handle(new GetAllFaturamentosMedicosQuery
         {
@@ -84,18 +82,15 @@ public class FaturamentoMedicoQueryHandlerTests
             FaturamentoMedico = new FaturamentoMedico { HonorariosCirurgiao = 1000m }
         });
         await context.SaveChangesAsync();
-        var result = await new GetAllFaturamentosMedicosQueryHandler(context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance).Handle(new GetAllFaturamentosMedicosQuery
+        var result = await new GetAllFaturamentosMedicosQueryHandler(context).Handle(new GetAllFaturamentosMedicosQuery
             { CurrentPerfilId = Perfil.MedicosId, CurrentUserId = doctor.Id }, default);
         Assert.Equal(1, result.TotalItems);
         Assert.Equal(1000m, Assert.Single(result.Items).Faturamento!.HonorariosCirurgiao);
-        var filtered = await new GetAllFaturamentosMedicosQueryHandler(context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance).Handle(new GetAllFaturamentosMedicosQuery
+        var filtered = await new GetAllFaturamentosMedicosQueryHandler(context).Handle(new GetAllFaturamentosMedicosQuery
             { CurrentPerfilId = Perfil.AdministradorId, Medico = doctor.Nome }, default);
         Assert.Equal(1, filtered.TotalItems);
         Assert.Equal(1000m, Assert.Single(filtered.Items).Faturamento!.HonorariosCirurgiao);
-        var patients = await new HemodinksAPI.Application.Features.Pacientes.Queries.GetAllPacientesQueryHandler(context,
-            NullLogger<HemodinksAPI.Application.Features.Pacientes.Queries.GetAllPacientesQueryHandler>.Instance)
+        var patients = await new HemodinksAPI.Application.Features.Pacientes.Queries.GetAllPacientesQueryHandler(context)
             .Handle(new HemodinksAPI.Application.Features.Pacientes.Queries.GetAllPacientesQuery
             { CurrentPerfilId = Perfil.AdministradorId, Medico = doctor.Nome }, default);
         Assert.Equal(1, patients.TotalItems);
@@ -130,8 +125,7 @@ public class FaturamentoMedicoQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllFaturamentosMedicosQueryHandler(
-            context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            context);
 
         var result = await handler.Handle(new GetAllFaturamentosMedicosQuery
         {
@@ -163,8 +157,7 @@ public class FaturamentoMedicoQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllFaturamentosMedicosQueryHandler(
-            context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            context);
 
         var result = await handler.Handle(new GetAllFaturamentosMedicosQuery
         {
@@ -246,8 +239,7 @@ public class FaturamentoMedicoQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllFaturamentosMedicosQueryHandler(
-            context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            context);
 
         var result = await handler.Handle(new GetAllFaturamentosMedicosQuery
         {
@@ -296,8 +288,7 @@ public class FaturamentoMedicoQueryHandlerTests
         await context.SaveChangesAsync();
 
         var handler = new GetAllFaturamentosMedicosQueryHandler(
-            context,
-            NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+            context);
 
         var result = await handler.Handle(new GetAllFaturamentosMedicosQuery
         {

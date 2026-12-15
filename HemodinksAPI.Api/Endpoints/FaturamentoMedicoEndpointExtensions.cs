@@ -28,6 +28,12 @@ public static class FaturamentoMedicoEndpointExtensions
             .WithSummary("Indicadores de gestão da clínica")
             .RequireAuthorization("FaturamentoMedicoVisualizar");
 
+        // #516: a receber por faixa de dias, prazo médio por convênio e previsão de entrada, no recorte do faturamento.
+        group.MapGet("/a-receber", GetAReceber)
+            .WithName("GetAReceberFaturamento")
+            .WithSummary("Valores a receber por faixa, convênio e previsão")
+            .RequireAuthorization("FaturamentoMedicoVisualizar");
+
         group.MapGet("/historico/arquivos", async (
                 int? ano,
                 int? mes,
@@ -141,6 +147,24 @@ public static class FaturamentoMedicoEndpointExtensions
                 CurrentEquipeId = currentUser.EquipeId
             }, cancellationToken));
         }, logger, "Erro ao buscar indicadores da clinica", "Erro ao buscar indicadores da clinica");
+    }
+
+    private static Task<IResult> GetAReceber(
+        ClaimsPrincipal claimsPrincipal,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+        {
+            var currentUser = GetRequiredCurrentUser(claimsPrincipal);
+            return Results.Ok(await mediator.Send(new GetAReceberQuery
+            {
+                CurrentUserId = currentUser.Id,
+                CurrentPerfilId = currentUser.PerfilId,
+                CurrentEquipeId = currentUser.EquipeId
+            }, cancellationToken));
+        }, logger, "Erro ao buscar valores a receber", "Erro ao buscar valores a receber");
     }
 
     private static CurrentUserContext GetRequiredCurrentUser(ClaimsPrincipal claimsPrincipal)

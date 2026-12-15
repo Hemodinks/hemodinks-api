@@ -14,16 +14,4 @@ public static class CbhpmCodigoUtils
         var normalized = Normalize(codigo);
         return normalized.Length == 0 ? null : normalized;
     }
-
-    public static bool ContainsNormalizedOrOriginal(string codigo, string value)
-    {
-        if (codigo.Contains(value, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        var normalizedValue = NormalizeOptional(value);
-        return normalizedValue != null
-            && Normalize(codigo).Contains(normalizedValue, StringComparison.OrdinalIgnoreCase);
-    }
 }

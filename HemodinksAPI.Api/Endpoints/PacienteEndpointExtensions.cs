@@ -99,5 +99,12 @@ public static partial class PacienteEndpointExtensions
             .WithSummary("Marcar observacoes do paciente como lidas")
             .RequireAuthorization("PacienteObservacaoGerenciar")
             .WithPacienteAudit("observacao.marcar-lidas");
+
+        group.MapPost("/{id}/whatsapp", RegistrarWhatsappPaciente)
+            .WithName("RegistrarWhatsappPaciente")
+            .WithSummary("Registrar na trilha que o link de WhatsApp do paciente foi gerado")
+            .RequireAuthorization(LicencaPolicies.PacientesVisualizar)
+            .RequireAuthorization("PacienteContatoWhatsapp")
+            .WithPacienteAudit("paciente.whatsapp-link");
     }
 }

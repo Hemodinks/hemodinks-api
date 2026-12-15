@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using HemodinksAPI.Application.Services;
 using HemodinksAPI.Domain.Models;
 
 namespace HemodinksAPI.Infrastructure.Services;

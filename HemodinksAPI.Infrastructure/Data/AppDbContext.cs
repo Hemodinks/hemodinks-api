@@ -23,6 +23,7 @@ public partial class AppDbContext : DbContext,
     IDashboardFinancialReadDbContext,
     ILicensingFeatureDbContext,
     ICatalogQueryDbContext,
+    IConvenioFeatureDbContext,
     IUserSearchDbContext,
     IProfileDirectoryDbContext,
     IPasswordCredentialDbContext,
@@ -113,6 +114,8 @@ public partial class AppDbContext : DbContext,
     public DbSet<Convenio> Convenios { get; set; } = null!;
 
     public DbSet<Opme> OPME { get; set; } = null!;
+
+    public DbSet<GlosaMotivo> MotivosGlosa { get; set; } = null!;
 
     public DbSet<PacienteArquivo> PacienteArquivos { get; set; } = null!;
 

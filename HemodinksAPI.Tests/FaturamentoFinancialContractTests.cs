@@ -4,7 +4,6 @@ using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -28,9 +27,9 @@ public class FaturamentoFinancialContractTests
         db.ChangeTracker.Clear();
 
         var billing = Assert.Single((await Billing(db, Perfil.AdministradorId)).Items);
-        var list = Assert.Single((await new GetAllPacientesQueryHandler(db, NullLogger<GetAllPacientesQueryHandler>.Instance)
+        var list = Assert.Single((await new GetAllPacientesQueryHandler(db)
             .Handle(new GetAllPacientesQuery { CurrentPerfilId = Perfil.AdministradorId, CurrentUserId = 17699 }, default)).Items);
-        var detail = await new GetPacienteByIdQueryHandler(db, NullLogger<GetPacienteByIdQueryHandler>.Instance)
+        var detail = await new GetPacienteByIdQueryHandler(db)
             .Handle(new GetPacienteByIdQuery(17601, 17699, Perfil.AdministradorId), default);
         Assert.NotNull(detail);
 
@@ -85,7 +84,7 @@ public class FaturamentoFinancialContractTests
         db.Pacientes.AddRange(SyntheticRecord(17601, 1, 17610, true), SyntheticRecord(17602, 1, 17610, false),
             SyntheticRecord(17603, 1, 17611, false));
         await db.SaveChangesAsync();
-        var handler = new GetAllFaturamentosMedicosQueryHandler(db, NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance);
+        var handler = new GetAllFaturamentosMedicosQueryHandler(db);
         GetAllFaturamentosMedicosQuery Query(int page, int size) => new()
         {
             Page = page, PageSize = size, CurrentPerfilId = Perfil.MedicosId, CurrentUserId = 17610,
@@ -129,7 +128,7 @@ public class FaturamentoFinancialContractTests
         db.ChangeTracker.Clear();
 
         var billing = Assert.Single((await Billing(db, Perfil.AdministradorId)).Items);
-        var detail = await new GetPacienteByIdQueryHandler(db, NullLogger<GetPacienteByIdQueryHandler>.Instance)
+        var detail = await new GetPacienteByIdQueryHandler(db)
             .Handle(new GetPacienteByIdQuery(17601, 17699, Perfil.AdministradorId), default);
 
         Assert.NotNull(detail);
@@ -160,7 +159,7 @@ public class FaturamentoFinancialContractTests
         var clinic = new ClinicaContext();
         clinic.SetCurrent(1, Clinica.DefaultSlug);
         await using var db = new AppDbContext(options, clinic);
-        var detail = new GetPacienteByIdQueryHandler(db, NullLogger<GetPacienteByIdQueryHandler>.Instance);
+        var detail = new GetPacienteByIdQueryHandler(db);
 
         Assert.Equal(new[] { 17601 }, (await Billing(db, perfil)).Items.Select(x => x.Id));
         Assert.Null(await detail.Handle(new GetPacienteByIdQuery(17602, 17699, perfil), default));
@@ -181,9 +180,9 @@ public class FaturamentoFinancialContractTests
             new EquipeMembro { ClinicaId = 1, EquipeId = 17620, UserId = 17611, Ativo = false });
         await db.SaveChangesAsync();
 
-        var result = await new GetAllFaturamentosMedicosQueryHandler(db, NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance)
+        var result = await new GetAllFaturamentosMedicosQueryHandler(db)
             .Handle(new GetAllFaturamentosMedicosQuery { CurrentPerfilId = Perfil.EquipeId, CurrentUserId = 17630, CurrentEquipeId = 17620 }, default);
-        var detail = new GetPacienteByIdQueryHandler(db, NullLogger<GetPacienteByIdQueryHandler>.Instance);
+        var detail = new GetPacienteByIdQueryHandler(db);
 
         Assert.Equal(new[] { 17601 }, result.Items.Select(x => x.Id));
         Assert.NotNull(await detail.Handle(new GetPacienteByIdQuery(17601, 17630, Perfil.EquipeId, 17620), default));
@@ -191,7 +190,7 @@ public class FaturamentoFinancialContractTests
     }
 
     private static Task<HemodinksAPI.Application.Features.Common.PagedResult<PacienteDto>> Billing(AppDbContext db, int perfil) =>
-        new GetAllFaturamentosMedicosQueryHandler(db, NullLogger<GetAllFaturamentosMedicosQueryHandler>.Instance)
+        new GetAllFaturamentosMedicosQueryHandler(db)
             .Handle(new GetAllFaturamentosMedicosQuery { CurrentPerfilId = perfil, CurrentUserId = 17699 }, default);
 
     private static User SyntheticUser(int id, int clinic, int perfil) => new()

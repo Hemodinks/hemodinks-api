@@ -3,8 +3,11 @@ name: ZAP baseline (passivo)
 # #474: varredura DAST passiva (OWASP ZAP, sem ataque) contra a API em containers descartáveis do próprio runner.
 # Manual: não toca homologação nem produção e não usa secret do repositório (senhas, JWT e chaves são geradas a cada
 # execução pelo script). Triagem: relatório no artifact; falso positivo vai no alertFilter de scripts/security/zap-plan.yaml.
+# #490: também mensal (dia 1, 06:17 BRT; o schedule só roda na branch padrão), ~10 min de Actions por mês.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 9 1 * *"
 
 permissions:
   contents: read

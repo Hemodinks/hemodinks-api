@@ -1,9 +1,6 @@
 using HemodinksAPI.Application.Authentication;
 using HemodinksAPI.Application.Authorization;
-using HemodinksAPI.Application.Data;
-using HemodinksAPI.Application.Features.Licencas;
 using HemodinksAPI.Application.Features.Users.Commands;
-using HemodinksAPI.Application.Utils;
 using HemodinksAPI.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using HemodinksAPI.Domain.Exceptions;

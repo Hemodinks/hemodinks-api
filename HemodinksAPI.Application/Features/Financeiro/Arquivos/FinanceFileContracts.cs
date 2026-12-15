@@ -1,12 +1,3 @@
-using HemodinksAPI.Application.Authorization;
-using HemodinksAPI.Application.Data;
-using HemodinksAPI.Application.Features.Common;
-using HemodinksAPI.Application.Storage;
-using HemodinksAPI.Application.Tenancy;
-using HemodinksAPI.Domain.Models;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-
 namespace HemodinksAPI.Application.Features.Financeiro;
 
 public sealed record ReceiptUploadResponse(int RecebimentoId, string Nome, string ContentType, long Tamanho, string Url);

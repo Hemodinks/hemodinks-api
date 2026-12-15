@@ -1,6 +1,6 @@
 # Matriz de perfis e permissões
 
-Atualizado em 07/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
+Atualizado em 11/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
 
 Esta documentação descreve o comportamento efetivamente aplicado na API e a visibilidade atual da interface. As permissões sempre acumulam estas restrições:
 
@@ -69,7 +69,10 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Ligar auditoria de alterações de pacientes e atendimentos | Sim | — | — | — | Sim · clínica ativa | — |
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Indicadores da clínica (`/api/faturamentos-medicos/indicadores`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
+| A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
+| Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente) | R clínica | R clínica | — | R clínica | R clínica | R clínica |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
+| Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo) | U clínica | — | — | U clínica | U clínica | — |
 | Atendimentos cirúrgicos | CRUD | CRUD · escopo | — | CRUD | CRUD | — |
 | Faturamentos, glosas e recursos | CRUD | R · escopo | — | CRUD | CRUD | — |
 | Contas a receber e recebimentos | CRUD | — | — | CRUD | CRUD | — |
@@ -80,6 +83,11 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Notificações push da agenda neste dispositivo (`/api/push`) | Próprio | Próprio | Próprio | Próprio | Próprio | Próprio |
 | CBHPM | R + importar | R | R | R | R + importar | R |
 | Hospitais, convênios e OPME | R | R | R | R | R | R |
+| Prazo de recurso de glosa do convênio (`PUT /api/convenios/{id}/prazo-recurso-glosa`) | U | — | — | — | U | — |
+| Regras de pendências antes da cirurgia (`/api/pendencias-cirurgia/configuracao`) | R/U | — | — | — | R/U | — |
+| Modelos de mensagem do WhatsApp da clínica (`/api/mensagens-whatsapp`) | R/U | R | — | R | R/U | R |
+| Registrar link de WhatsApp do paciente na trilha, sem o texto (`POST /api/pacientes/{id}/whatsapp`) | C | C · escopo | — | C | C | C · escopo |
+| Pendências antes da cirurgia no painel (guia, OPME, documento) | R clínica | R · próprias | — | R clínica | R clínica | R · escopo |
 | Licença própria | R | R | R | R | R | R |
 | Licenças de médicos | R/U/liberar | — | — | — | R/U/liberar | — |
 | Exportações (`POST /api/exports`) | Solicitar | Solicitar · escopo | Solicitar · próprio | Solicitar | Solicitar | Solicitar · escopo |
@@ -118,6 +126,7 @@ O perfil `Equipe` possui um fluxo de autenticação próprio e não deve ser cri
 | Pacientes | Sim | Sim | Leitura | Licença | Sim | Licença |
 | Faturamento médico, histórico e relatórios | Sim | Sim | — | Sim | Sim | Sim |
 | Grupos médicos | Sim | — | — | Sim | Sim | — |
+| Convênios (prazo de recurso de glosa) | Sim | — | — | — | Sim | — |
 | Agenda e notificações | Sim | Sim | Sim | Sim | Sim | Sim |
 | Usuários | Sim | — | — | — | Sim | Sim |
 | Meu cadastro | — | Sim | Sim | — | — | — |

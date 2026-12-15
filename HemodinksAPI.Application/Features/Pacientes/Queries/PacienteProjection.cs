@@ -56,6 +56,7 @@ internal static class PacienteProjection
             Cpf = p.User.Cpf,
             Email = p.User.Email,
             Telefone = p.User.Telefone,
+            EmailContato = p.EmailContato,
             FotoPerfil = p.User.FotoPerfil,
             DataNascimento = p.User.DataNascimento,
             Ativo = p.User.Ativo,
@@ -78,6 +79,13 @@ internal static class PacienteProjection
                 ValorGlosa = p.FaturamentoMedico.ValorGlosa,
                 GlosaStatus = p.FaturamentoMedico.GlosaStatus,
                 RecursoGlosa = p.FaturamentoMedico.RecursoGlosa,
+                DataGlosa = p.FaturamentoMedico.DataGlosa,
+                PrazoRecursoGlosa = p.FaturamentoMedico.PrazoRecursoGlosa,
+                DataEnvioRecursoGlosa = p.FaturamentoMedico.DataEnvioRecursoGlosa,
+                MotivoGlosaId = p.FaturamentoMedico.MotivoGlosaId,
+                MotivoGlosa = p.FaturamentoMedico.MotivoGlosaReferencia != null
+                    ? p.FaturamentoMedico.MotivoGlosaReferencia.Descricao
+                    : p.FaturamentoMedico.MotivoGlosa,
                 ConferenciaPagamentoRealizada = p.FaturamentoMedico.ConferenciaPagamentoRealizada,
                 DataPagamento = p.FaturamentoMedico.DataPagamento,
                 RepasseMedico = p.FaturamentoMedico.RepasseMedico,

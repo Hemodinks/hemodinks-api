@@ -1,4 +1,5 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.Faturamentos;
 using HemodinksAPI.Application.Features.Faturamentos.Queries;
 using HemodinksAPI.Application.Features.Pacientes.Queries;
 using HemodinksAPI.Application.Tenancy;
@@ -28,25 +29,6 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
         _timeProvider = timeProvider ?? TimeProvider.System;
         _clinicDirectory = clinicDirectory;
         _clinicaContext = clinicaContext;
-    }
-
-    // Mesmos perfis da politica FaturamentoMedicoVisualizar: paciente nao recebe valores financeiros.
-    private static bool CanSeeSurgicalBilling(int perfilId) =>
-        Perfil.IsAdministradorOuSuper(perfilId)
-        || perfilId is Perfil.MedicosId or Perfil.ControllerId or Perfil.EquipeId;
-
-    // Mesma regra do ClinicaModuleAccessMiddleware para /api/faturamentos-medicos: o plano precisa do
-    // modulo Faturamento; Administrador e SuperAdministrador sao dispensados. Sem dados para checar, nega.
-    private async Task<bool> HasBillingModuleAsync(int perfilId, CancellationToken cancellationToken)
-    {
-        if (Perfil.IsAdministradorOuSuper(perfilId)) return true;
-        if (_clinicDirectory == null || _clinicaContext?.ClinicaId is not { } clinicaId) return false;
-        var subscription = await _clinicDirectory.Clinicas.AsNoTracking()
-            .Where(item => item.Id == clinicaId)
-            .Select(item => new { item.Plano, item.ModulosLiberados })
-            .SingleOrDefaultAsync(cancellationToken);
-        return subscription != null && ClinicaModulos.GetEffective(subscription.Plano, subscription.ModulosLiberados)
-            .Contains(ClinicaModulos.Faturamento, StringComparer.OrdinalIgnoreCase);
     }
 
     public async Task<DashboardSummaryDto> Handle(GetDashboardSummaryQuery request, CancellationToken cancellationToken)
@@ -111,17 +93,33 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
                 && notification.ReadAt == null,
                 cancellationToken);
 
-        var surgicalBilling = CanSeeSurgicalBilling(request.CurrentPerfilId)
-            && await HasBillingModuleAsync(request.CurrentPerfilId, cancellationToken)
+        var canSeeBilling = await DashboardBillingAccess.CanSeeAsync(
+            request.CurrentPerfilId, _clinicDirectory, _clinicaContext, cancellationToken);
+        var surgicalBilling = canSeeBilling
             ? await BuildSurgicalBillingAsync(request.CurrentPerfilId, request.CurrentUserId, request.CurrentEquipeId, cancellationToken)
+            : null;
+        var glosasPrazo = canSeeBilling
+            ? await DashboardGlosaPrazo.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
+                request.CurrentEquipeId, PrazoRecursoGlosaRules.HojeBrasilia(_timeProvider), DashboardGlosaPrazo.MaxItens, cancellationToken)
+            : null;
+        var pendenciasCirurgia = await DashboardPendenciasCirurgia.CanSeeAsync(
+                request.CurrentPerfilId, _clinicDirectory, _clinicaContext, cancellationToken)
+            ? await DashboardPendenciasCirurgia.BuildAsync(_context, request.CurrentPerfilId, request.CurrentUserId,
+                request.CurrentEquipeId, _timeProvider.GetUtcNow().UtcDateTime, DashboardPendenciasCirurgia.MaxItens, cancellationToken)
             : null;
 
         return new DashboardSummaryDto
         {
+            CirurgiasComPendenciaCount = pendenciasCirurgia?.Total,
+            PendenciasCirurgiaDias = pendenciasCirurgia?.Dias,
+            PendenciasCirurgia = pendenciasCirurgia?.Itens,
             CirurgiasNaoConsolidadasCount = surgicalBilling?.NaoConsolidadas,
             CirurgiasAReceberCount = surgicalBilling?.AReceber,
             ValorAReceber = surgicalBilling?.ValorAReceber,
             FaturamentoMensal = surgicalBilling?.Mensal,
+            GlosasPrazoAVencerCount = glosasPrazo?.AVencer,
+            GlosasPrazoVencidoCount = glosasPrazo?.Vencidas,
+            GlosasPrazoRecurso = glosasPrazo?.Itens,
             UsersCount = usersSummary?.UsersCount ?? 0,
             ActiveUsersCount = usersSummary?.ActiveUsersCount ?? 0,
             PacientesCount = patientSummary?.PacientesCount ?? 0,

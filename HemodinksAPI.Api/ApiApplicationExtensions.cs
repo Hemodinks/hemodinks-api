@@ -25,12 +25,16 @@ public static partial class ApiApplicationExtensions
         app.MapHospitalEndpoints();
         app.MapConvenioEndpoints();
         app.MapOpmeEndpoints();
+        app.MapMotivoGlosaEndpoints();
+        app.MapMensagemWhatsappEndpoints();
         app.MapGrupoMedicoEndpoints();
         app.MapConfiguracaoSistemaEndpoints();
         app.MapUserEndpoints();
         app.MapPacienteEndpoints();
         app.MapAuditoriaClinicaEndpoints();
+        app.MapPendenciasCirurgiaEndpoints();
         app.MapFaturamentoMedicoEndpoints();
+        app.MapFaturamentoConciliacaoEndpoints();
         app.MapFinanceiroEndpoints();
         app.MapLicencaEndpoints();
         app.MapEventEndpoints();

@@ -625,6 +625,10 @@ public sealed class ApiEndpointClinicTests : ApiEndpointTestBase
                 && item.ClinicaId == clinicId
                 && item.EntidadeId == administrator.Id.ToString()
                 && item.Sucesso));
+            // #517: a clínica nova recebe a lista inicial de motivos de glosa da clínica padrão.
+            Assert.Equal(GlosaMotivo.Padrao.Order(StringComparer.Ordinal),
+                (await context.MotivosGlosa.Where(item => item.ClinicaId == clinicId).Select(item => item.Descricao).ToListAsync())
+                    .Order(StringComparer.Ordinal));
         }
 
         using var clinicClient = factory.CreateClient();
@@ -1177,6 +1181,7 @@ public sealed class ApiEndpointClinicTests : ApiEndpointTestBase
             context.Hospitais.Add(new Hospital { ClinicaId = Clinica.DefaultId, Nome = marker });
             context.Convenios.Add(new Convenio { ClinicaId = Clinica.DefaultId, DescricaoConvenio = marker });
             context.OPME.Add(new Opme { ClinicaId = Clinica.DefaultId, Fornecedor = marker });
+            context.MotivosGlosa.Add(new GlosaMotivo { ClinicaId = Clinica.DefaultId, Descricao = marker });
             await context.SaveChangesAsync();
         }
 
@@ -1193,6 +1198,7 @@ public sealed class ApiEndpointClinicTests : ApiEndpointTestBase
             "/api/hospitais/",
             "/api/convenios/",
             "/api/opme/",
+            "/api/motivos-glosa/",
             "/api/dashboard/summary",
             "/api/dashboard/notifications"
         };

@@ -21,10 +21,13 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
     public const string GoogleNoticiasUrl = "https://news.google.com/rss/search";
     private const string GoogleHost = "news.google.com";
     private const string CacheKey = "noticias:saude";
+    // #510: a chave da busca vem do termo digitado; o cache próprio tem teto de entradas (cada uma conta 1).
+    public const int MaxEntradasCache = 200;
     private const int MaxItens = 30;
     private const int MaxResumo = 220;
     private const long MaxResponseBytes = 4 * 1024 * 1024;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(30);
+    private static readonly MemoryCacheEntryOptions CacheEntry = new() { AbsoluteExpirationRelativeToNow = CacheTtl, Size = 1 };
     private static readonly TimeSpan JanelaDias = TimeSpan.FromDays(30);
     private static readonly TimeSpan Brasilia = TimeSpan.FromHours(-3);
     private static readonly string[] Meses =
@@ -67,7 +70,7 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
             .Take(MaxItens)
             .ToList();
 
-        cache.Set(CacheKey, (IReadOnlyList<NoticiaSaudeDto>)noticias, CacheTtl);
+        cache.Set(CacheKey, (IReadOnlyList<NoticiaSaudeDto>)noticias, CacheEntry);
         return noticias;
     }
 
@@ -86,9 +89,12 @@ public sealed partial class NoticiasSaudeProvider(IHttpClientFactory httpClientF
             .Take(MaxItens)
             .ToList();
 
-        cache.Set(cacheKey, (IReadOnlyList<NoticiaSaudeDto>)noticias, CacheTtl);
+        cache.Set(cacheKey, (IReadOnlyList<NoticiaSaudeDto>)noticias, CacheEntry);
         return noticias;
     }
+
+    // Cache só das notícias, separado do IMemoryCache compartilhado (que segue sem limite para CBHPM e afins).
+    public static MemoryCache CriarCache() => new(new MemoryCacheOptions { SizeLimit = MaxEntradasCache });
 
     // Sem termo: "saúde"; com cidade, o nome entre aspas restringe à cidade. Só pt-BR e últimos 30 dias.
     internal static string GoogleUrl(NoticiasBusca busca)

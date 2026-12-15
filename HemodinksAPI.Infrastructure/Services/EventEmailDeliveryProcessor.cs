@@ -1,6 +1,4 @@
-using HemodinksAPI.Application.Authorization;
 using HemodinksAPI.Application.Features.Events;
-using HemodinksAPI.Application.Services;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;

@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using HemodinksAPI.Application.Features.Noticias;
 using HemodinksAPI.Infrastructure.Services;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -196,6 +195,25 @@ public sealed class NoticiasSaudeTests : ApiEndpointTestBase
         await Assert.ThrowsAsync<NoticiasIndisponiveisException>(() => fora.BuscarGoogleNoticiasAsync(busca, CancellationToken.None));
     }
 
+    // #510: a chave vem do termo digitado; o cache próprio das notícias tem teto e segue servindo além dele.
+    [Fact]
+    public async Task Google_CacheHasEntryCeilingAndKeepsServingBeyondIt()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var handler = new StubHandler(_ => Ok(GoogleRss(now)));
+        using var cache = NoticiasSaudeProvider.CriarCache();
+        var provider = new NoticiasSaudeProvider(new StubFactory(handler), cache, NullLogger<NoticiasSaudeProvider>.Instance);
+        var total = NoticiasSaudeProvider.MaxEntradasCache + 50;
+
+        for (var i = 0; i < total; i++)
+        {
+            Assert.NotEmpty(await provider.BuscarGoogleNoticiasAsync(new NoticiasBusca(null, null, $"termo {i}"), CancellationToken.None));
+        }
+
+        Assert.Equal(total, handler.Calls);
+        Assert.InRange(cache.Count, 1, NoticiasSaudeProvider.MaxEntradasCache);
+    }
+
     [Fact]
     public void GoogleUrl_UsesTermAndQuotedCity()
     {
@@ -257,7 +275,7 @@ public sealed class NoticiasSaudeTests : ApiEndpointTestBase
     private static HttpResponseMessage Ok(string xml) => new(HttpStatusCode.OK) { Content = new StringContent(xml, Encoding.UTF8, "application/rss+xml") };
 
     private static NoticiasSaudeProvider CreateProvider(StubHandler handler) =>
-        new(new StubFactory(handler), new MemoryCache(new MemoryCacheOptions()), NullLogger<NoticiasSaudeProvider>.Instance);
+        new(new StubFactory(handler), NoticiasSaudeProvider.CriarCache(), NullLogger<NoticiasSaudeProvider>.Instance);
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

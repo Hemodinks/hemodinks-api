@@ -1,6 +1,5 @@
 using HemodinksAPI.Application.Features.Pacientes.Queries;
 using HemodinksAPI.Domain.Models;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HemodinksAPI.Tests;
 
@@ -32,7 +31,7 @@ public sealed class PacienteDateOrderingTests
         }
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
-        var handler = new GetAllPacientesQueryHandler(context, NullLogger<GetAllPacientesQueryHandler>.Instance);
+        var handler = new GetAllPacientesQueryHandler(context);
         var orderedIds = new List<int>();
         for (var page = 1; page <= 3; page++)
         {

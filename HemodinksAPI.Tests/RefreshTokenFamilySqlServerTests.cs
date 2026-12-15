@@ -50,8 +50,7 @@ public sealed class RefreshTokenFamilySqlServerTests
     }
 
     private static AuthenticationSessionService Service(PlatformDbContext db, Clock clock) => new(new EfAuthenticationSessionStore(db),
-        new JwtTokenService(new JwtSettings { SecretKey = new string('s', 64), Issuer = "test", Audience = "test", ExpirationMinutes = 30 },
-            NullLogger<JwtTokenService>.Instance, clock), new AuthenticationSessionOptions(), clock,
+        new JwtTokenService(new JwtSettings { SecretKey = new string('s', 64), Issuer = "test", Audience = "test", ExpirationMinutes = 30 }, clock), new AuthenticationSessionOptions(), clock,
         NullLogger<AuthenticationSessionService>.Instance);
 
     [Fact]

@@ -20,6 +20,26 @@ public class ConfiguracaoSistema : IClinicaOwnedEntity
     // Inativacao e reativacao de paciente sao sempre auditadas.
     public bool AuditarAtendimentos { get; set; }
 
+    // #519: pendencias antes da cirurgia (agenda vinculada a paciente). A guia de autorizacao e sempre exigida;
+    // OPME e documento anexado so contam quando a clinica liga a regra.
+    public const int DefaultPendenciasCirurgiaDias = 7;
+
+    public int PendenciasCirurgiaDias { get; set; } = DefaultPendenciasCirurgiaDias;
+
+    public bool PendenciasCirurgiaExigirOpme { get; set; }
+
+    public bool PendenciasCirurgiaExigirDocumento { get; set; }
+
+    // #417: modelos de mensagem para o paciente no WhatsApp (link wa.me aberto pelo proprio usuario).
+    // Nulo = texto padrao. So variaveis seguras: {primeiroNome}, {data}, {hora}, {hospital}.
+    public const int MensagemWhatsappMaxLength = 1000;
+
+    public string? MensagemWhatsappPreOperatorio { get; set; }
+
+    public string? MensagemWhatsappPosOperatorio { get; set; }
+
+    public string? MensagemWhatsappLembreteConsulta { get; set; }
+
     public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
     public DateTime? DataAtualizacao { get; set; }
