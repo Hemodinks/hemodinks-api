@@ -20,6 +20,9 @@ internal sealed class GlosaMotivoConfiguration : IEntityTypeConfiguration<GlosaM
             .IsRequired()
             .HasMaxLength(GlosaMotivo.DescricaoMaxLength);
 
+        entity.Property(e => e.JustificativaRecurso)
+            .HasMaxLength(GlosaMotivo.JustificativaRecursoMaxLength);
+
         entity.HasIndex(e => new { e.ClinicaId, e.Descricao })
             .IsUnique();
 

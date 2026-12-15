@@ -106,5 +106,7 @@ public static partial class PacienteEndpointExtensions
             .RequireAuthorization(LicencaPolicies.PacientesVisualizar)
             .RequireAuthorization("PacienteContatoWhatsapp")
             .WithPacienteAudit("paciente.whatsapp-link");
+
+        MapRecursoGlosa(group);
     }
 }
