@@ -244,6 +244,23 @@ public partial class AppDbContext : DbContext,
 
     private void ValidateTenantChanges()
     {
+        // #544: detecta as mudancas uma vez. Cada ChangeTracker.Entries() da validacao repetia a deteccao do
+        // contexto inteiro, o que deixava lotes grandes lentos. As regras abaixo nao mudam.
+        ChangeTracker.DetectChanges();
+        var autoDetect = ChangeTracker.AutoDetectChangesEnabled;
+        ChangeTracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            ValidateTenantEntries();
+        }
+        finally
+        {
+            ChangeTracker.AutoDetectChangesEnabled = autoDetect;
+        }
+    }
+
+    private void ValidateTenantEntries()
+    {
         var entries = ChangeTracker.Entries<IClinicaOwnedEntity>()
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
