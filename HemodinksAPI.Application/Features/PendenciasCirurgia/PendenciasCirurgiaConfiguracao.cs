@@ -5,7 +5,8 @@ using MediatR;
 namespace HemodinksAPI.Application.Features.PendenciasCirurgia;
 
 // #519: Opcoes -> Configuracoes (Administrador/SuperAdministrador): o que conta como pendencia antes da cirurgia
-// na clinica ativa. A guia de autorizacao e sempre exigida; OPME e documento anexado sao opcionais.
+// na clinica ativa. A guia de autorizacao e sempre exigida; OPME e documento anexado sao opcionais
+// e, quando ligados, tambem sao cobrados ao salvar o paciente (PacienteRules.EnsureExigenciasDaClinicaAsync).
 public sealed record PendenciasCirurgiaConfiguracaoDto(int Dias, bool ExigirOpme, bool ExigirDocumento);
 
 public sealed record ObterPendenciasCirurgiaConfiguracaoQuery : IRequest<PendenciasCirurgiaConfiguracaoDto>;

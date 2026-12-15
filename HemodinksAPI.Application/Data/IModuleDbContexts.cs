@@ -226,7 +226,8 @@ public interface IPatientFeatureDbContext :
     IMedicalUserScopeDbContext,
     IGlobalIdentityDbContext,
     IClinicalReferenceDbContext,
-    IPasswordResetDbContext;
+    IPasswordResetDbContext,
+    IClinicSettingsReadDbContext;
 
 public interface ICbhpmFeatureDbContext : IUnitOfWork, IClinicalReferenceDbContext;
 
@@ -257,7 +258,7 @@ public interface IFaturamentoMedicoFeatureDbContext :
     DbSet<ConvenioProcedimentoPreco> ConvenioProcedimentoPrecos { get; }
 }
 
-// #519: o painel le as regras de pendencias antes da cirurgia da clinica ativa.
+// #519: o painel e o cadastro do paciente leem as regras de pendencias antes da cirurgia da clinica ativa.
 public interface IClinicSettingsReadDbContext
 {
     DbSet<ConfiguracaoSistema> ConfiguracoesSistema { get; }
