@@ -77,6 +77,9 @@ public sealed partial class ClinicaPlatformRequestHandler
         return PlatformUseCaseResult.Conflict(new { message = "Email coletivo ja utilizado por outra identidade" });
         }
         
+        // Clínica ainda sem Id: qualquer login de equipe existente é de outra clínica.
+        await GlobalIdentityService.EnsureNotTeamLoginOfAnotherClinicAsync(context, adminEmail, 0, operationCancellationToken);
+
         await using var transaction = await transactionManager.BeginAsync(operationCancellationToken);
         var now = DateTime.UtcNow;
         var plano = NormalizePlano(request.Plano);
@@ -168,7 +171,7 @@ public sealed partial class ClinicaPlatformRequestHandler
         }
         if (platformShadowUser != null)
         {
-        await GlobalIdentityService.EnsureForUserAsync(context, platformShadowUser, cancellationToken);
+        await GlobalIdentityService.EnsureForUserAsync(context, platformShadowUser, cancellationToken, preservarCredencial: true);
         }
         
         await auditService.RecordAsync(

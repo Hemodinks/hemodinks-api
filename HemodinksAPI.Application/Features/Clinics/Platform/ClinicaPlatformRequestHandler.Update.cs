@@ -1,5 +1,7 @@
 using System.Net.Mail;
 using HemodinksAPI.Application.Authentication;
+using HemodinksAPI.Application.Features.Users.Commands;
+using HemodinksAPI.Application.Security;
 using HemodinksAPI.Domain.Models;
 using HemodinksAPI.Domain.Utils;
 using Microsoft.EntityFrameworkCore;
@@ -156,6 +158,28 @@ public sealed partial class ClinicaPlatformRequestHandler
         return PlatformUseCaseResult.Conflict(new { message = "Email coletivo ja utilizado por outra identidade" });
         }
         
+        User? clinicAdministrator = null;
+        if (administratorNewPassword != null)
+        {
+        clinicAdministrator = await context.Users
+        .Where(item => item.ClinicaId == id && item.PerfilId == Perfil.AdministradorId && item.Ativo)
+        .OrderBy(item => item.DataCadastro)
+        .ThenBy(item => item.Id)
+        .FirstOrDefaultAsync(cancellationToken);
+        if (clinicAdministrator == null)
+        {
+        return PlatformUseCaseResult.Conflict(new { message = "A clinica nao possui administrador ativo para redefinir a senha" });
+        }
+        
+        // A senha é global: fora da plataforma, só vale para quem não tem vínculo em outra clínica.
+        if (!isSuperAdministrator
+        && (await GlobalIdentityService.HasMembershipInAnotherClinicAsync(context, clinicAdministrator, cancellationToken)
+        || await SuperAdministradorProtection.IsProtectedFromAsync(context, clinicAdministrator, null, cancellationToken)))
+        {
+        throw SensitiveIdentityException.OwnerRecoveryRequired();
+        }
+        }
+
         if (request.FotoClinica != null)
         {
         clinica.FotoClinica = await photoStorage.SaveAsync(
@@ -176,20 +200,9 @@ public sealed partial class ClinicaPlatformRequestHandler
         
         User? equipeLogin = null;
         Equipe? novaEquipe = null;
-        User? clinicAdministrator = null;
-        if (administratorNewPassword != null)
+        if (clinicAdministrator != null)
         {
-        clinicAdministrator = await context.Users
-        .Where(item => item.ClinicaId == id && item.PerfilId == Perfil.AdministradorId && item.Ativo)
-        .OrderBy(item => item.DataCadastro)
-        .ThenBy(item => item.Id)
-        .FirstOrDefaultAsync(cancellationToken);
-        if (clinicAdministrator == null)
-        {
-        return PlatformUseCaseResult.Conflict(new { message = "A clinica nao possui administrador ativo para redefinir a senha" });
-        }
-        
-        clinicAdministrator.Senha = passwordHasher.HashPassword(administratorNewPassword);
+        clinicAdministrator.Senha = passwordHasher.HashPassword(administratorNewPassword!);
         clinicAdministrator.PrecisaTrocarSenha = true;
         clinicAdministrator.DataAtualizacao = DateTime.UtcNow;
         }
@@ -231,11 +244,7 @@ public sealed partial class ClinicaPlatformRequestHandler
         }
         if (clinicAdministrator != null)
         {
-        await GlobalIdentityService.SynchronizePasswordAsync(
-        context,
-        clinicAdministrator.Id,
-        clinicAdministrator.Senha,
-        cancellationToken);
+        await ReplaceAdministratorPasswordAsync(clinicAdministrator, requestContext.UserId, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         await auditService.RecordAsync(
         requestContext,
@@ -274,5 +283,24 @@ public sealed partial class ClinicaPlatformRequestHandler
         }
         
         return PlatformUseCaseResult.Ok(ToResponse(clinica, null));
+        }
+
+        private async Task ReplaceAdministratorPasswordAsync(User administrator, int? actorUserId, CancellationToken cancellationToken)
+        {
+        var membership = await GlobalIdentityService.EnsureForUserAsync(context, administrator, cancellationToken);
+        var identity = membership.UsuarioGlobal;
+        var now = DateTime.UtcNow;
+        identity.Senha = administrator.Senha;
+        identity.TemporaryPasswordRecovery = false;
+        identity.SecurityVersion = Guid.NewGuid();
+        identity.DataAtualizacao = now;
+        var credential = await context.TemporaryAccessCredentials
+        .FirstOrDefaultAsync(item => item.UsuarioGlobalId == identity.Id, cancellationToken);
+        if (credential == null)
+        {
+        credential = new TemporaryAccessCredential { UsuarioGlobalId = identity.Id };
+        context.TemporaryAccessCredentials.Add(credential);
+        }
+        GlobalIdentityService.ApplyClinicIssuedMark(credential, administrator, actorUserId ?? administrator.Id, now);
         }
 }
