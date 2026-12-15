@@ -89,6 +89,8 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
         var telefone = string.IsNullOrWhiteSpace(request.Telefone)
             ? paciente.User.Telefone
             : PacienteRules.ResolveTelefone(request.Telefone);
+        await PacienteRules.EnsureExigenciasDaClinicaAsync(_context, request.OpmeFornecedorId, request.OpmeFornecedor,
+            temDocumento: paciente.Arquivos.Any(arquivo => arquivo.ExcluidoEm == null), request.ArquivosPendentes, cancellationToken);
         var fotoPerfil = await _profilePhotoStorage.SaveAsync(request.FotoPerfil, paciente.User.FotoPerfil, cancellationToken);
         var medico = await PacienteRules.ResolveOptionalMedicoAsync(
             _context,

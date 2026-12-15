@@ -81,6 +81,8 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
         var cpf = await PacienteRules.NormalizeAndValidateCpfAsync(_context, request.Cpf, null, cancellationToken);
         var email = await PacienteRules.ResolveEmailAsync(_context, request.Email, cpf, null, cancellationToken);
         var telefone = PacienteRules.ResolveTelefone(request.Telefone);
+        await PacienteRules.EnsureExigenciasDaClinicaAsync(_context, request.OpmeFornecedorId, request.OpmeFornecedor,
+            temDocumento: false, request.ArquivosPendentes, cancellationToken);
         var fotoPerfil = await _profilePhotoStorage.SaveAsync(request.FotoPerfil, null, cancellationToken);
         var medico = await PacienteRules.ResolveOptionalMedicoAsync(
             _context,
