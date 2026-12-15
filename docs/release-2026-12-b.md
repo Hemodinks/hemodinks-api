@@ -1,6 +1,6 @@
 # Segundo release de dezembro/2026: plano
 
-Promoção `developer` -> `main` da API (24 commits sem merges, `ce100f9..e30e3eb`) e do front
+Promoção `developer` -> `main` da API (24 commits sem merges, `ce100f9..e30e3eb`, mais os PRs #538 e #539) e do front
 (37 commits sem merges, `795afd2..f8ca8ad`). Escrito em 15/12/2026. **Nada foi publicado.**
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md);
 o release anterior, em [release-2026-12.md](release-2026-12.md).
@@ -23,7 +23,7 @@ mesmo paciente por uma aba antiga, ou se só o front voltar. Por isso os dois v�
 
 ## Migrations
 
-Produção termina em `20261126174803_Schema_RefreshTokenFamily`, a última da `main`. Entram 5:
+Produção termina em `20261207183638_AddInscricoesPush`, a última da `main`. Entram 5:
 
 | Migration | O que faz no `Up` |
 | --- | --- |
@@ -44,7 +44,7 @@ Produção termina em `20261126174803_Schema_RefreshTokenFamily`, a última da `
 ## Antes do dia
 
 - [x] Corrigir o bloqueio acima.
-- [ ] Ensaio local em Docker, `main` -> `developer` ([release-rehearsal-local.md](release-rehearsal-local.md)). Ainda não feito para este release.
+- [x] Ensaio local em Docker, `main` -> `developer` (resultado abaixo).
 - [ ] Conferir em produção, só leitura: PITR disponível e as contagens abaixo.
 - [ ] PR `developer` -> `main` da API, CI verde e merge. O push na `main` só testa e gera imagem e bundle; **não publica**.
       Esses artefatos valem 30 dias: se a data passar disso, reexecutar o run do push antes do deploy.
@@ -55,6 +55,21 @@ SELECT COUNT(*) AS Clinica1 FROM Clinicas WHERE Id = 1;          -- esperado: 1
 SELECT COUNT(*) AS Pacientes FROM Pacientes;
 SELECT COUNT(*) AS Faturamentos FROM FaturamentosMedicos;
 ```
+
+### Ensaio local (15/12/2026)
+
+Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e com dados fictícios:
+
+| Passo | Resultado |
+| --- | --- |
+| Base criada pela API da `main` | 10/10 |
+| SchemaGuard antes / depois | código 10 / código 0, como esperado |
+| Bundle com as 5 migrations | aplicado em 4 s (base pequena; não mede o tempo no Azure) |
+| Script idempotente de novo | sem erro e sem novas linhas no histórico |
+| Backup, restore, `CHECKDB` e `ValidateRestoredDatabase.sql` | 143 verificações, 0 violações |
+| `release_rehearsal.py verify` na API nova | 27/27, inclui isolamento entre clínicas e MFA |
+| Salvar paciente no formato do front antigo, na API nova | 200, e-mail de contato preservado |
+| API da `main` sobre o schema novo (rollback) | login, leitura e gravação em 200, `/healthz` 200, contato preservado |
 
 ## No dia
 
