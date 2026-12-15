@@ -251,7 +251,11 @@ public interface IFaturamentoMedicoFeatureDbContext :
     IUnitOfWork,
     IPatientDataDbContext,
     IMedicalUserScopeDbContext,
-    IClinicalReferenceDbContext;
+    IClinicalReferenceDbContext,
+    IClinicSettingsReadDbContext
+{
+    DbSet<ConvenioProcedimentoPreco> ConvenioProcedimentoPrecos { get; }
+}
 
 // #519: o painel le as regras de pendencias antes da cirurgia da clinica ativa.
 public interface IClinicSettingsReadDbContext

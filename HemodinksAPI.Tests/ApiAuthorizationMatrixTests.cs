@@ -25,6 +25,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
     private static readonly int[] Administrators = [Perfil.AdministradorId, Perfil.SuperAdministradorId];
     private static readonly int[] AdministratorsAndController =
         [Perfil.AdministradorId, Perfil.ControllerId, Perfil.SuperAdministradorId];
+    private static readonly int[] PriceReaders =
+        [Perfil.AdministradorId, Perfil.MedicosId, Perfil.ControllerId, Perfil.SuperAdministradorId];
     private static readonly int[] ClinicalOperators =
     [
         Perfil.AdministradorId,
@@ -158,6 +160,15 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Faturamento medico", "Visualizar", HttpMethod.Get, "/api/faturamentos-medicos/", ClinicalOperators),
             Probe("Faturamento medico", "Indicadores", HttpMethod.Get, "/api/faturamentos-medicos/indicadores", ClinicalOperators),
             Probe("Faturamento medico", "A receber", HttpMethod.Get, "/api/faturamentos-medicos/a-receber", ClinicalOperators),
+            Probe("Faturamento medico", "Pago x combinado", HttpMethod.Get, "/api/faturamentos-medicos/pago-x-combinado", PriceReaders),
+            Probe("Faturamento medico", "Modelo do valor combinado", HttpMethod.Get, "/api/faturamentos-medicos/pago-x-combinado/configuracao", PriceReaders),
+            Probe("Faturamento medico", "Alterar modelo do valor combinado", HttpMethod.Put,
+                "/api/faturamentos-medicos/pago-x-combinado/configuracao", Administrators, BodyKind.EmptyJson),
+            Probe("Faturamento medico", "Alterar percentual do convenio", HttpMethod.Put,
+                "/api/faturamentos-medicos/pago-x-combinado/convenios/999999/percentual", Administrators, BodyKind.EmptyJson),
+            Probe("Precos por convenio", "Listar", HttpMethod.Get, "/api/convenios-procedimentos-precos/", PriceReaders),
+            Probe("Precos por convenio", "Cadastrar", HttpMethod.Post, "/api/convenios-procedimentos-precos/", AdministratorsAndController, BodyKind.EmptyJson),
+            Probe("Precos por convenio", "Excluir", HttpMethod.Delete, "/api/convenios-procedimentos-precos/999999", AdministratorsAndController),
             Probe("Faturamento medico", "Previa da conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/previa", AdministratorsAndController, BodyKind.DemonstrativoCsv),
             Probe("Faturamento medico", "Confirmar conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/confirmar", AdministratorsAndController, BodyKind.DemonstrativoCsv),
             Probe("Faturamento medico", "Motivos de glosa", HttpMethod.Get, "/api/motivos-glosa", ClinicalOperators),

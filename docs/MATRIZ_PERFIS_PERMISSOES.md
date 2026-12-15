@@ -1,6 +1,6 @@
 # Matriz de perfis e permissões
 
-Atualizado em 11/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
+Atualizado em 15/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
 
 Esta documentação descreve o comportamento efetivamente aplicado na API e a visibilidade atual da interface. As permissões sempre acumulam estas restrições:
 
@@ -70,6 +70,8 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Indicadores da clínica (`/api/faturamentos-medicos/indicadores`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
+| Pago x combinado por convênio (`/api/faturamentos-medicos/pago-x-combinado`) | R clínica | R · escopo | — | R clínica | R clínica | — |
+| Modelo de cálculo do valor combinado e percentual por convênio (`/api/faturamentos-medicos/pago-x-combinado/configuracao` e `/convenios/{id}/percentual`) | R/U | R | — | R | R/U | — |
 | Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente) | R clínica | R clínica | — | R clínica | R clínica | R clínica |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
 | Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo) | U clínica | — | — | U clínica | U clínica | — |

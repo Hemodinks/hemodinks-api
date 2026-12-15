@@ -214,7 +214,8 @@ internal sealed class FinanceiroAuditFilter(PlatformAuditService audit, IClinica
             var route = http.Request.Path.Value?.Trim('/').Replace("api/", string.Empty) ?? "operacao";
             var resource = route.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "operacao";
             var entityId = http.Request.RouteValues.TryGetValue("id", out var id) ? id?.ToString() : null;
-            var command = context.Arguments.FirstOrDefault(argument => argument?.GetType().Namespace == "HemodinksAPI.Application.Features.Financeiro"
+            var command = context.Arguments.FirstOrDefault(argument => argument?.GetType().Namespace is
+                    "HemodinksAPI.Application.Features.Financeiro" or "HemodinksAPI.Application.Features.Faturamentos.ValorCombinado"
                 && argument.GetType().Name.EndsWith("Command", StringComparison.Ordinal));
             await audit.RecordAsync(http, http.Request.Method, $"financeiro:{resource}", entityId, tenant.ClinicaId,
                 new { rota = http.Request.Path.Value, requestId = http.TraceIdentifier, alteracao = command }, true, http.RequestAborted);

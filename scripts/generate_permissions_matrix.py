@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "11/12/2026"
+UPDATED = "15/12/2026"
 
 CSS = r"""
     :root {
@@ -171,6 +171,8 @@ API_MATRIX = [
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Pago x combinado por convênio (`/api/faturamentos-medicos/pago-x-combinado`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", NO]),
+    ("Modelo de cálculo do valor combinado e percentual por convênio (`/api/faturamentos-medicos/pago-x-combinado/configuracao` e `/convenios/{id}/percentual`)", ["R/U", "R", NO, "R", "R/U", NO]),
     ("Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente)", ["R clínica", "R clínica", NO, "R clínica", "R clínica", "R clínica"]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
     ("Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo)", ["U clínica", NO, NO, "U clínica", "U clínica", NO]),
