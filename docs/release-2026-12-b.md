@@ -7,15 +7,15 @@ o release anterior, em [release-2026-12.md](release-2026-12.md).
 
 Ordem: **API primeiro, front logo em seguida, na mesma janela e fora do horário de uso.**
 
-## Bloqueio antes de mesclar na `main`
+## Bloqueio encontrado e corrigido
 
 **Perda do e-mail de contato do paciente.** A migration `AddEmailContatoPaciente` preenche
 `Pacientes.EmailContato` a partir do e-mail do usuário. O front em produção não conhece esse campo, e
-`UpdatePacienteCommandHandler` grava `null` quando ele não vem no payload. Entre a promoção da API e a do
-front (e em abas antigas ainda abertas), salvar um paciente apaga o contato dele.
+`UpdatePacienteCommandHandler` gravava `null` quando ele não vem no payload. Entre a promoção da API e a do
+front (e em abas antigas ainda abertas), salvar um paciente apagaria o contato dele.
 
-Correção proposta: campo ausente (`null`) preserva o valor; `""` limpa. O front novo já envia `""` para
-limpar. Testes: campo ausente preserva, `""` limpa, e o caso entre clínicas continua negado.
+Corrigido em 15/12/2026: campo ausente (`null`) preserva o valor; `""` limpa. O front novo já envia `""` para
+limpar. Teste: `PacienteEmailContatoTests.EmailContato_MissingInUpdate_PreservesValueAndEmptyClears`.
 
 Resíduo aceito: data da glosa, prazo, envio do recurso e motivo da glosa têm o mesmo comportamento, mas são campos
 novos, vazios no dia do release. Só há o que perder se alguém os preencher no front novo e depois salvar o
@@ -43,7 +43,7 @@ Produção termina em `20261126174803_Schema_RefreshTokenFamily`, a última da `
 
 ## Antes do dia
 
-- [ ] Corrigir o bloqueio acima e mesclar na `developer`.
+- [x] Corrigir o bloqueio acima.
 - [ ] Ensaio local em Docker, `main` -> `developer` ([release-rehearsal-local.md](release-rehearsal-local.md)). Ainda não feito para este release.
 - [ ] Conferir em produção, só leitura: PITR disponível e as contagens abaixo.
 - [ ] PR `developer` -> `main` da API, CI verde e merge. O push na `main` só testa e gera imagem e bundle; **não publica**.
