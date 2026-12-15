@@ -719,6 +719,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<int>("ModeloValorCombinado")
+                        .HasColumnType("int");
+
                     b.Property<string>("NomeEmpresa")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -747,6 +750,7 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                             AuditarAtendimentos = false,
                             ClinicaId = 1,
                             DataCadastro = new DateTime(2026, 6, 22, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ModeloValorCombinado = 0,
                             NomeEmpresa = "Hemodinks",
                             PendenciasCirurgiaDias = 7,
                             PendenciasCirurgiaExigirDocumento = false,
@@ -864,6 +868,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<decimal?>("PercentualDemaisProcedimentos")
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<int?>("PrazoRecursoGlosaDias")
                         .HasColumnType("int");

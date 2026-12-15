@@ -40,6 +40,9 @@ public class ConfiguracaoSistema : IClinicaOwnedEntity
 
     public string? MensagemWhatsappLembreteConsulta { get; set; }
 
+    // #541: modelo padrao da clinica para o valor combinado com o convenio.
+    public ModeloValorCombinado ModeloValorCombinado { get; set; }
+
     public DateTime DataCadastro { get; set; } = DateTime.UtcNow;
 
     public DateTime? DataAtualizacao { get; set; }

@@ -413,6 +413,10 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `DELETE` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos/{arquivoId}/download` | Adm, Méd, Ctrl, SA, Eq |
 | `GET` | `/api/faturamentos-medicos/indicadores` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/faturamentos-medicos/pago-x-combinado` | Adm, Méd, Ctrl, SA |
+| `GET` | `/api/faturamentos-medicos/pago-x-combinado/configuracao` | Adm, Méd, Ctrl, SA |
+| `PUT` | `/api/faturamentos-medicos/pago-x-combinado/configuracao` | Adm, SA |
+| `PUT` | `/api/faturamentos-medicos/pago-x-combinado/convenios/{id}/percentual` | Adm, SA |
 | `GET` | `/api/motivos-glosa` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/faturamentos-medicos/historico/{ano}/{mes}/arquivos` | Adm, Ctrl, SA |
 
