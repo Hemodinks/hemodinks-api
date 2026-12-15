@@ -59,6 +59,34 @@ public sealed class PacienteEmailContatoTests : ApiEndpointTestBase
         Assert.Empty(sender.Notifications);
     }
 
+    [Fact]
+    public async Task EmailContato_MissingInUpdate_PreservesValueAndEmptyClears()
+    {
+        using var factory = new HemodinksApiFactory();
+        var seed = await SeedFinanceiroAsync(factory);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client);
+        var url = $"/api/pacientes/{seed.PacienteId}";
+
+        using var filled = await client.PutAsJsonAsync(url, new { nomePaciente = "Paciente Financeiro", medicoUserId = seed.MedicoId, emailContato = "contato@exemplo.com" });
+        Assert.Equal(HttpStatusCode.OK, filled.StatusCode);
+
+        // Front anterior ao campo: o payload não traz emailContato.
+        using var missing = await client.PutAsJsonAsync(url, new { nomePaciente = "Paciente Editado", medicoUserId = seed.MedicoId });
+        Assert.Equal(HttpStatusCode.OK, missing.StatusCode);
+        using (var scope = Scope(factory, out var db))
+        {
+            var paciente = await db.Pacientes.SingleAsync(x => x.Id == seed.PacienteId);
+            Assert.Equal("Paciente Editado", paciente.NomePaciente);
+            Assert.Equal("contato@exemplo.com", paciente.EmailContato);
+        }
+
+        using var cleared = await client.PutAsJsonAsync(url, new { nomePaciente = "Paciente Editado", medicoUserId = seed.MedicoId, emailContato = "" });
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        using (var scope = Scope(factory, out var db))
+            Assert.Null((await db.Pacientes.SingleAsync(x => x.Id == seed.PacienteId)).EmailContato);
+    }
+
     [Theory]
     [InlineData("sem-arroba")]
     [InlineData("nome <x@exemplo.com>")]
