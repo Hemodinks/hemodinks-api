@@ -17,5 +17,13 @@ public static class MotivoGlosaEndpointExtensions
             .WithName("GetMotivosGlosa")
             .WithSummary("Listar motivos de glosa da clínica")
             .RequireAuthorization("FaturamentoMedicoVisualizar");
+
+        // #542: texto padrao da carta de recurso para este motivo.
+        group.MapPut("/{id:int}/justificativa-recurso", async (int id, AtualizarJustificativaRecursoCommand command, IMediator mediator, CancellationToken cancellationToken) =>
+                Results.Ok(await mediator.Send(command with { Id = id }, cancellationToken)))
+            .WithName("AtualizarJustificativaRecurso")
+            .WithSummary("Definir a justificativa padrão da carta de recurso para o motivo")
+            .RequireAuthorization("Administrador")
+            .WithConfiguracaoAudit("motivo-glosa.justificativa");
     }
 }

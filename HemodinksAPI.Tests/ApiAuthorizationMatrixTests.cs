@@ -154,6 +154,9 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Pacientes", "Excluir", HttpMethod.Delete, "/api/pacientes/999999", PatientDeleters),
             Probe("Pacientes", "Reativar", HttpMethod.Post, "/api/pacientes/999999/reativacao", PatientDeleters),
             Probe("Pacientes", "Registrar link de WhatsApp", HttpMethod.Post, "/api/pacientes/999999/whatsapp", ClinicalOperators),
+            Probe("Pacientes", "Dados da carta de recurso de glosa", HttpMethod.Get, "/api/pacientes/999999/carta-recurso-glosa", ClinicalOperators),
+            Probe("Pacientes", "Registrar carta de recurso de glosa", HttpMethod.Post, "/api/pacientes/999999/carta-recurso-glosa", ClinicalOperators),
+            Probe("Pacientes", "Marcar envio do recurso de glosa", HttpMethod.Put, "/api/pacientes/999999/recurso-glosa/envio", ClinicalOperators, BodyKind.EmptyJson),
             Probe("Mensagens de WhatsApp", "Visualizar modelos", HttpMethod.Get, "/api/mensagens-whatsapp", ClinicalOperators),
             Probe("Mensagens de WhatsApp", "Alterar modelos", HttpMethod.Put, "/api/mensagens-whatsapp", Administrators, BodyKind.EmptyJson),
 
@@ -172,6 +175,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Faturamento medico", "Previa da conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/previa", AdministratorsAndController, BodyKind.DemonstrativoCsv),
             Probe("Faturamento medico", "Confirmar conciliacao", HttpMethod.Post, "/api/faturamentos-medicos/conciliacao/confirmar", AdministratorsAndController, BodyKind.DemonstrativoCsv),
             Probe("Faturamento medico", "Motivos de glosa", HttpMethod.Get, "/api/motivos-glosa", ClinicalOperators),
+            Probe("Faturamento medico", "Alterar justificativa do motivo de glosa", HttpMethod.Put,
+                "/api/motivos-glosa/999999/justificativa-recurso", Administrators, BodyKind.EmptyJson),
 
             Probe("Grupos medicos", "Listar", HttpMethod.Get, "/api/grupos-medicos/", AdministratorsAndController),
             Probe("Grupos medicos", "Cadastrar", HttpMethod.Post, "/api/grupos-medicos/",

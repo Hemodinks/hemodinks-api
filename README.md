@@ -373,10 +373,13 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `POST` | `/api/pacientes/{id}/arquivos` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `DELETE` | `/api/pacientes/{id}/arquivos/{arquivoId}` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `GET` | `/api/pacientes/{id}/arquivos/{arquivoId}/download` | Autenticado |
+| `GET` | `/api/pacientes/{id}/carta-recurso-glosa` | Adm, Méd, Ctrl, SA, Eq |
+| `POST` | `/api/pacientes/{id}/carta-recurso-glosa` | Adm, Méd, Ctrl, SA, Eq |
 | `GET` | `/api/pacientes/{id}/observacoes` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/pacientes/{id}/observacoes` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `POST` | `/api/pacientes/{id}/observacoes/marcar-lidas` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/pacientes/{id}/reativacao` | Adm, SA |
+| `PUT` | `/api/pacientes/{id}/recurso-glosa/envio` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `GET` | `/api/pacientes/{id}/resumo-financeiro` | Autenticado |
 | `POST` | `/api/pacientes/{id}/whatsapp` | Adm, Méd, Ctrl, SA, Eq |
 
@@ -418,6 +421,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `PUT` | `/api/faturamentos-medicos/pago-x-combinado/configuracao` | Adm, SA |
 | `PUT` | `/api/faturamentos-medicos/pago-x-combinado/convenios/{id}/percentual` | Adm, SA |
 | `GET` | `/api/motivos-glosa` | Adm, Méd, Ctrl, SA, Eq |
+| `PUT` | `/api/motivos-glosa/{id}/justificativa-recurso` | Adm, SA |
 | `POST` | `/api/faturamentos-medicos/historico/{ano}/{mes}/arquivos` | Adm, Ctrl, SA |
 
 ### Faturamento (lotes, glosas e recursos)

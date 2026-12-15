@@ -73,6 +73,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Pago x combinado por convênio (`/api/faturamentos-medicos/pago-x-combinado`) | R clínica | R · escopo | — | R clínica | R clínica | — |
 | Modelo de cálculo do valor combinado e percentual por convênio (`/api/faturamentos-medicos/pago-x-combinado/configuracao` e `/convenios/{id}/percentual`) | R/U | R | — | R | R/U | — |
 | Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente) | R clínica | R clínica | — | R clínica | R clínica | R clínica |
+| Justificativa da carta de recurso por motivo de glosa (`PUT /api/motivos-glosa/{id}/justificativa-recurso`) | U | — | — | — | U | — |
 | Histórico de arquivos do faturamento | CRD | R · escopo | — | CRD | CRD | R · escopo |
 | Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo) | U clínica | — | — | U clínica | U clínica | — |
 | Atendimentos cirúrgicos | CRUD | CRUD · escopo | — | CRUD | CRUD | — |
@@ -89,6 +90,8 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Regras de pendências antes da cirurgia (`/api/pendencias-cirurgia/configuracao`) | R/U | — | — | — | R/U | — |
 | Modelos de mensagem do WhatsApp da clínica (`/api/mensagens-whatsapp`) | R/U | R | — | R | R/U | R |
 | Registrar link de WhatsApp do paciente na trilha, sem o texto (`POST /api/pacientes/{id}/whatsapp`) | C | C · escopo | — | C | C | C · escopo |
+| Carta de recurso de glosa: dados e registro da geração na trilha, sem o conteúdo (`/api/pacientes/{id}/carta-recurso-glosa`) | R/C | R/C · escopo | — | R/C | R/C | R/C · escopo |
+| Marcar o recurso de glosa como enviado (`PUT /api/pacientes/{id}/recurso-glosa/envio`) | U | U · escopo | — | U | U | U · escopo |
 | Pendências antes da cirurgia no painel (guia, OPME, documento) | R clínica | R · próprias | — | R clínica | R clínica | R · escopo |
 | Licença própria | R | R | R | R | R | R |
 | Licenças de médicos | R/U/liberar | — | — | — | R/U/liberar | — |
