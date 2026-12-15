@@ -171,6 +171,7 @@ API_MATRIX = [
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Extrato mensal do médico (`/api/faturamentos-medicos/extrato-medico`; o Médico só consulta o próprio)", ["R clínica", "~R · próprio", NO, "R clínica", "R clínica", "~R · membros"]),
     ("Pago x combinado por convênio (`/api/faturamentos-medicos/pago-x-combinado`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", NO]),
     ("Modelo de cálculo do valor combinado e percentual por convênio (`/api/faturamentos-medicos/pago-x-combinado/configuracao` e `/convenios/{id}/percentual`)", ["R/U", "R", NO, "R", "R/U", NO]),
     ("Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente)", ["R clínica", "R clínica", NO, "R clínica", "R clínica", "R clínica"]),

@@ -70,6 +70,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Indicadores da clínica (`/api/faturamentos-medicos/indicadores`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
+| Extrato mensal do médico (`/api/faturamentos-medicos/extrato-medico`; o Médico só consulta o próprio) | R clínica | R · próprio | — | R clínica | R clínica | R · membros |
 | Pago x combinado por convênio (`/api/faturamentos-medicos/pago-x-combinado`) | R clínica | R · escopo | — | R clínica | R clínica | — |
 | Modelo de cálculo do valor combinado e percentual por convênio (`/api/faturamentos-medicos/pago-x-combinado/configuracao` e `/convenios/{id}/percentual`) | R/U | R | — | R | R/U | — |
 | Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente) | R clínica | R clínica | — | R clínica | R clínica | R clínica |

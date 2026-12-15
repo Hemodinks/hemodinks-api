@@ -410,6 +410,7 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/faturamentos-medicos` | Adm, Méd, Ctrl, SA, Eq |
 | `GET` | `/api/faturamentos-medicos/a-receber` | Adm, Méd, Ctrl, SA, Eq |
+| `GET` | `/api/faturamentos-medicos/extrato-medico` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/faturamentos-medicos/conciliacao/confirmar` | Adm, Ctrl, SA |
 | `POST` | `/api/faturamentos-medicos/conciliacao/previa` | Adm, Ctrl, SA |
 | `GET` | `/api/faturamentos-medicos/historico/arquivos` | Adm, Méd, Ctrl, SA, Eq |

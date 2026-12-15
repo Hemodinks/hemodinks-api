@@ -163,6 +163,7 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Faturamento medico", "Visualizar", HttpMethod.Get, "/api/faturamentos-medicos/", ClinicalOperators),
             Probe("Faturamento medico", "Indicadores", HttpMethod.Get, "/api/faturamentos-medicos/indicadores", ClinicalOperators),
             Probe("Faturamento medico", "A receber", HttpMethod.Get, "/api/faturamentos-medicos/a-receber", ClinicalOperators),
+            Probe("Faturamento medico", "Extrato do medico", HttpMethod.Get, "/api/faturamentos-medicos/extrato-medico", ClinicalOperators),
             Probe("Faturamento medico", "Pago x combinado", HttpMethod.Get, "/api/faturamentos-medicos/pago-x-combinado", PriceReaders),
             Probe("Faturamento medico", "Modelo do valor combinado", HttpMethod.Get, "/api/faturamentos-medicos/pago-x-combinado/configuracao", PriceReaders),
             Probe("Faturamento medico", "Alterar modelo do valor combinado", HttpMethod.Put,

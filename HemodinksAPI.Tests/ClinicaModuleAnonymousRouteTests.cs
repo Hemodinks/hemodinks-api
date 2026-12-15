@@ -38,6 +38,7 @@ public sealed class ClinicaModuleAnonymousRouteTests : ApiEndpointTestBase
     [Theory]
     [InlineData("/api/events", ClinicaModulos.Usuarios + "," + ClinicaModulos.Pacientes)]
     [InlineData("/api/faturamentos-medicos/pago-x-combinado", ClinicaModulos.Pacientes)]
+    [InlineData("/api/faturamentos-medicos/extrato-medico", ClinicaModulos.Pacientes)]
     [InlineData("/api/users/perfis", ClinicaModulos.Pacientes + "," + ClinicaModulos.Agenda)]
     public async Task ProtectedRoute_OfModuleOutsidePlan_IsStillBlockedByModuleForNonAdministrator(string route, string modules)
     {
