@@ -64,10 +64,11 @@ public static class GlobalIdentityService
             verification == PasswordVerificationResult.SuccessRehashNeeded);
     }
 
-    /// <param name="preservarCredencial">
+    /// <remarks>
+    /// <c>preservarCredencial</c>:
     /// Vínculo criado pela própria plataforma a partir de um cadastro já existente (a senha local é cópia, não uma nova):
     /// senha, sessões e segundo fator da pessoa ficam como estão.
-    /// </param>
+    /// </remarks>
     public static async Task<UsuarioClinica> EnsureForUserAsync(
         IGlobalIdentityDbContext context,
         User user,
