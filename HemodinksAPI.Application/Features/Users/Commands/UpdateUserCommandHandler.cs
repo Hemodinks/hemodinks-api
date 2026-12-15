@@ -155,7 +155,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserD
 
         user.Nome = request.Nome;
         user.Email = effectiveEmail;
-        user.Telefone = request.Telefone;
+        user.Telefone = request.Telefone?.Trim() ?? string.Empty;
         user.Cpf = cpf;
         user.Crm = medicalRegistration.Crm;
         user.CrmUf = medicalRegistration.CrmUf;

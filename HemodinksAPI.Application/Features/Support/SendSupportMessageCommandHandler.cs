@@ -53,7 +53,7 @@ public sealed class SendSupportMessageCommandHandler(
         var body = BuildBody(tipo, assunto, mensagem, sender.Nome, sender.Email, operador, clinica?.Nome, clinica?.Slug, now, anexos);
         var email = new SupportEmailMessage(
             settings.ToEmail,
-            string.IsNullOrWhiteSpace(sender.Email) ? null : sender.Email.Trim(),
+            string.IsNullOrWhiteSpace(sender.Email) || HemodinksAPI.Application.Security.TechnicalEmail.IsTechnical(sender.Email) ? null : sender.Email.Trim(),
             sender.Nome,
             $"[HemoDinks · {SupportMessageTypes.Label(tipo)}] {assunto}",
             body,

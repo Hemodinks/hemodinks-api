@@ -83,7 +83,7 @@ public static class EventEmailRules
 
     public static string? NormalizeEmail(string? email)
     {
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 320 || email.Contains('\r') || email.Contains('\n'))
+        if (string.IsNullOrWhiteSpace(email) || HemodinksAPI.Application.Security.TechnicalEmail.IsTechnical(email) || email.Length > 320 || email.Contains('\r') || email.Contains('\n'))
             return null;
         var value = email.Trim();
         return MailAddress.TryCreate(value, out var address) && address.Address == value

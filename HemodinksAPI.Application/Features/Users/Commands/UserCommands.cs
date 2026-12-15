@@ -14,8 +14,8 @@ public partial class CreateUserCommand : IRequest<CreateUserResponse>
 {
     public CurrentUserContext? CurrentUser { get; set; }
     public string Nome { get; set; } = null!;
-    public string Email { get; set; } = null!;
-    public string Telefone { get; set; } = null!;
+    public string? Email { get; set; }
+    public string? Telefone { get; set; }
     public string? Cpf { get; set; }
     public string? Crm { get; set; }
     public string? CrmUf { get; set; }
@@ -118,7 +118,7 @@ public partial class UpdateUserCommand : IRequest<UserDto>
     public CurrentUserContext? CurrentUser { get; set; }
     public string Nome { get; set; } = null!;
     public string Email { get; set; } = null!;
-    public string Telefone { get; set; } = null!;
+    public string? Telefone { get; set; }
     public string? Cpf { get; set; }
     public string? Crm { get; set; }
     public string? CrmUf { get; set; }

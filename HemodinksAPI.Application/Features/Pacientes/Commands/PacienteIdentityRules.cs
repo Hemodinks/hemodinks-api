@@ -44,6 +44,12 @@ internal static partial class PacienteRules
         int? currentUserId,
         CancellationToken cancellationToken)
     {
+        // Cadastro novo: o domínio interno é reservado ao servidor.
+        if (!currentUserId.HasValue && !string.IsNullOrWhiteSpace(email) && TechnicalEmail.IsForbiddenFromClient(email))
+        {
+            throw new BusinessRuleException("Informe um email valido ou deixe o campo vazio.");
+        }
+
         var resolvedEmail = string.IsNullOrWhiteSpace(email)
             ? GenerateTechnicalEmail(cpf)
             : email.Trim();
