@@ -83,7 +83,7 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
         TipoCirurgiaRules.Validate(request.TipoCirurgia);
         var email = string.IsNullOrWhiteSpace(request.Email)
             ? paciente.User.Email
-            : await PacienteRules.ResolveEmailAsync(_context, request.Email, cpf, paciente.UserId, cancellationToken);
+            : await PacienteRules.ResolveEmailAsync(_context, request.Email, paciente.UserId, cancellationToken);
         if (!string.Equals(paciente.User.Email, email, StringComparison.OrdinalIgnoreCase))
             throw HemodinksAPI.Application.Security.SensitiveIdentityException.EmailConfirmationRequired();
         var telefone = string.IsNullOrWhiteSpace(request.Telefone)

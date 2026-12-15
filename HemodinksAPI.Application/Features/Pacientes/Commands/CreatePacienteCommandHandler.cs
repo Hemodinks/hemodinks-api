@@ -79,7 +79,8 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
         var diagnostico = PacienteRules.TrimAndValidateOptional(request.Diagnostico, 100, "Diagnostico excede 100 caracteres");
         var tratamentoMedico = PacienteRules.TrimAndValidateOptional(request.TratamentoMedico, 100, "Tratamento medico excede 100 caracteres");
         var cpf = await PacienteRules.NormalizeAndValidateCpfAsync(_context, request.Cpf, null, cancellationToken);
-        var email = await PacienteRules.ResolveEmailAsync(_context, request.Email, cpf, null, cancellationToken);
+        var email = await PacienteRules.ResolveEmailAsync(_context, request.Email, null, cancellationToken);
+        await GlobalIdentityService.EnsureNotTeamLoginOfAnotherClinicAsync(_context, email, clinicaId, cancellationToken);
         var telefone = PacienteRules.ResolveTelefone(request.Telefone);
         var fotoPerfil = await _profilePhotoStorage.SaveAsync(request.FotoPerfil, null, cancellationToken);
         var medico = await PacienteRules.ResolveOptionalMedicoAsync(

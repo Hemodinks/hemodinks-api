@@ -58,6 +58,7 @@ internal sealed class PasswordResetSecurityDbContext(DbContextOptions<PasswordRe
     public DbSet<UsuarioClinica> UsuariosClinicas => Set<UsuarioClinica>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<AuthenticationSession> AuthenticationSessions => Set<AuthenticationSession>();
+    public DbSet<TemporaryAccessCredential> TemporaryAccessCredentials => Set<TemporaryAccessCredential>();
     public string? ComputeCpfLookupHash(string? cpf) => throw new NotSupportedException();
     public string[] ComputeCpfLookupHashCandidates(string? cpf) => throw new NotSupportedException();
     // Mesma implementação da aplicação (AppDbContext).
@@ -86,7 +87,7 @@ internal sealed class PasswordResetSecurityDbContext(DbContextOptions<PasswordRe
             .Ignore(x => x.Arquivos).Ignore(x => x.GruposMedicos)
             .Ignore(x => x.ObservacoesEnviadas).Ignore(x => x.ObservacoesRecebidas);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly, type => type.Name is
-            "UsuarioGlobalConfiguration" or "UsuarioClinicaConfiguration" or "PasswordResetTokenConfiguration" or "AuthenticationSessionConfiguration" or "EmailChangeRequestConfiguration");
+            "UsuarioGlobalConfiguration" or "UsuarioClinicaConfiguration" or "PasswordResetTokenConfiguration" or "AuthenticationSessionConfiguration" or "EmailChangeRequestConfiguration" or "TemporaryAccessCredentialConfiguration");
         builder.Entity<Clinica>().HasKey(x => x.Id);
         builder.Ignore<Perfil>();
         // SQLite has no SQL Server-generated rowversion. Keep its concurrency mapping, supply the value.

@@ -32,6 +32,7 @@ public interface IGlobalIdentityDbContext : IUnitOfWork
 {
     DbSet<UsuarioGlobal> UsuariosGlobais { get; }
     DbSet<UsuarioClinica> UsuariosClinicas { get; }
+    DbSet<TemporaryAccessCredential> TemporaryAccessCredentials { get; }
 }
 
 public interface IUserDbContext

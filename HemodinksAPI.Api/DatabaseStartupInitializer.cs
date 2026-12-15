@@ -114,7 +114,7 @@ internal static class DatabaseStartupInitializer
                 continue;
             }
 
-            var membership = await GlobalIdentityService.EnsureForUserAsync(dbContext, user, CancellationToken.None);
+            var membership = await GlobalIdentityService.EnsureForUserAsync(dbContext, user, CancellationToken.None, preservarCredencial: true);
             membership.PerfilId = user.PerfilId;
             membership.Ativo = user.Ativo;
             membership.DataAtualizacao = DateTime.UtcNow;

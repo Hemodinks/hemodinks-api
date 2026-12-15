@@ -86,7 +86,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
         var existingUser = await _context.Users
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        if (existingUser?.Ativo == true)
+        // Login de equipe, mesmo inativo, nunca vira o cadastro de uma pessoa.
+        if (existingUser?.Ativo == true || existingUser?.PerfilId == Perfil.EquipeId)
         {
             throw new BusinessRuleException("Email ja cadastrado");
         }
@@ -98,6 +99,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
         {
             throw new UnauthorizedAccessException("Somente outro SuperAdministrador pode reativar este cadastro");
         }
+
+        await GlobalIdentityService.EnsureNotTeamLoginOfAnotherClinicAsync(_context, email, clinicaId, cancellationToken);
 
         var cpf = UserProfileRules.NormalizeCpf(request.Cpf);
         if (cpf != null)

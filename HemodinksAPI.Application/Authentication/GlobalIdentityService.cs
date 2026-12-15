@@ -1,5 +1,6 @@
 using HemodinksAPI.Application.Data;
 using HemodinksAPI.Application.Utils;
+using HemodinksAPI.Domain.Exceptions;
 using HemodinksAPI.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,11 +64,16 @@ public static class GlobalIdentityService
             verification == PasswordVerificationResult.SuccessRehashNeeded);
     }
 
+    /// <param name="preservarCredencial">
+    /// Vínculo criado pela própria plataforma a partir de um cadastro já existente (a senha local é cópia, não uma nova):
+    /// senha, sessões e segundo fator da pessoa ficam como estão.
+    /// </param>
     public static async Task<UsuarioClinica> EnsureForUserAsync(
         IGlobalIdentityDbContext context,
         User user,
         CancellationToken cancellationToken,
-        bool clinicaPadrao = false)
+        bool clinicaPadrao = false,
+        bool preservarCredencial = false)
     {
         var existingMembership = await context.UsuariosClinicas
             .Include(item => item.UsuarioGlobal)
@@ -96,6 +102,16 @@ public static class GlobalIdentityService
                 DataAtualizacao = DateTime.UtcNow
             };
             context.UsuariosGlobais.Add(globalUser);
+            // Login de equipe: a senha é coletiva e definida pela clínica.
+            if (user.PerfilId == Perfil.EquipeId)
+            {
+                context.TemporaryAccessCredentials.Add(
+                    ApplyClinicIssuedMark(new TemporaryAccessCredential { UsuarioGlobal = globalUser }, user, user.Id, DateTime.UtcNow));
+            }
+        }
+        else if (!preservarCredencial)
+        {
+            await DiscardClinicIssuedPasswordAsync(context, globalUser, user, cancellationToken);
         }
 
         if (clinicaPadrao && globalUser.Id != 0)
@@ -124,6 +140,99 @@ public static class GlobalIdentityService
         context.UsuariosClinicas.Add(membership);
         await context.SaveChangesAsync(cancellationToken);
         return membership;
+    }
+
+    /// <summary>
+    /// A credencial é global: com vínculo (ativo ou não) em outra clínica, só o titular a redefine.
+    /// Devolve só um booleano, sem dados da outra clínica.
+    /// </summary>
+    public static Task<bool> HasMembershipInAnotherClinicAsync(
+        IGlobalIdentityDbContext context,
+        User user,
+        CancellationToken cancellationToken)
+    {
+        var email = NormalizeEmail(user.Email);
+        return context.UsuariosClinicas.AnyAsync(item => item.ClinicaId != user.ClinicaId
+            && (item.UsuarioGlobal.Email == email
+                || context.UsuariosClinicas.Any(own => own.UserId == user.Id && own.UsuarioGlobalId == item.UsuarioGlobalId)),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// O login de equipe tem senha coletiva definida pela clínica dele: ninguém de outra clínica pode ser vinculado a ele.
+    /// Chamar antes de gravar o cadastro.
+    /// </summary>
+    public static async Task EnsureNotTeamLoginOfAnotherClinicAsync(
+        IGlobalIdentityDbContext context,
+        string email,
+        int clinicaId,
+        CancellationToken cancellationToken)
+    {
+        var normalizedEmail = NormalizeEmail(email);
+        if (await context.UsuariosClinicas.AnyAsync(item => item.ClinicaId != clinicaId
+            && item.PerfilId == Perfil.EquipeId && item.UsuarioGlobal.Email == normalizedEmail, cancellationToken))
+        {
+            throw new BusinessRuleException("Email ja cadastrado");
+        }
+    }
+
+    /// <summary>
+    /// Novo vínculo a uma identidade cuja senha foi definida pela administração de outra clínica: essa senha deixa de
+    /// valer e o titular cria outra pelo e-mail. A credencial some quando o titular redefine a senha pelo e-mail.
+    /// </summary>
+    private static async Task DiscardClinicIssuedPasswordAsync(
+        IGlobalIdentityDbContext context,
+        UsuarioGlobal globalUser,
+        User user,
+        CancellationToken cancellationToken)
+    {
+        var credential = await context.TemporaryAccessCredentials
+            .FirstOrDefaultAsync(item => item.UsuarioGlobalId == globalUser.Id && item.ClinicaId != user.ClinicaId, cancellationToken);
+        // SuperAdministrador com senha emitida por outro SuperAdministrador: trocar de clínica não a invalida.
+        if (credential == null || (await IssuedBySuperAdministradorAsync(context, credential, cancellationToken)
+            && await context.UsuariosClinicas.AnyAsync(item => item.UsuarioGlobalId == globalUser.Id
+                && item.PerfilId == Perfil.SuperAdministradorId, cancellationToken)))
+        {
+            return;
+        }
+
+        context.TemporaryAccessCredentials.Remove(credential);
+        globalUser.Senha = user.Senha;
+        globalUser.TemporaryPasswordRecovery = false;
+        globalUser.SecurityVersion = Guid.NewGuid(); // derruba as sessões abertas com a senha anterior
+        globalUser.DataAtualizacao = DateTime.UtcNow;
+        // O segundo fator pode ter sido ativado por quem conhecia a senha anterior.
+        globalUser.MfaHabilitado = false;
+        globalUser.MfaSegredoProtegido = null;
+        globalUser.MfaSegredoPendenteProtegido = null;
+        globalUser.MfaHabilitadoEm = null;
+        globalUser.MfaUltimoPassoUsado = null;
+    }
+
+    public static Task<bool> IssuedBySuperAdministradorAsync(
+        IGlobalIdentityDbContext context,
+        TemporaryAccessCredential credential,
+        CancellationToken cancellationToken) =>
+        context.UsuariosClinicas.AnyAsync(item => item.UserId == credential.CreatedByUserId
+            && item.PerfilId == Perfil.SuperAdministradorId, cancellationToken);
+
+    /// <summary>
+    /// Registra uma senha definida por terceiro como credencial já encerrada (não serve para entrar): se a pessoa for
+    /// cadastrada em outra clínica antes de redefini-la pelo próprio e-mail, a senha é descartada no novo vínculo.
+    /// </summary>
+    public static TemporaryAccessCredential ApplyClinicIssuedMark(
+        TemporaryAccessCredential credential, User user, int issuerUserId, DateTime now)
+    {
+        credential.Id = Guid.NewGuid();
+        credential.UserId = user.Id;
+        credential.ClinicaId = user.ClinicaId;
+        credential.PasswordHash = user.Senha;
+        credential.CreatedAtUtc = now;
+        credential.ExpiresAtUtc = now;
+        credential.UsedAtUtc = now;
+        credential.RevokedAtUtc = now;
+        credential.CreatedByUserId = issuerUserId;
+        return credential;
     }
 
     public static async Task SynchronizeUserAsync(
