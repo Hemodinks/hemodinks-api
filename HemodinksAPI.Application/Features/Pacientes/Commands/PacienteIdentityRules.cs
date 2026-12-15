@@ -40,12 +40,17 @@ internal static partial class PacienteRules
     public static async Task<string> ResolveEmailAsync(
         IPatientFeatureDbContext context,
         string? email,
-        string? cpf,
         int? currentUserId,
         CancellationToken cancellationToken)
     {
+        // Cadastro novo: o domínio interno é reservado ao servidor.
+        if (!currentUserId.HasValue && !string.IsNullOrWhiteSpace(email) && TechnicalEmail.IsForbiddenFromClient(email))
+        {
+            throw new BusinessRuleException("Informe um email valido ou deixe o campo vazio.");
+        }
+
         var resolvedEmail = string.IsNullOrWhiteSpace(email)
-            ? GenerateTechnicalEmail(cpf)
+            ? GenerateTechnicalEmail()
             : email.Trim();
 
         var emailAlreadyExists = await context.Users
@@ -59,10 +64,6 @@ internal static partial class PacienteRules
         return resolvedEmail;
     }
 
-    private static string GenerateTechnicalEmail(string? cpf)
-    {
-        return !string.IsNullOrWhiteSpace(cpf)
-            ? $"paciente-{cpf}@hemodinks.local"
-            : $"paciente-{Guid.NewGuid():N}@hemodinks.local";
-    }
+    // Sempre aleatório: o endereço identifica uma conta e não pode ser deduzido nem carregar dado pessoal.
+    private static string GenerateTechnicalEmail() => $"paciente-{Guid.NewGuid():N}@hemodinks.local";
 }

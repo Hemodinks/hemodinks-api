@@ -44,9 +44,19 @@ public sealed class TemporaryAccessService(
             throw new UnauthorizedAccessException("Sem permissão para gerar senha temporária.");
         }
 
+        // A senha é global: quem tem vínculo em outra clínica só a redefine pelo próprio e-mail.
+        var linkedElsewhere = await GlobalIdentityService.HasMembershipInAnotherClinicAsync(context, target, ct);
+        if (linkedElsewhere && requester.PerfilId != Perfil.SuperAdministradorId)
+        {
+            Audit(requesterMembership.UsuarioGlobalId, target, "TemporaryPassword.GenerationDenied", clock.GetUtcNow().UtcDateTime, actor.Id, false);
+            await context.SaveChangesAsync(ct);
+            throw SensitiveIdentityException.OwnerRecoveryRequired();
+        }
+
         var now = clock.GetUtcNow().UtcDateTime;
         var credential = await context.TemporaryAccessCredentials.SingleOrDefaultAsync(x => x.UsuarioGlobalId == global.Id, ct);
-        if (credential != null && credential.CreatedAtUtc > now.AddSeconds(-30))
+        // Marca de senha definida pela clínica (validade zero) não é uma senha temporária recém-gerada.
+        if (credential != null && credential.ExpiresAtUtc > credential.CreatedAtUtc && credential.CreatedAtUtc > now.AddSeconds(-30))
             throw new BusinessRuleException("Aguarde 30 segundos antes de gerar outra senha temporária.");
         if (credential == null)
         {
@@ -72,7 +82,8 @@ public sealed class TemporaryAccessService(
         global.SecurityVersion = Guid.NewGuid();
         global.TemporaryPasswordRecovery = true;
         await PasswordCommandMutations.RevokeSessionsAndResetTokensAsync(context, global.Id, now, ct);
-        Audit(requesterMembership.UsuarioGlobalId, target, "TemporaryPassword.Generated", now, actor.Id);
+        Audit(requesterMembership.UsuarioGlobalId, target,
+            linkedElsewhere ? "TemporaryPassword.GeneratedForMultipleClinics" : "TemporaryPassword.Generated", now, actor.Id);
         await SaveAsync(ct);
         return new ResetUserPasswordResponse
         {
@@ -98,6 +109,7 @@ public sealed class TemporaryAccessService(
         if (credential == null || credential.UsedAtUtc != null || credential.RevokedAtUtc != null
             || !(verifier ?? hasher).VerifyPassword(password, credential.PasswordHash))
             return null;
+        if (!await IsAllowedForMembershipsAsync(credential, user, ct)) return null;
         var now = clock.GetUtcNow().UtcDateTime;
         if (now >= credential.ExpiresAtUtc)
         {
@@ -125,7 +137,8 @@ public sealed class TemporaryAccessService(
         var credential = await context.TemporaryAccessCredentials.SingleOrDefaultAsync(x => x.UsuarioGlobalId == global.Id, ct);
         if (!global.Ativo || !global.TemporaryPasswordRecovery || global.SecurityVersion != request.SecurityVersion
             || credential == null || credential.UserId != user.Id || credential.ClinicaId != actor.ClinicaId
-            || credential.UsedAtUtc == null || credential.RevokedAtUtc != null)
+            || credential.UsedAtUtc == null || credential.RevokedAtUtc != null
+            || !await IsAllowedForMembershipsAsync(credential, user, ct))
             throw new UnauthorizedAccessException("Sessão de recuperação inválida. Autentique-se novamente.");
         passwordPolicy.Validate(request.NovaSenha);
         if (hasher.VerifyPassword(request.NovaSenha, global.Senha) || hasher.VerifyPassword(request.NovaSenha, credential.PasswordHash))
@@ -145,6 +158,11 @@ public sealed class TemporaryAccessService(
         await SaveAsync(ct);
         return new ChangePasswordResponse { Id = user.Id, PrecisaTrocarSenha = false, Message = "Senha alterada com sucesso. Entre com sua nova senha." };
     }
+
+    // O vínculo com outra clínica pode ter surgido depois da emissão: a regra de GenerateAsync é reconferida no uso.
+    private async Task<bool> IsAllowedForMembershipsAsync(TemporaryAccessCredential credential, User user, CancellationToken ct) =>
+        !await GlobalIdentityService.HasMembershipInAnotherClinicAsync(context, user, ct)
+        || await GlobalIdentityService.IssuedBySuperAdministradorAsync(context, credential, ct);
 
     private void Audit(int globalId, User target, string action, DateTime now, int actorId, bool success = true)
     {

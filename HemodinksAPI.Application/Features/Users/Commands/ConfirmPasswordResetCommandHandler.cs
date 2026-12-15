@@ -51,8 +51,12 @@ public class ConfirmPasswordResetCommandHandler : IRequestHandler<ConfirmPasswor
         }
 
         var membership = await GlobalIdentityService.EnsureForUserAsync(_context, resetToken.User, cancellationToken);
-        if (membership.UsuarioGlobal.TemporaryPasswordRecovery)
-            throw new BusinessRuleException("Token de reset invalido ou expirado");
+        // O token chegou pelo e-mail do titular: encerra qualquer senha temporária, mesmo pendente ou expirada.
+        // Gerar uma senha temporária já invalida os tokens pedidos antes dela.
+        membership.UsuarioGlobal.TemporaryPasswordRecovery = false;
+        var temporaryCredential = await _context.TemporaryAccessCredentials
+            .FirstOrDefaultAsync(item => item.UsuarioGlobalId == membership.UsuarioGlobalId, cancellationToken);
+        if (temporaryCredential != null) _context.TemporaryAccessCredentials.Remove(temporaryCredential);
 
         PasswordCommandMutations.ApplyNewPassword(resetToken.User, _passwordHasher, request.NovaSenha, requirePasswordChange: false, now);
         await GlobalIdentityService.SynchronizePasswordAsync(_context, resetToken.UserId, resetToken.User.Senha, cancellationToken);

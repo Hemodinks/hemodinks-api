@@ -49,7 +49,7 @@ public static class DemonstrativoParser
     }
 
     // UTF-8 (com ou sem BOM); se não for UTF-8 válido, Latin-1 (planilhas exportadas no Windows).
-    private static string Decodificar(byte[] conteudo)
+    internal static string Decodificar(byte[] conteudo)
     {
         try
         {
@@ -228,7 +228,7 @@ public static class DemonstrativoParser
     }
 
     // Campos com aspas (RFC 4180): "a;b" é um campo; "" dentro de aspas é uma aspa.
-    private static List<string> Campos(string linha, char separador)
+    internal static List<string> Campos(string linha, char separador)
     {
         var campos = new List<string>();
         var atual = new StringBuilder();
@@ -250,13 +250,13 @@ public static class DemonstrativoParser
         return campos;
     }
 
-    private static string NormalizarColuna(string nome) =>
+    internal static string NormalizarColuna(string nome) =>
         string.Join('_', SemAcento(nome).Trim().ToLowerInvariant().Split([' ', '-', '/'], StringSplitOptions.RemoveEmptyEntries));
 
     // ---------- comuns ----------
     private static readonly string[] FormatosData = ["dd/MM/yyyy", "yyyy-MM-dd", "d/M/yyyy", "dd-MM-yyyy", "yyyy-MM-ddTHH:mm:ss"];
 
-    private static DateOnly? Data(string? texto)
+    internal static DateOnly? Data(string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto))
             return null;

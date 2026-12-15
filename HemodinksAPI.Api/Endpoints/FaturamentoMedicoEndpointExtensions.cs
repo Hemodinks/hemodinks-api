@@ -34,6 +34,12 @@ public static class FaturamentoMedicoEndpointExtensions
             .WithSummary("Valores a receber por faixa, convênio e previsão")
             .RequireAuthorization("FaturamentoMedicoVisualizar");
 
+        // #543: extrato mensal de um médico (o próprio, para o perfil Médico), no recorte do faturamento.
+        group.MapGet("/extrato-medico", GetExtratoMedico)
+            .WithName("GetExtratoMedicoFaturamento")
+            .WithSummary("Extrato mensal de um médico")
+            .RequireAuthorization("FaturamentoMedicoVisualizar");
+
         group.MapGet("/historico/arquivos", async (
                 int? ano,
                 int? mes,
@@ -165,6 +171,30 @@ public static class FaturamentoMedicoEndpointExtensions
                 CurrentEquipeId = currentUser.EquipeId
             }, cancellationToken));
         }, logger, "Erro ao buscar valores a receber", "Erro ao buscar valores a receber");
+    }
+
+    private static Task<IResult> GetExtratoMedico(
+        int? ano,
+        int? mes,
+        int? medicoUserId,
+        ClaimsPrincipal claimsPrincipal,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+        {
+            var currentUser = GetRequiredCurrentUser(claimsPrincipal);
+            return Results.Ok(await mediator.Send(new GetExtratoMedicoQuery
+            {
+                Ano = ano.GetValueOrDefault(),
+                Mes = mes.GetValueOrDefault(),
+                MedicoUserId = medicoUserId,
+                CurrentUserId = currentUser.Id,
+                CurrentPerfilId = currentUser.PerfilId,
+                CurrentEquipeId = currentUser.EquipeId
+            }, cancellationToken));
+        }, logger, "Erro ao buscar extrato do medico", "Erro ao buscar extrato do medico");
     }
 
     private static CurrentUserContext GetRequiredCurrentUser(ClaimsPrincipal claimsPrincipal)

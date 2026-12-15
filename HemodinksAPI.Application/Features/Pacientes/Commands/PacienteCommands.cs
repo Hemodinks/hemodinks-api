@@ -35,6 +35,8 @@ public class CreatePacienteCommand : IRequest<PacienteDto>
     public string? Convenio { get; set; }
     public int? OpmeFornecedorId { get; set; }
     public string? OpmeFornecedor { get; set; }
+    /// <summary>Quantos arquivos a tela vai anexar logo após salvar (exigência de documento da clínica).</summary>
+    public int? ArquivosPendentes { get; set; }
     public string? CbhpmCodigo { get; set; }
     public string? CbhpmPorte { get; set; }
     public string? Procedimento { get; set; }
@@ -88,6 +90,8 @@ public class UpdatePacienteCommand : IRequest<PacienteDto>
     public string? Convenio { get; set; }
     public int? OpmeFornecedorId { get; set; }
     public string? OpmeFornecedor { get; set; }
+    /// <summary>Quantos arquivos a tela vai anexar logo após salvar (exigência de documento da clínica).</summary>
+    public int? ArquivosPendentes { get; set; }
     public string? CbhpmCodigo { get; set; }
     public string? CbhpmPorte { get; set; }
     public string? Procedimento { get; set; }

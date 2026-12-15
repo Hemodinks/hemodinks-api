@@ -142,7 +142,7 @@ public sealed class SessionUseCases(
             }
 
             await context.SaveChangesAsync(cancellationToken);
-            await GlobalIdentityService.EnsureForUserAsync(context, localUser, cancellationToken);
+            await GlobalIdentityService.EnsureForUserAsync(context, localUser, cancellationToken, preservarCredencial: true);
         }
 
         await context.SaveChangesAsync(cancellationToken);

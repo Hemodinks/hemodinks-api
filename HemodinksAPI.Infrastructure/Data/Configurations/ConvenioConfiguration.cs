@@ -21,6 +21,9 @@ internal sealed class ConvenioConfiguration : IEntityTypeConfiguration<Convenio>
 
         entity.Property(e => e.PrazoRecursoGlosaDias);
 
+        entity.Property(e => e.PercentualDemaisProcedimentos)
+            .HasColumnType("decimal(5,2)");
+
         entity.HasIndex(e => new { e.ClinicaId, e.DescricaoConvenio })
             .IsUnique();
 

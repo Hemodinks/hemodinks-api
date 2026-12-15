@@ -9,6 +9,7 @@ NS = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
 SQL_REQUIRED = {
     "HemodinksAPI.Tests.PatientUserTenantSqlServerTests.SqlServer_RejectsCrossClinicPatientAndUserRelationships",
     "HemodinksAPI.Tests.AReceberSqlServerTests.AReceber_TranslatesOnSqlServer_AndIsolatesClinics",
+    "HemodinksAPI.Tests.PagoXCombinadoSqlServerTests.PagoXCombinado_TranslatesOnSqlServer_AndIsolatesClinics",
     "HemodinksAPI.Tests.SurgeryTypeSqlServerTests.SurgeryType_MigrationBackfillsLegacyRowsAndAllowsOldWritersWithoutChangingExistingData",
     "HemodinksAPI.Tests.SurgeryTypeSqlServerTests.SurgeryType_RollbackRefusesUrgencyInEitherTableBeforeChangingSchemaOrData",
     "HemodinksAPI.Tests.SurgeryTypeSqlServerTests.SurgeryType_EmAutorizacaoIsAcceptedAndRollbackRefusesItInEitherTable",

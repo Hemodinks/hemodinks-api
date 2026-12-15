@@ -123,6 +123,11 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserD
         }
 
         var perfilId = UserProfileRules.NormalizePerfilId(effectivePerfilId);
+        // O login de equipe tem senha coletiva: nunca vira o cadastro de uma pessoa.
+        if (user.PerfilId == Perfil.EquipeId && perfilId != Perfil.EquipeId)
+        {
+            throw new BusinessRuleException("O login da equipe não pode receber outro perfil. Cadastre a pessoa com o próprio e-mail.");
+        }
         if (perfilId == Perfil.PacientesId)
         {
             if (user.PerfilId != Perfil.PacientesId)
@@ -155,7 +160,7 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserD
 
         user.Nome = request.Nome;
         user.Email = effectiveEmail;
-        user.Telefone = request.Telefone;
+        user.Telefone = request.Telefone?.Trim() ?? string.Empty;
         user.Cpf = cpf;
         user.Crm = medicalRegistration.Crm;
         user.CrmUf = medicalRegistration.CrmUf;

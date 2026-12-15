@@ -5,6 +5,7 @@ namespace HemodinksAPI.Domain.Models;
 public class GlosaMotivo : IClinicaOwnedEntity
 {
     public const int DescricaoMaxLength = 120;
+    public const int JustificativaRecursoMaxLength = 2000;
 
     public static readonly string[] Padrao =
     [
@@ -23,5 +24,7 @@ public class GlosaMotivo : IClinicaOwnedEntity
     public int ClinicaId { get; set; } = Clinica.DefaultId;
     public Clinica Clinica { get; set; } = null!;
     public string Descricao { get; set; } = null!;
+    // #542: justificativa da carta de recurso editada pela clinica; nulo = texto padrao do sistema.
+    public string? JustificativaRecurso { get; set; }
     public ICollection<FaturamentoMedico> Faturamentos { get; set; } = new List<FaturamentoMedico>();
 }

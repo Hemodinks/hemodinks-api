@@ -77,14 +77,17 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
     public async Task<CreateUserResponse> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
         var clinicaId = _clinicaContext.GetRequiredClinicaId();
+        // E-mail é opcional: sem ele, o cadastro recebe um endereço interno único e não há convite.
+        var email = string.IsNullOrWhiteSpace(request.Email) ? TechnicalEmail.CreateForUser() : request.Email.Trim();
         _logger.LogInformation(
             "Criando novo usuario: {MaskedEmail}",
-            HemodinksAPI.Application.Security.SensitiveDataMasking.MaskEmail(request.Email));
+            HemodinksAPI.Application.Security.SensitiveDataMasking.MaskEmail(email));
 
         var existingUser = await _context.Users
-            .FirstOrDefaultAsync(u => u.Email == request.Email, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        if (existingUser?.Ativo == true)
+        // Login de equipe, mesmo inativo, nunca vira o cadastro de uma pessoa.
+        if (existingUser?.Ativo == true || existingUser?.PerfilId == Perfil.EquipeId)
         {
             throw new BusinessRuleException("Email ja cadastrado");
         }
@@ -96,6 +99,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
         {
             throw new UnauthorizedAccessException("Somente outro SuperAdministrador pode reativar este cadastro");
         }
+
+        await GlobalIdentityService.EnsureNotTeamLoginOfAnotherClinicAsync(_context, email, clinicaId, cancellationToken);
 
         var cpf = UserProfileRules.NormalizeCpf(request.Cpf);
         if (cpf != null)
@@ -136,8 +141,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
         };
 
         user.Nome = request.Nome;
-        user.Email = request.Email;
-        user.Telefone = request.Telefone;
+        user.Email = email;
+        user.Telefone = request.Telefone?.Trim() ?? string.Empty;
         user.Cpf = cpf;
         user.Crm = medicalRegistration.Crm;
         user.CrmUf = medicalRegistration.CrmUf;

@@ -1,4 +1,5 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Security;
 using HemodinksAPI.Application.Services;
 using HemodinksAPI.Domain.Models;
 
@@ -13,7 +14,7 @@ internal static class FirstAccessInvitation
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (notificationSender == null || user.Email.EndsWith("@hemodinks.local", StringComparison.OrdinalIgnoreCase))
+        if (notificationSender == null || TechnicalEmail.IsTechnical(user.Email))
         {
             return false;
         }

@@ -74,7 +74,7 @@ POL={
  'Administrador':[A,S],'SuperAdministrador':[S],'Equipe':[E],
  'UsuariosVisualizar':[A,S,E],
  'GrupoMedicoCadastrar':[A,S,C],'GrupoMedicoGerenciar':[A,S,C],
- 'PacienteCadastrar':[A,S,C,M,E],'PacienteArquivosGerenciar':[A,S,M,C,E],'PacienteEditar':[A,S,M,C,E],
+ 'PacienteCadastrar':[A,S,C,M,E],'PacienteImportar':[A,S,C],'PacienteArquivosGerenciar':[A,S,M,C,E],'PacienteEditar':[A,S,M,C,E],
  'PacienteExcluir':[A,S],'PacientePendenciasVisualizar':[A,S,C,M],'PacienteObservacaoGerenciar':[A,S,M,C,E],'PacienteContatoWhatsapp':[A,S,M,C,E],
  'FaturamentoMedicoVisualizar':[A,S,M,C,E],'AtendimentoVisualizar':[A,S,M,C],'AtendimentoGerenciar':[A,S,M,C],
  'FaturamentoVisualizar':[A,S,M,C],'FaturamentoGerenciar':[A,S,C],'FinanceiroVisualizar':[A,S,C],'FinanceiroGerenciar':[A,S,C],

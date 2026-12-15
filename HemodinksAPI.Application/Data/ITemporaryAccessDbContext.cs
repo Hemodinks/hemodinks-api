@@ -5,6 +5,5 @@ namespace HemodinksAPI.Application.Data;
 
 public interface ITemporaryAccessDbContext : IPasswordCredentialDbContext, ICredentialRevocationDbContext
 {
-    DbSet<TemporaryAccessCredential> TemporaryAccessCredentials { get; }
     DbSet<AuditoriaPlataforma> AuditoriasPlataforma { get; }
 }

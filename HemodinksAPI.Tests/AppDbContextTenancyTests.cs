@@ -110,6 +110,51 @@ public class AppDbContextTenancyTests
         Assert.Contains("Relacionamento entre clinicas diferentes", exception.Message);
     }
 
+    // #544: a validacao detecta as mudancas uma vez so; ClinicaId preenchido nela (0 vira a clinica atual) nao pode
+    // esconder um vinculo com outra clinica, nem por id nem por navegacao, em nenhuma posicao do lote.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveChanges_BatchWithUnsetClinicaId_StillRejectsCrossTenantRelationship(bool byNavigation)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var platform = new ClinicaContext();
+        platform.SetPlatformScope();
+        var otherUser = CreateUser(2, "other@example.com");
+        await using (var seedContext = new AppDbContext(options, platform))
+        {
+            seedContext.Clinicas.Add(new Clinica { Id = 2, Nome = "Outra", Slug = "outra" });
+            seedContext.Users.Add(otherUser);
+            await seedContext.SaveChangesAsync();
+        }
+
+        var selected = new ClinicaContext();
+        selected.SetCurrent(Clinica.DefaultId, Clinica.DefaultSlug);
+        await using var context = new AppDbContext(options, selected);
+        for (var index = 0; index < 3; index++)
+        {
+            context.Pacientes.Add(new Paciente { ClinicaId = 0, NomePaciente = $"Lote {index}", User = CreateUser(0, $"lote{index}@example.com") });
+        }
+        var crossTenant = new PasswordResetToken { ClinicaId = 0, TokenHash = "hash", ExpiresAt = DateTime.UtcNow.AddMinutes(10) };
+        if (byNavigation)
+        {
+            context.Attach(otherUser);
+            crossTenant.User = otherUser;
+        }
+        else
+        {
+            crossTenant.UserId = otherUser.Id;
+        }
+        context.PasswordResetTokens.Add(crossTenant);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => context.SaveChangesAsync());
+
+        Assert.True(context.ChangeTracker.AutoDetectChangesEnabled);
+        await using var check = new AppDbContext(options, platform);
+        Assert.Empty(await check.Pacientes.ToListAsync());
+        Assert.Empty(await check.PasswordResetTokens.ToListAsync());
+    }
+
     [Fact]
     public async Task PatientAndUserQueries_AreIsolatedAcrossClinicContexts()
     {

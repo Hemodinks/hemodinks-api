@@ -83,7 +83,8 @@ public sealed class SensitiveIdentityService(
     {
         var session = await VerifyCurrentPasswordAsync(actor, password, ct);
         var email = GlobalIdentityService.NormalizeEmail(newEmail);
-        if (email.Length > 255 || !MailAddress.TryCreate(email, out var address) || address.Address != email)
+        if (email.Length > 255 || HemodinksAPI.Application.Security.TechnicalEmail.IsForbiddenFromClient(email)
+            || !MailAddress.TryCreate(email, out var address) || address.Address != email)
             throw new SensitiveIdentityException("invalid_new_email", "Informe um endereço de email válido.");
         await EnsureAvailableAsync(session.UsuarioGlobalId, email, ct);
         var code = GenerateEmailCode();

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "11/12/2026"
+UPDATED = "15/12/2026"
 
 CSS = r"""
     :root {
@@ -161,6 +161,7 @@ API_MATRIX = [
     ("Equipes (`/api/equipes`)", ["CRUD", NO, NO, NO, "CRUD", "~Trocar PIN próprio"]),
     ("Pacientes e cirurgias", ["CRUD", "~CRU · escopo", "~R próprio", "CRU", "CRUD", "~CRU · escopo"]),
     ("Inativar, listar inativos e reativar paciente (com motivo)", ["Sim", NO, NO, NO, "Sim", NO]),
+    ("Importação de pacientes por planilha (`/api/pacientes/importacao`; XLSX/CSV lido em memória, sem guardar o arquivo)", ["C clínica", NO, NO, "C clínica", "C clínica", NO]),
     ("Pendências de cadastro de pacientes (ano da consolidação)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", NO]),
     ("Arquivos de pacientes", ["CRD", "~CRD · escopo", "~R próprios", "CRD", "CRD", "~CRD · escopo"]),
     ("Observações de pacientes", ["CRU", "~CRU · escopo", NO, "CRU", "CRU", "~CRU · escopo"]),
@@ -171,7 +172,11 @@ API_MATRIX = [
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("A receber por faixa, convênio e previsão (`/api/faturamentos-medicos/a-receber`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
+    ("Extrato mensal do médico (`/api/faturamentos-medicos/extrato-medico`; o Médico só consulta o próprio)", ["R clínica", "~R · próprio", NO, "R clínica", "R clínica", "~R · membros"]),
+    ("Pago x combinado por convênio (`/api/faturamentos-medicos/pago-x-combinado`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", NO]),
+    ("Modelo de cálculo do valor combinado e percentual por convênio (`/api/faturamentos-medicos/pago-x-combinado/configuracao` e `/convenios/{id}/percentual`)", ["R/U", "R", NO, "R", "R/U", NO]),
     ("Motivos de glosa da clínica (`/api/motivos-glosa`; motivo novo é cadastrado ao salvar o paciente)", ["R clínica", "R clínica", NO, "R clínica", "R clínica", "R clínica"]),
+    ("Justificativa da carta de recurso por motivo de glosa (`PUT /api/motivos-glosa/{id}/justificativa-recurso`)", ["U", NO, NO, NO, "U", NO]),
     ("Histórico de arquivos do faturamento", ["CRD", "~R · escopo", NO, "CRD", "CRD", "~R · escopo"]),
     ("Conciliação pelo demonstrativo do convênio (`/api/faturamentos-medicos/conciliacao`; CSV/XML TISS lido em memória, sem guardar o arquivo)", ["U clínica", NO, NO, "U clínica", "U clínica", NO]),
     ("Atendimentos cirúrgicos", ["CRUD", "~CRUD · escopo", NO, "CRUD", "CRUD", NO]),
@@ -188,6 +193,8 @@ API_MATRIX = [
     ("Regras de pendências antes da cirurgia (`/api/pendencias-cirurgia/configuracao`)", ["R/U", NO, NO, NO, "R/U", NO]),
     ("Modelos de mensagem do WhatsApp da clínica (`/api/mensagens-whatsapp`)", ["R/U", "R", NO, "R", "R/U", "R"]),
     ("Registrar link de WhatsApp do paciente na trilha, sem o texto (`POST /api/pacientes/{id}/whatsapp`)", ["C", "~C · escopo", NO, "C", "C", "~C · escopo"]),
+    ("Carta de recurso de glosa: dados e registro da geração na trilha, sem o conteúdo (`/api/pacientes/{id}/carta-recurso-glosa`)", ["R/C", "~R/C · escopo", NO, "R/C", "R/C", "~R/C · escopo"]),
+    ("Marcar o recurso de glosa como enviado (`PUT /api/pacientes/{id}/recurso-glosa/envio`)", ["U", "~U · escopo", NO, "U", "U", "~U · escopo"]),
     ("Pendências antes da cirurgia no painel (guia, OPME, documento)", ["R clínica", "~R · próprias", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Licença própria", ["R", "R", "R", "R", "R", "R"]),
     ("Licenças de médicos", ["R/U/liberar", NO, NO, NO, "R/U/liberar", NO]),
