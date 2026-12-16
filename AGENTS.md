@@ -15,13 +15,32 @@ Sistema de saúde multi-clínica: segurança e isolamento por clínica vêm ante
 - Azure Functions: `HemodinksAPI.Workers/Functions/`
 - Aspire: `Hemodinks.AppHost` (orquestração local) e `Hemodinks.ServiceDefaults` (health checks; observabilidade só pelo agente New Relic .NET — sem OpenTelemetry/Sentry)
 - CI/CD: `.github/workflows/` (`ci.yml` em push/PR; produção em Container Apps blue/green; homologação no Render)
-- Testes: `HemodinksAPI.Tests/<Área>*Tests.cs` (SQLite/InMemory). `*SqlServerTests` exigem `HEMODINKS_TEST_SQLSERVER_CONNECTION_STRING`; os obrigatórios ficam em `scripts/check-test-results.py`.
+- Testes: `HemodinksAPI.Tests/<Área>*Tests.cs` (SQLite/InMemory). `*SqlServerTests` exigem `HEMODINKS_TEST_SQLSERVER_CONNECTION_STRING` (parte deles também aceita `HEMODINKS_TEST_LOCALDB=1`); os obrigatórios ficam em `scripts/check-test-results.py`.
 - Docs: `README.md` (inventário de rotas × perfis), `docs/` (runbooks), matriz gerada por `scripts/generate_permissions_matrix.py`.
 - Codex/Claude: `.codex/ORCHESTRATION.md`; `CLAUDE.md` aponta para este arquivo.
+
+## Arquitetura: o que não se vê em um arquivo só
+
+- Dependências: Api → Application + Infrastructure + Domain; Infrastructure → Application + Domain; Application → Domain.
+  `ArchitectureBoundaryTests` falha se isso for quebrado ou se um handler de endpoint receber um `*DbContext`.
+- Dados: não existe `IAppDbContext`. Os handlers usam contratos estreitos por módulo (a maioria em `HemodinksAPI.Application/Data/`),
+  implementados por `AppDbContext` e registrados em `HemodinksAPI.Api/ApiServiceCollectionExtensions.Database.cs`. Contrato novo = os três lugares.
+- Validação: o pipeline do MediatR só executa `IRequestValidator<T>`, com registro manual em
+  `HemodinksAPI.Application/ApplicationServiceCollectionExtensions.cs`. Sem registro, o validator não roda. `IValidator<T>` (FluentValidation)
+  não entra no pipeline sozinho: precisa ser chamado explicitamente.
+- Tenant: a leitura passa pelo filtro global; a escrita é validada no `SaveChanges`, que preenche `ClinicaId` e recusa
+  divergência, transferência e FK entre clínicas. Entidade nova com `ClinicaId` implementa `IClinicaOwnedEntity` ou entra,
+  com motivo, em `ClinicaOwnedEntityAllowlistTests`.
+- Ordem no `Program.cs` (não alterar sem análise): autenticação → rate limit → sessão → recuperação de senha → clínica →
+  módulo do plano → autorização → auditoria de equipe → equipe anônima só leitura.
+- Autorização: sem política explícita, o endpoint exige usuário autenticado (`FallbackPolicy`).
 
 ## Comandos
 
 ```bash
+dotnet run --project HemodinksAPI.Api        # http://localhost:5000 (/swagger, /scalar); exige user-secrets, ver README
+dotnet run --project Hemodinks.AppHost       # API + ../hemodinks-front
+docker compose up -d --build api workers     # exige .env
 dotnet build HemodinksAPI.slnx
 dotnet test HemodinksAPI.slnx --filter "FullyQualifiedName~<ClasseDeTeste>"          # focado
 dotnet test HemodinksAPI.slnx --filter "FullyQualifiedName!~LoginBrowserTests"        # suíte do CI (sem browser)
