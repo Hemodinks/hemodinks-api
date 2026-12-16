@@ -37,7 +37,7 @@ porque o Aspire resolve pacotes por sistema operacional) (#221).
 
 Actions externas ficam pinadas por SHA completo com a versao em comentario (`uses: owner/action@<sha> # vX.Y.Z`),
 uma versao por Action; `scripts/tests/test_actions_pinned.py` bloqueia tag, branch ou SHA curto. O Dependabot
-(`.github/dependabot.yml`) abre um PR semanal agrupado para `developer` atualizando SHA e comentario (#222).
+(`.github/dependabot.yml`) abre um PR mensal (dia 15) agrupado para `developer` atualizando SHA e comentario (#222).
 
 | Workflow | Gatilho | O que faz |
 | --- | --- | --- |
