@@ -52,8 +52,12 @@ public sealed class PacienteImportacaoTests : ApiEndpointTestBase
             (linhas[0].Nome, linhas[0].Cpf, linhas[0].DataNascimento, linhas[0].Linha));
         Assert.Null(linhas[0].Erro);
         Assert.Equal(
-            ["Nome não informado", "Data de nascimento inválida", "Telefone inválido", "E-mail inválido", "CPF inválido", "Data de nascimento inválida"],
+            ["Nome não informado", null, null, null, "CPF inválido", null],
             linhas.Skip(1).Select(item => item.Erro?.Motivo));
+        // Campos opcionais inválidos não recusam a linha: ficam em branco, com aviso.
+        Assert.Equal([null, null, "data de nascimento", "telefone", "e-mail", null, "data de nascimento"],
+            linhas.Select(item => item.Aviso?.Split(": ")[1].TrimEnd('.')));
+        Assert.All(linhas.Skip(1), item => Assert.Equal((null, null, null), (item.DataNascimento, item.Telefone, item.EmailContato)));
         Assert.Equal(4, linhas[1].Linha);
     }
 
@@ -194,6 +198,29 @@ public sealed class PacienteImportacaoTests : ApiEndpointTestBase
 
         // Outro nascimento: outra pessoa. Outro CPF, mas sem nascimento para separar da linha 1 do arquivo: repetido.
         Assert.Equal(["valido", "repetido-no-arquivo", "possivel-duplicado", "possivel-duplicado"], Situacoes(json));
+    }
+
+    [Fact]
+    public async Task InvalidOptionalFields_AreImportedBlankWithWarning_AndNewestComeFirstInTheList()
+    {
+        using var factory = new HemodinksApiFactory();
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client);
+        const string csv = "nome;nascimento;telefone;email\nIdosa Sem Contato;;;\nIdoso Com Erros;31/02/1940;não tem;sem e-mail\n";
+
+        using var json = await PostAsync(client, Confirmar, csv);
+
+        Assert.Equal(["importado", "importado"], Situacoes(json));
+        var itens = json.RootElement.GetProperty("itens");
+        Assert.Equal(JsonValueKind.Null, itens[0].GetProperty("mensagem").ValueKind);
+        Assert.Equal("Valor inválido no arquivo, fica em branco: data de nascimento, telefone, e-mail.", itens[1].GetProperty("mensagem").GetString());
+        var paciente = await PacienteAsync(factory.Services, "Idoso Com Erros");
+        Assert.Equal((null, string.Empty, null), (paciente.User.DataNascimento, paciente.User.Telefone, paciente.EmailContato));
+
+        // Importado não tem data de solicitação: só a ordem de cadastro o traz para o começo da lista.
+        using var lista = await ReadJsonAsync(await client.GetAsync("/api/pacientes/?sortBy=cadastro&sortDirection=desc&page=1&pageSize=2"));
+        Assert.Equal(["Idoso Com Erros", "Idosa Sem Contato"],
+            lista.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("nomePaciente").GetString()).OrderDescending());
     }
 
     // Tenant (AGENTS.md): CPF, nome, convênio e médico da Clínica A são invisíveis para a Clínica B.

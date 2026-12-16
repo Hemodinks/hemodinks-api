@@ -15,9 +15,6 @@ internal static class ImportacaoMotivos
     public const string SemNome = "Nome não informado";
     public const string NomeInvalido = "Nome inválido";
     public const string CpfInvalido = "CPF inválido";
-    public const string NascimentoInvalido = "Data de nascimento inválida";
-    public const string TelefoneInvalido = "Telefone inválido";
-    public const string EmailInvalido = "E-mail inválido";
     public const string ConvenioNaoCadastrado = "Convênio não cadastrado";
     public const string HospitalNaoCadastrado = "Hospital não cadastrado";
     public const string MedicoNaoCadastrado = "Médico não cadastrado";
@@ -42,7 +39,8 @@ internal sealed record ImportacaoLinha(
     string? Convenio,
     string? Hospital,
     string? Medico,
-    ImportacaoErro? Erro);
+    ImportacaoErro? Erro,
+    string? Aviso);
 
 /// <summary>#544: lê a planilha de pacientes (XLSX ou CSV) em memória; nada do arquivo é guardado.</summary>
 public static partial class PacienteImportacaoParser
@@ -134,6 +132,8 @@ public static partial class PacienteImportacaoParser
 
         ImportacaoErro? erro = null;
         void Falha(string motivo) => erro ??= new ImportacaoErro(motivo);
+        // Nascimento, telefone e e-mail são opcionais no cadastro: valor inválido vira aviso e campo em branco, nunca recusa.
+        var emBranco = new List<string>();
 
         var nome = Texto("nome");
         if (nome is null)
@@ -147,18 +147,28 @@ public static partial class PacienteImportacaoParser
 
         var nascimento = Nascimento(Celula("nascimento"), data1904);
         if (Texto("nascimento") is not null && (nascimento is null || nascimento > hoje || nascimento < NascimentoMinimo))
-            Falha(ImportacaoMotivos.NascimentoInvalido);
+        {
+            nascimento = null;
+            emBranco.Add("data de nascimento");
+        }
 
         var telefone = Texto("telefone");
         if (telefone is not null && (telefone.Length > 20 || !TelefoneAceito().IsMatch(telefone) || telefone.Count(char.IsDigit) < 8))
-            Falha(ImportacaoMotivos.TelefoneInvalido);
+        {
+            telefone = null;
+            emBranco.Add("telefone");
+        }
 
         var email = Texto("email");
         if (email is not null && (email.Length > 255 || !MailAddress.TryCreate(email, out var endereco) || endereco.Address != email))
-            Falha(ImportacaoMotivos.EmailInvalido);
+        {
+            email = null;
+            emBranco.Add("e-mail");
+        }
 
         return new ImportacaoLinha(linha.Numero, nome is { Length: > 255 } ? nome[..255] : nome ?? string.Empty, cpf, nascimento,
-            telefone, email, Texto("convenio"), Texto("hospital"), Texto("medico"), erro);
+            telefone, email, Texto("convenio"), Texto("hospital"), Texto("medico"), erro,
+            emBranco.Count == 0 ? null : $"Valor inválido no arquivo, fica em branco: {string.Join(", ", emBranco)}.");
     }
 
     // O Excel corta zeros à esquerda: completa até 11 dígitos, e só vale se os dígitos verificadores conferirem.

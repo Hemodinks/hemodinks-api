@@ -105,7 +105,7 @@ class NuGetVulnerabilityGateTests(unittest.TestCase):
         self.assertEqual(2, len(nuget), "dependabot.yml must declare the nuget ecosystem")
         block = nuget[1].split("- package-ecosystem:", 1)[0]
         self.assertIn("target-branch: developer", block)
-        self.assertIn("interval: weekly", block)
+        self.assertIn('cronjob: "0 9 15 * *"', block)
         self.assertIn("groups:", block)
 
 

@@ -78,7 +78,7 @@ public sealed class ImportarPacientesCommandHandler(
             new ImportacaoPacientesResumo(avaliadas.Count, validas.Count, avaliadas.Count - validas.Count - invalidas, invalidas),
             avaliadas.Select(item => new ImportacaoPacienteItem(item.Linha.Linha, item.Linha.Nome,
                 request.Confirmar && item.Situacao == ImportacaoSituacoes.Valido ? ImportacaoSituacoes.Importado : item.Situacao,
-                item.Erro?.Mensagem)).ToList());
+                item.Erro?.Mensagem ?? item.Linha.Aviso)).ToList());
     }
 
     private async Task<List<Avaliada>> AvaliarAsync(

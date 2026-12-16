@@ -1,11 +1,15 @@
-# Atualiza as GitHub Actions pinadas por SHA (#222) e os pacotes NuGet (#286). PRs vão para developer, por semana.
+# Atualiza as GitHub Actions pinadas por SHA (#222) e os pacotes NuGet (#286). PRs vão para developer.
+# Todo dia 15: a Microsoft publica as correções do .NET na segunda terça-feira (dias 8 a 14).
+# Security updates não seguem esta agenda: o PR sai quando o alerta é publicado.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     target-branch: developer
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 9 15 * *"
+      timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
     groups:
       github-actions:
@@ -14,14 +18,16 @@ updates:
     commit-message:
       prefix: chore(deps)
 
-  # NuGet (#286): versões centrais em Directory.Packages.props. Minor/patch num PR semanal;
+  # NuGet (#286): versões centrais em Directory.Packages.props. Minor/patch num PR mensal;
   # major em PR próprio, para revisão isolada. O gate de vulnerabilidades roda no CI.
   # O Dependabot não regenera os packages.lock.json: veja docs/nuget-vulnerability-gate.md.
   - package-ecosystem: nuget
     directory: /
     target-branch: developer
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 9 15 * *"
+      timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
     ignore:
       # Major de pacotes da plataforma acompanha o TargetFramework (.NET 10 LTS); sobe junto, por decisão explícita.
@@ -50,13 +56,16 @@ updates:
       prefix: chore(deps)
 
   # #372: imagens base dos Dockerfiles (API e SQL Server de teste). O gate Trivy roda no publish.
+  # Alertas do Dependabot não cobrem imagens: correção grave fora do dia 15 pede "Check for updates" manual.
   - package-ecosystem: docker
     directories:
       - /
       - /sqlserver
     target-branch: developer
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 9 15 * *"
+      timezone: America/Sao_Paulo
     open-pull-requests-limit: 3
     ignore:
       # Major das imagens .NET acompanha o TargetFramework (net10.0, LTS): runtime 11 nao executa a API
@@ -67,5 +76,9 @@ updates:
       # o 2025 quebra a instalacao (PR #417). Trocar de versao exige refazer o Dockerfile.fts.
       - dependency-name: "mssql/server"
         update-types: ["version-update:semver-major"]
+    groups:
+      docker:
+        patterns:
+          - "*"
     commit-message:
       prefix: chore(deps)

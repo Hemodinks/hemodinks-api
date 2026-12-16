@@ -50,7 +50,7 @@ dotnet build HemodinksAPI.slnx -c Release
 dotnet build tools/Hemodinks.SchemaGuard/Hemodinks.SchemaGuard.csproj -c Release
 ./scripts/Test-Migrations.ps1 -NoBuild -Configuration Release
 dotnet ef migrations bundle --context AppDbContext -p HemodinksAPI.Infrastructure -s HemodinksAPI.Api `
-  -c Release --no-build --self-contained -r win-x64 -o $env:TEMP\hd-release\efbundle.exe
+  --configuration Release --no-build --self-contained -r win-x64 -o $env:TEMP\hd-release\efbundle.exe
 ```
 
 O SchemaGuard só aceita um usuário contido membro apenas de `hemodinks_runtime`. No SQL local:
