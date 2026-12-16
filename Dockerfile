@@ -1,6 +1,6 @@
 # Stage 1: Build
 # #509: tag + digest deixam o build reproduzivel; o Dependabot docker propoe o digest novo em PR.
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /src
 
 COPY ["nuget.config", "."]
