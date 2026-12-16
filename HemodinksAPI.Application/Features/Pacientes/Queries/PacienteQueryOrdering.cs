@@ -11,6 +11,10 @@ internal static class PacienteQueryOrdering
 
         return normalizedSortBy switch
         {
+            // Ordem de cadastro: traz primeiro os recém-importados, que ainda não têm data de solicitação.
+            "cadastro" => isDescending
+                ? query.OrderByDescending(paciente => paciente.Id)
+                : query.OrderBy(paciente => paciente.Id),
             "tipocirurgia" => isDescending
                 ? query.OrderByDescending(p => p.TipoCirurgia).ThenBy(p => p.Id)
                 : query.OrderBy(p => p.TipoCirurgia).ThenBy(p => p.Id),
