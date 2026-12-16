@@ -6,7 +6,7 @@ Refeito em 16/12/2026. Substitui a versão de 15/12, que previa 5 migrations e o
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
 | API | `a94bde3` | `main` = `08e0dae` (35 commits sem merges desde `ce100f9`) |
-| Front | `795afd2` | `developer` = `e828768` (49 commits sem merges), PR hemodinks-front#459 |
+| Front | `795afd2` | `developer` = `24419f5` (51 commits sem merges), PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md);
 o release anterior, em [release-2026-12.md](release-2026-12.md).
@@ -24,6 +24,8 @@ atual. Se a `main` mudar, é preciso esperar o *Publish Production* do novo push
 - Exigências de OPME e documento cobradas ao salvar a cirurgia (#549).
 - Senha de quem tem cadastro em mais de uma clínica (#550).
 - No front, "Repetir cirurgia" (hemodinks-front#460) e a voz gravada dos tutoriais.
+- No front, sete tutoriais guiados das telas novas (hemodinks-front#471) e Dependabot mensal (hemodinks-front#470).
+  Nenhum dos dois muda o contrato com a API. O Dependabot mensal da API (#557) está só na `developer` e fica fora deste release.
 
 ## Bloqueio encontrado e corrigido
 
@@ -71,7 +73,7 @@ Produção termina em `20261207183638_AddInscricoesPush`, a última do commit pu
 - [x] PITR disponível em produção (7 dias), conferido em 15/12/2026.
 - [x] API na `main` (PR #551), CI verde. O push só gerou imagem e bundle; **não publicou**.
       Run 49671828036, artefatos válidos até 14/01/2027. Depois disso, reexecutar o run antes do deploy.
-- [ ] No dia: confirmar que a `main` ainda é `08e0dae`, que o hemodinks-front#459 está verde e que o PITR segue ativo.
+- [ ] No dia: confirmar que a `main` ainda é `08e0dae`, que o hemodinks-front#459 está verde em `24419f5` e que o PITR segue ativo.
 - [ ] Opcional, só leitura em produção: as contagens abaixo. O volume não foi medido, por escolha.
 - [ ] **Não** mesclar o front na `main` antes da API: no front, o merge publica em produção.
 
@@ -128,7 +130,7 @@ Front, com dados de teste:
 - [ ] carta de recurso e extrato do médico: PDF abre com a logo da clínica;
 - [ ] importar pacientes: **só a prévia, sem confirmar**;
 - [ ] "Repetir cirurgia": abre o formulário preenchido, **sem salvar**;
-- [ ] um tutorial novo toca com a voz gravada;
+- [ ] um tutorial novo (ex.: importar pacientes) avança até o fim e toca com a voz gravada;
 - [ ] lista de pacientes no celular.
 
 ## Rollback
