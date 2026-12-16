@@ -1,6 +1,6 @@
 # Stage 1: Build
 # #509: tag + digest deixam o build reproduzivel; o Dependabot docker propoe o digest novo em PR.
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /src
 
 COPY ["nuget.config", "."]
@@ -25,7 +25,7 @@ RUN case "${TARGETARCH:-amd64}" in amd64) RID=linux-x64 ;; arm64) RID=linux-arm6
        -o /app/publish /p:UseAppHost=false /p:PublishReadyToRun=$PUBLISH_READY_TO_RUN
 
 # Stage 3: Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784 AS final
 WORKDIR /app
 EXPOSE 8080
 
