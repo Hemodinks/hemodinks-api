@@ -14,22 +14,23 @@ Sistema de saúde multi-clínica: segurança e isolamento por clínica vêm ante
 - Schema: `HemodinksAPI.Infrastructure/Data/Configurations/` (leia aqui, não nas migrations)
 - Azure Functions: `HemodinksAPI.Workers/Functions/`
 - Aspire: `Hemodinks.AppHost` (orquestração local) e `Hemodinks.ServiceDefaults` (health checks; observabilidade só pelo agente New Relic .NET — sem OpenTelemetry/Sentry)
-- CI/CD: `.github/workflows/` (`ci.yml` em push e PR; produção em Container Apps blue/green; homologação no Render)
+- CI/CD: `.github/workflows/` (`ci.yml` em push/PR; produção em Container Apps blue/green; homologação no Render)
 - Testes: `HemodinksAPI.Tests/<Área>*Tests.cs` (SQLite/InMemory). `*SqlServerTests` exigem `HEMODINKS_TEST_SQLSERVER_CONNECTION_STRING`; os obrigatórios ficam em `scripts/check-test-results.py`.
 - Docs: `README.md` (inventário de rotas × perfis), `docs/` (runbooks), matriz gerada por `scripts/generate_permissions_matrix.py`.
-- Codex: subagentes e política de esforço em `.codex/ORCHESTRATION.md`.
+- Codex/Claude: `.codex/ORCHESTRATION.md`; `CLAUDE.md` aponta para este arquivo.
 
 ## Comandos
 
 ```bash
 dotnet build HemodinksAPI.slnx
 dotnet test HemodinksAPI.slnx --filter "FullyQualifiedName~<ClasseDeTeste>"          # focado
-dotnet test HemodinksAPI.slnx --filter "FullyQualifiedName!~LoginBrowserTests"        # suíte do CI
-dotnet ef migrations add <Nome> -p HemodinksAPI.Infrastructure -s HemodinksAPI.Api
+dotnet test HemodinksAPI.slnx --filter "FullyQualifiedName!~LoginBrowserTests"        # suíte do CI (sem browser)
+dotnet tool restore && dotnet ef migrations add <Nome> -p HemodinksAPI.Infrastructure -s HemodinksAPI.Api
+pwsh ./scripts/Test-Migrations.ps1 -Configuration Release                              # valida migrations como o CI
 ```
 
-Testes rodam no Microsoft.Testing.Platform (xUnit 4, `global.json`): TRX com `--report-xunit-trx --report-xunit-trx-filename <arquivo>`,
-limite com `--timeout`; `--logger`, `--blame-hang` e `--collect` do VSTest não existem.
+Testes rodam no Microsoft.Testing.Platform (xUnit v3, `global.json`): TRX com `--report-xunit-trx --report-xunit-trx-filename <arquivo>`,
+limite com `--timeout`; `--logger`, `--blame-hang` e `--collect` do VSTest não existem. No CI o build usa `-p:TreatWarningsAsErrors=true` e a restauração é `--locked-mode` (`packages.lock.json`).
 
 ## Não ler (gasta contexto e não ajuda)
 
