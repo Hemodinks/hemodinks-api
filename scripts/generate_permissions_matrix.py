@@ -153,6 +153,7 @@ API_MATRIX = [
     ("Clínicas (`/api/platform/clinicas`)", ["~R/U da própria + equipes", NO, NO, NO, "!CRUD + troca", NO]),
     ("Auditoria da plataforma", [NO, NO, NO, NO, "!R", NO]),
     ("Sessões ativas da plataforma", [NO, NO, NO, NO, "!R", NO]),
+    ("Uso do sistema da plataforma (`/api/platform/uso-sistema`; só contagens agregadas por clínica e dia)", [NO, NO, NO, NO, "!R", NO]),
     ("Notificações da plataforma (`/api/platform/notificacoes`)", [NO, NO, NO, NO, "!R/marcar lidas", NO]),
     ("Usuários", ["CRUD", "~R/U próprio", "~R/U próprio limitado", "~R próprio", "CRUD", "~R membros"]),
     ("Resetar senha de terceiro", ["Sim", NO, NO, NO, "Sim", NO]),
@@ -168,6 +169,7 @@ API_MATRIX = [
     ("Auditoria de pacientes (`/api/auditoria-clinica`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
     ("Auditoria de configurações do usuário (`/api/auditoria-configuracoes`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
     ("Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`)", ["C", "C", NO, "C", "C", "C"]),
+    ("Registrar uso de telas e ações (`POST /api/uso-sistema/eventos`; só contagem agregada da clínica ativa, sem usuário)", ["C", "C", NO, "C", "C", "~C · com operador"]),
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
     ("Faturamento médico", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
     ("Indicadores da clínica (`/api/faturamentos-medicos/indicadores`)", ["R clínica", "~R · escopo", NO, "R clínica", "R clínica", "~R · escopo"]),
@@ -217,6 +219,7 @@ MENU = [
     ("Clínicas", ["~Própria", NO, NO, NO, "!Sim", NO]),
     ("Opções · Configurações (aparência, Painel inicial, conta)", ["Sim", "Sim", NO, "Sim", "Sim", "~Sem senha/email"]),
     ("Opções · Monitoramento, eventos de segurança, sessões e auditoria de configurações", ["Sim", NO, NO, NO, "Sim", NO]),
+    ("Opções · Uso do sistema", [NO, NO, NO, NO, "!Sim", NO]),
     ("Tutoriais interativos", ["Sim", "Sim", "Sim", "Sim", "Sim", "Sim"]),
     ("Falar com o suporte · Deixe sua mensagem", ["Sim", "Sim", "~Só email", "Sim", "Sim", "Sim"]),
 ]

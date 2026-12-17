@@ -3313,6 +3313,39 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.ToTable("UserPrivacyPreferences", (string)null);
                 });
 
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.UsoSistemaContador", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("ClinicaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Dia")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Dia");
+
+                    b.HasIndex("ClinicaId", "Dia", "Chave")
+                        .IsUnique();
+
+                    b.ToTable("UsoSistemaContadores", (string)null);
+                });
+
             modelBuilder.Entity("HemodinksAPI.Domain.Models.UsuarioClinica", b =>
                 {
                     b.Property<int>("Id")
@@ -4555,6 +4588,17 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Navigation("Clinica");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HemodinksAPI.Domain.Models.UsoSistemaContador", b =>
+                {
+                    b.HasOne("HemodinksAPI.Domain.Models.Clinica", "Clinica")
+                        .WithMany()
+                        .HasForeignKey("ClinicaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinica");
                 });
 
             modelBuilder.Entity("HemodinksAPI.Domain.Models.UsuarioClinica", b =>

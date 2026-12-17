@@ -1,5 +1,5 @@
 -- Issue #184: logical integrity of an isolated, quiescent restored copy ONLY.
--- Schema contract: 20261215165544_AddJustificativaRecursoGlosa and the current EF model.
+-- Schema contract: 20261217194136_AddUsoSistemaContador and the current EF model.
 -- Run in a dedicated connection after setting SESSION_CONTEXT key
 -- Restore184ExpectedDatabase to the exact restored database name (nvarchar).
 -- Require database SELECT + VIEW DEFINITION. Execute with a client that exits on
@@ -32,7 +32,7 @@ BEGIN TRY
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
     DECLARE @currentSchema bit;
     EXEC sys.sp_executesql
-        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261215165544_AddJustificativaRecursoGlosa'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
+        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261217194136_AddUsoSistemaContador'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
         N'@valid bit OUTPUT', @valid = @currentSchema OUTPUT;
     IF COALESCE(@currentSchema, 0) <> 1
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
@@ -160,6 +160,7 @@ BEGIN TRY
 (N'FK_UserPrivacyPreferences_Users_ClinicaId_UserId', N'UserPrivacyPreferences', N'Users', N'ClinicaId,UserId', N'ClinicaId,Id'),
 (N'FK_Users_Clinicas_ClinicaId', N'Users', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_Users_Perfis_PerfilId', N'Users', N'Perfis', N'PerfilId', N'Id'),
+(N'FK_UsoSistemaContadores_Clinicas_ClinicaId', N'UsoSistemaContadores', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_UsuariosClinicas_Clinicas_ClinicaId', N'UsuariosClinicas', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_UsuariosClinicas_Perfis_PerfilId', N'UsuariosClinicas', N'Perfis', N'PerfilId', N'Id'),
 (N'FK_UsuariosClinicas_Users_UserId', N'UsuariosClinicas', N'Users', N'UserId', N'Id'),

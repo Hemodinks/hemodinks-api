@@ -52,6 +52,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Clínicas (`/api/platform/clinicas`) | R/U da própria + equipes | — | — | — | CRUD + troca | — |
 | Auditoria da plataforma | — | — | — | — | R | — |
 | Sessões ativas da plataforma | — | — | — | — | R | — |
+| Uso do sistema da plataforma (`/api/platform/uso-sistema`; só contagens agregadas por clínica e dia) | — | — | — | — | R | — |
 | Notificações da plataforma (`/api/platform/notificacoes`) | — | — | — | — | R/marcar lidas | — |
 | Usuários | CRUD | R/U próprio | R/U próprio limitado | R próprio | CRUD | R membros |
 | Resetar senha de terceiro | Sim | — | — | — | Sim | — |
@@ -67,6 +68,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Auditoria de pacientes (`/api/auditoria-clinica`) | R clínica | — | — | — | R clínica ativa | — |
 | Auditoria de configurações do usuário (`/api/auditoria-configuracoes`) | R clínica | — | — | — | R clínica ativa | — |
 | Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`) | C | C | — | C | C | C |
+| Registrar uso de telas e ações (`POST /api/uso-sistema/eventos`; só contagem agregada da clínica ativa, sem usuário) | C | C | — | C | C | C · com operador |
 | Ligar auditoria de alterações de pacientes e atendimentos | Sim | — | — | — | Sim · clínica ativa | — |
 | Faturamento médico | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
 | Indicadores da clínica (`/api/faturamentos-medicos/indicadores`) | R clínica | R · escopo | — | R clínica | R clínica | R · escopo |
@@ -140,6 +142,7 @@ O perfil `Equipe` possui um fluxo de autenticação próprio e não deve ser cri
 | Clínicas | Própria | — | — | — | Sim | — |
 | Opções · Configurações (aparência, Painel inicial, conta) | Sim | Sim | — | Sim | Sim | Sem senha/email |
 | Opções · Monitoramento, eventos de segurança, sessões e auditoria de configurações | Sim | — | — | — | Sim | — |
+| Opções · Uso do sistema | — | — | — | — | Sim | — |
 | Tutoriais interativos | Sim | Sim | Sim | Sim | Sim | Sim |
 | Falar com o suporte · Deixe sua mensagem | Sim | Sim | Só email | Sim | Sim | Sim |
 

@@ -258,6 +258,21 @@ public static partial class ApiServiceCollectionExtensions
                     });
             });
 
+            // Uso do sistema: o front junta os eventos e envia em lote (no máximo a cada ~30 s); o limite só barra automação.
+            options.AddPolicy(UsoSistemaEndpointExtensions.RateLimitPolicy, context =>
+            {
+                var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
+                var partitionKey = actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
+                    new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 20,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
             // #460: registrar/remover dispositivo para push; uso humano é raro, o limite só barra automação.
             options.AddPolicy(PushEndpointExtensions.RateLimitPolicy, context =>
             {
