@@ -122,6 +122,9 @@ public static partial class ApiServiceCollectionExtensions
         services.AddSingleton<HemodinksAPI.Application.Features.Push.IWebPushSender, VapidWebPushSender>();
         services.AddScoped<HemodinksAPI.Application.Features.Push.IAgendaPushNotifier, HemodinksAPI.Application.Features.Push.AgendaPushNotifier>();
         services.AddScoped<HemodinksAPI.Application.Features.Push.PushSubscriptionService>();
+        services.AddScoped<HemodinksAPI.Application.Features.UsoSistema.UsoSistemaService>();
+        services.AddSingleton<HemodinksAPI.Application.Features.UsoSistema.UsoSistemaRetencao>();
+        services.AddScoped<HemodinksAPI.Application.Features.UsoSistema.UsoSistemaPlatformQuery>();
         // "Deixe sua mensagem": email com anexos pelo mesmo SMTP e notificação de plataforma aos SuperAdmins.
         services.AddScoped<HemodinksAPI.Application.Data.ISupportDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<HemodinksAPI.Application.Features.Support.ISupportAttachmentValidator, SupportAttachmentValidator>();

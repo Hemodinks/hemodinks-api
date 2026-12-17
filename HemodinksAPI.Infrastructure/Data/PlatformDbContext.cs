@@ -14,6 +14,7 @@ namespace HemodinksAPI.Infrastructure.Data;
 /// </remarks>
 public sealed class PlatformDbContext : AppDbContext,
     IPlatformSessionMonitorDbContext,
+    IPlatformUsoSistemaDbContext,
     ISensitiveIdentityDbContext,
     ITemporaryAccessDbContext,
     IPlatformPasswordResetDbContext,
