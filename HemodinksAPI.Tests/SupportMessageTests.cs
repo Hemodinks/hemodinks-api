@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using HemodinksAPI.Api;
 using HemodinksAPI.Application.Features.Support;
 using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Exceptions;
@@ -162,6 +163,103 @@ public sealed class SupportMessageTests : ApiEndpointTestBase
     }
 
     [Fact]
+    public async Task Send_ProviderFailures_DoNotSpendSendQuota()
+    {
+        var sender = new RecordingSupportEmailSender { Failure = new InvalidOperationException("provedor fora") };
+        using var factory = NewFactory(sender);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, Clinica.DefaultSlug);
+        for (var i = 0; i < 6; i++) Assert.Equal(HttpStatusCode.ServiceUnavailable, await SendValidAsync(client));
+
+        sender.Failure = null;
+        for (var i = 0; i < 5; i++) Assert.Equal(HttpStatusCode.OK, await SendValidAsync(client));
+        using var limited = await client.PostAsync("/api/suporte/mensagens",
+            Form("duvida", "Pergunta", "Mensagem válida com tamanho suficiente."));
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.True(limited.Headers.RetryAfter?.Delta > TimeSpan.Zero);
+        Assert.Contains("rate_limited", await limited.Content.ReadAsStringAsync());
+        Assert.Equal(5, sender.Messages.Count);
+    }
+
+    [Fact]
+    public async Task Send_ProviderFailures_AreStillCappedByAttemptLimit()
+    {
+        var sender = new RecordingSupportEmailSender { Failure = new InvalidOperationException("provedor fora") };
+        using var factory = NewFactory(sender);
+        var beta = await SeedClinicaBetaAsync(factory);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, Clinica.DefaultSlug);
+        for (var i = 0; i < SupportEndpointExtensions.AttemptPermitLimit; i++)
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, await SendValidAsync(client));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await SendValidAsync(client));
+
+        // Outra identidade, em outra clínica, não é afetada.
+        sender.Failure = null;
+        using var doctor = factory.CreateClient();
+        await AuthenticateAsync(doctor, beta.Slug, "dra.beta@hemodinks.com");
+        Assert.Equal(HttpStatusCode.OK, await SendValidAsync(doctor));
+    }
+
+    [Fact]
+    public async Task Send_InvalidForms_StillSpendSendQuota()
+    {
+        var sender = new RecordingSupportEmailSender();
+        using var factory = NewFactory(sender);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, Clinica.DefaultSlug);
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/suporte/mensagens",
+                Form("duvida", "Assunto válido", "curta"))).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, await SendValidAsync(client));
+        Assert.Empty(sender.Messages);
+    }
+
+    [Fact]
+    public void Quota_ReopensAfterWindow_AndLateReleaseDoesNotLeakIntoNewWindow()
+    {
+        var clock = new ManualClock();
+        var quota = new SupportMessageQuota(clock);
+        var old = quota.TryReserve("user:1", out _)!;
+        for (var i = 1; i < SupportMessageQuota.PermitLimit; i++) Assert.NotNull(quota.TryReserve("user:1", out _));
+        Assert.Null(quota.TryReserve("user:1", out var wait));
+        Assert.Equal(SupportMessageQuota.Window, wait);
+        Assert.NotNull(quota.TryReserve("user:2", out _));
+
+        clock.Now += SupportMessageQuota.Window;
+        for (var i = 0; i < SupportMessageQuota.PermitLimit; i++) Assert.NotNull(quota.TryReserve("user:1", out _));
+        old.Release();
+        Assert.Null(quota.TryReserve("user:1", out _));
+    }
+
+    [Fact]
+    public void Quota_ReleaseIsIdempotent_AndConcurrentReservationsRespectLimit()
+    {
+        var quota = new SupportMessageQuota(new ManualClock());
+        var granted = new System.Collections.Concurrent.ConcurrentBag<SupportMessageQuota.Reservation>();
+        Parallel.For(0, 100, _ => { if (quota.TryReserve("user:1", out var _) is { } item) granted.Add(item); });
+        Assert.Equal(SupportMessageQuota.PermitLimit, granted.Count);
+
+        var first = granted.First();
+        first.Release();
+        first.Release();
+        Assert.NotNull(quota.TryReserve("user:1", out _));
+        Assert.Null(quota.TryReserve("user:1", out _));
+    }
+
+    private static async Task<HttpStatusCode> SendValidAsync(HttpClient client)
+    {
+        using var response = await client.PostAsync("/api/suporte/mensagens",
+            Form("duvida", "Pergunta", "Mensagem válida com tamanho suficiente."));
+        return response.StatusCode;
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact]
     public async Task Send_RejectsPatient_WithoutEmail()
     {
         var sender = new RecordingSupportEmailSender();
@@ -294,7 +392,7 @@ public sealed class SupportMessageTests : ApiEndpointTestBase
     private sealed class RecordingSupportEmailSender : ISupportEmailSender
     {
         public List<SupportEmailMessage> Messages { get; } = [];
-        public Exception? Failure { get; init; }
+        public Exception? Failure { get; set; }
 
         public Task SendAsync(SupportEmailMessage message, CancellationToken cancellationToken)
         {
