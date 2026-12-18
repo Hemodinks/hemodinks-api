@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using HemodinksAPI.Application.Async;
 using HemodinksAPI.Application.Authorization;
+using HemodinksAPI.Application.Features.Cbhpm.Queries;
 using HemodinksAPI.Application.Features.Common;
 using HemodinksAPI.Application.Features.Faturamentos.Queries;
 using HemodinksAPI.Application.Features.Pacientes.Queries;
@@ -25,6 +26,11 @@ internal static class FileExportSnapshotBuilder
     private static readonly HashSet<string> BillingFilters = new(StringComparer.OrdinalIgnoreCase)
     {
         "search", "tipoCirurgia", "statusCirurgia", "medico", "convenio", "procedimento", "competenciaInicio", "competenciaFinal"
+    };
+    private static readonly string[] CbhpmColumns = ["Codigo", "Procedimento", "Porte", "Custo operacional", "Valor referencia"];
+    private static readonly HashSet<string> CbhpmFilters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "search", "codigo", "procedimento", "porte", "sortBy", "sortDirection"
     };
 
     internal static void EnsureQueueLimit(FileExportQueueMessage message)
@@ -97,6 +103,49 @@ internal static class FileExportSnapshotBuilder
                 throw new BusinessRuleException("Os dados mudaram durante a exportacao. Solicite novamente.");
         }
     }
+
+    // #567: CBHPM is a public reference table (no ClinicaId), captured with the same filters as its listing.
+    internal static async Task<FileExportQueueMessage> CaptureCbhpmAsync(ISender sender, FileExportQueueMessage message,
+        CancellationToken ct)
+    {
+        if (message.Filters.Keys.Any(key => !CbhpmFilters.Contains(key)))
+            throw new BusinessRuleException("Filtro nao suportado para esta exportacao. Use os mesmos filtros da listagem, sem paginacao.");
+        string? Get(string key) => message.Filters.FirstOrDefault(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
+        var sortBy = Get("sortBy")?.ToLowerInvariant();
+        if (sortBy != null && sortBy is not ("codigo" or "procedimento" or "porte" or "valorreferencia"))
+            throw new BusinessRuleException("Ordenacao de exportacao invalida.");
+        var direction = Get("sortDirection")?.ToLowerInvariant();
+        if (direction != null && direction is not ("asc" or "desc"))
+            throw new BusinessRuleException("Direcao de ordenacao invalida. Use asc ou desc.");
+        // The listing defaults to descending; an export reads in code order unless asked otherwise.
+        direction ??= "asc";
+        var rows = new List<string?[]>();
+        var seen = new HashSet<int>();
+        int? expectedCount = null;
+        for (var page = 1; ; page++)
+        {
+            var result = await sender.Send(new GetCbhpmGeralQuery
+            {
+                Page = page, PageSize = 100, Search = Get("search"), Codigo = Get("codigo"),
+                Procedimento = Get("procedimento"), Porte = Get("porte"), SortBy = sortBy, SortDirection = direction
+            }, ct);
+            expectedCount ??= result.TotalItems;
+            if (result.TotalItems > MaxRecords) throw TooLarge();
+            if (result.TotalItems != expectedCount || result.Items.Any(item => !seen.Add(item.Id)))
+                throw new BusinessRuleException("Os dados mudaram durante a exportacao. Solicite novamente.");
+            rows.AddRange(result.Items.Select(ToCbhpmRow));
+            message = message with { Snapshot = new FileExportSnapshot(CbhpmColumns, rows, rows.Count, []) };
+            EnsureQueueLimit(message);
+            if (rows.Count == expectedCount) return message;
+            if (result.Items.Count == 0 || rows.Count > expectedCount || rows.Count >= MaxRecords)
+                throw new BusinessRuleException("Os dados mudaram durante a exportacao. Solicite novamente.");
+        }
+    }
+
+    private static string?[] ToCbhpmRow(CbhpmGeralDto item) =>
+    [
+        item.Codigo, item.Procedimento, item.Porte, Money(item.CustoOperacional), Money(item.ValorReferencia)
+    ];
 
     private static string?[] ToRow(PacienteDto p) =>
     [

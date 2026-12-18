@@ -75,7 +75,11 @@ public sealed class ClinicAuditTrailTests : ApiEndpointTestBase
         {
             resource = "pacientes", format = "xlsx", filters = new Dictionary<string, string?> { ["search"] = PatientCpf }
         })).StatusCode);
-        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/exports/", new { resource = "cbhpm", format = "xlsx" })).StatusCode);
+        // #567: CBHPM now carries its rows; the full seeded table exceeds the queue limit, so filter it.
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/exports/", new
+        {
+            resource = "cbhpm", format = "xlsx", filters = new Dictionary<string, string?> { ["codigo"] = "1.01.01.01-2" }
+        })).StatusCode);
 
         Assert.True((await DeleteWithMotivoAsync(client, $"/api/pacientes/{id}", "Duplicado")).IsSuccessStatusCode);
 

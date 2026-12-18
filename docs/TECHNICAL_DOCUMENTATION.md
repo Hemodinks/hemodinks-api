@@ -146,6 +146,7 @@ flowchart LR
 
 - endpoint `POST /api/exports` (`pacientes`, `faturamentos-medicos`, `cbhpm`)
 - a API monta o snapshot no servidor com as mesmas queries e escopo do perfil (`FileExportSnapshotBuilder`)
+- CBHPM (tabela de referencia, sem `ClinicaId`) usa os filtros da listagem (`search`, `codigo`, `procedimento`, `porte`, `sortBy`, `sortDirection`); a tabela inteira passa do limite e e recusada
 - a fila `FileExportQueueName` entrega o snapshot a `GenerateFileExport` no `HemodinksAPI.Workers`
 - as telas do front tambem exportam no navegador os dados ja filtrados pela API
 

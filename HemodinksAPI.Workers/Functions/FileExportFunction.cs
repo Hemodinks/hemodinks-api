@@ -226,6 +226,8 @@ public class FileExportFunction
             yield return job.Snapshot.Columns.Select(column => (string?)column).ToArray();
             foreach (var row in job.Snapshot.Rows) yield return row;
         }
+        // #567: CBHPM is a reference table; surgery-type totals do not apply.
+        if (job.Resource.Equals("cbhpm", StringComparison.OrdinalIgnoreCase)) yield break;
         yield return ["Totais por tipo de cirurgia"];
         yield return ["Tipo cirurgia", "Quantidade", "Honorarios cirurgiao", "Honorarios auxiliares", "Repasse medico", "Valor glosa"];
         foreach (var total in job.Snapshot.Totals)
