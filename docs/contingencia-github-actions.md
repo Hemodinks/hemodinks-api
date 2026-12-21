@@ -76,7 +76,7 @@ O mesmo vale para a homologação: o `publish-homologation` só roda pelo própr
 - auditoria NuGet;
 - build Release;
 - `Test-Migrations.ps1 -NoBuild`;
-- testes nas duas partes de `scripts/ci_test_shards.py`, com o mesmo filtro e o TRX;
+- testes em todas as partes de `scripts/ci_test_shards.py` (três desde 21/12/2026), com o mesmo filtro e o TRX;
 - `check_coverage.py`;
 - `check-test-results.py --suite api`.
 

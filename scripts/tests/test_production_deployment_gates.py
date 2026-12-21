@@ -170,7 +170,7 @@ class ReleaseReuseWorkflowTests(unittest.TestCase):
         # O portao so grava a prova depois de exigir as duas partes de teste verdes e o resultado combinado.
         self.assertIn("    needs: [scope, build-test-part]\n", steps)
         self.assertIn('if [ "$PARTS_RESULT" != "success" ]; then', steps)
-        for earlier in ("      - name: Require both test parts", "      - name: Require critical SQL tests and zero silent skips",
+        for earlier in ("      - name: Require all test parts", "      - name: Require critical SQL tests and zero silent skips",
                         "      - name: Test result gate regressions"):
             with self.subTest(step=earlier.strip()):
                 self.assertLess(steps.index(earlier), record)

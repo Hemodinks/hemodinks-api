@@ -60,11 +60,12 @@ jobs:
       contents: read
     uses: ./.github/workflows/login-e2e.yml
 
-  # Duas partes paralelas com filtros complementares (scripts/ci_test_shards.py): cada teste roda exatamente
+  # Tres partes paralelas com filtros complementares (scripts/ci_test_shards.py): cada teste roda exatamente
   # uma vez. As verificacoes sem .NET e a auditoria/migrations rodam so na parte 1. Nenhuma parte e o check
-  # obrigatorio: o portao "Build and test" abaixo exige as duas e avalia o resultado combinado.
+  # obrigatorio: o portao "Build and test" abaixo exige todas e avalia o resultado combinado.
+  # Mudou o numero de partes: matriz, nome do job e PARTS em ci_test_shards.py (test_ci_test_shards confere).
   build-test-part:
-    name: Build and test (${{ matrix.part }}/2)
+    name: Build and test (${{ matrix.part }}/3)
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.run_tests != 'false' }}
     runs-on: ubuntu-latest
@@ -72,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
 
     steps:
       - name: Checkout
@@ -239,7 +240,7 @@ jobs:
           filter="$(python3 -B scripts/ci_test_shards.py "$TEST_PART")"
           dotnet test ./HemodinksAPI.slnx --configuration Release --no-build --filter "$filter" --timeout 20m --verbosity normal --report-xunit-trx --report-xunit-trx-filename "test-results-$TEST_PART.trx" --results-directory ./TestResults --coverlet --coverlet-output-format cobertura --coverlet-exclude-by-file "**/Migrations/*.cs"
 
-      # Nome com a parte: os relatorios das duas partes vao para a mesma pasta no portao e nao podem se sobrescrever.
+      # Nome com a parte: os relatorios das partes vao para a mesma pasta no portao e nao podem se sobrescrever.
       - name: Name coverage reports by part
         if: always()
         env:
@@ -262,7 +263,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Check obrigatorio na main. Passa so com as duas partes verdes e o resultado combinado aprovado:
+  # Check obrigatorio na main. Passa so com todas as partes verdes e o resultado combinado aprovado:
   # zero falhas/ignorados, IDs unicos (sem teste repetido entre partes), testes SQL criticos e pisos de cobertura.
   build-test:
     name: Build and test
@@ -272,7 +273,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Require both test parts
+      - name: Require all test parts
         env:
           PARTS_RESULT: ${{ needs.build-test-part.result }}
         run: |
@@ -286,7 +287,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download test results of both parts
+      - name: Download test results of all parts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: test-results-part-*
@@ -304,7 +305,16 @@ jobs:
         run: python3 -B -m unittest discover -s scripts/tests -p test_test_results_gate.py -v
 
       - name: Require critical SQL tests and zero silent skips
-        run: python3 -B scripts/check-test-results.py --suite api TestResults/test-results-1.trx TestResults/test-results-2.trx
+        # Um TRX por parte: uma parte que nao publicou resultado reprova aqui, em vez de sumir em silencio.
+        run: |
+          shopt -s nullglob
+          files=(TestResults/test-results-*.trx)
+          parts="$(python3 -B scripts/ci_test_shards.py --parts)"
+          if [ "${#files[@]}" -ne "$parts" ]; then
+            echo "::error::Esperados $parts TRX (um por parte), encontrados ${#files[@]}."
+            exit 1
+          fi
+          python3 -B scripts/check-test-results.py --suite api "${files[@]}"
 
       # #278: prova, para o push na main, de que esta arvore exata passou. So depois de todos os testes.
       - name: Record tested tree for Publish Production
