@@ -55,6 +55,10 @@ for t in "${script_tests[@]}"; do
   if [ "$t" = test_production_deployment_gates.py ] && ! command -v jq >/dev/null 2>&1; then
     NOT_REPRODUCED+=("$t (precisa de jq)"); continue
   fi
+  # jq do Windows grava CRLF e os scripts de deploy comparam a saida dele: falharia sem defeito real.
+  if [ "$t" = test_production_deployment_gates.py ] && jq -rn '"a"' | od -c | grep -q '\\r'; then
+    NOT_REPRODUCED+=("$t (jq com CRLF: use um jq que rode com -b)"); continue
+  fi
   echo "-- $t"
   "${PY[@]}" -B -m unittest discover -s scripts/tests -p "$t"
 done

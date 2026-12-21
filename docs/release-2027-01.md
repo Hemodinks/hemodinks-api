@@ -1,0 +1,137 @@
+# Release de janeiro/2027: plano
+
+Escrito em 21/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
+**Nada foi publicado desde 10/12/2026.** Data prevista: por volta de 10/01/2027, fora do horário de uso.
+
+| | Em produção hoje | A publicar |
+| --- | --- | --- |
+| API | `a94bde3` | `developer` de 21/12 = `097997d`, que ainda precisa chegar à `main` (hoje `05117c9`) |
+| Front | `795afd2` | `developer` = `7315ad7`, pelo PR hemodinks-front#459 |
+
+O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md).
+Para conferir o que entra, rode `python3 -B scripts/release_checklist.py` (o workflow *Checklist do release* só
+pode ser disparado pelo GitHub depois de chegar à `main`).
+
+Ordem: **API primeiro, front logo em seguida, na mesma janela.**
+
+## O que entra
+
+Tudo do plano de 16/12 (glosa, pendências, motivos de glosa, WhatsApp, e-mail de contato, pago x combinado, carta de
+recurso, extrato do médico, importação de pacientes, senha de quem tem cadastro em mais de uma clínica) e mais:
+
+- **Uso do sistema** (#566 e hemodinks-front#476/#477): contagem diária e agregada de telas e ações por clínica, sem
+  usuário e sem conteúdo; só o SuperAdministrador lê, em Opções. Migration `AddUsoSistemaContador`.
+- **Exportação CBHPM pela fila** (#568, fecha #567) e exportação da tabela em PDF e planilha (hemodinks-front#481,
+  fecha #479). Muda o worker `GenerateFileExport`.
+- E-mail: falha do provedor não gasta mais a cota de envio (#565).
+- Front: tutoriais guiados de todas as telas (#478), cidade em destaque no clima (#480), testes e acessibilidade
+  (#482 a #485). Nenhum desses muda contrato com a API.
+- Operação, sem efeito em produção: checklist do release (#570), ensaio local de restauração (#571), CI em três
+  partes (#569, #572, #573).
+- Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
+  #442, #454, #457, #460, #479 e #518.
+
+Dependências entre os repositórios: o front novo chama `/api/uso-sistema/eventos` e a exportação CBHPM; com a API
+antiga, essas chamadas falham. Por isso a API vai antes e, se ela voltar, o front volta junto.
+
+## Migrations
+
+Produção termina em `20261207183638_AddInscricoesPush`. Entram 8, nenhuma destrutiva no `Up`:
+
+| Migration | O que faz no `Up` |
+| --- | --- |
+| `20261211112515_AddPrazoRecursoGlosa` | 3 datas anuláveis em `FaturamentosMedicos`, prazo anulável em `Convenios`, índice não único |
+| `20261211123307_AddPendenciasCirurgia` | 3 colunas NOT NULL com default em `ConfiguracoesSistema` |
+| `20261211150352_AddMotivosGlosa` | tabela `MotivosGlosa` com motivos iniciais por clínica, 2 colunas anuláveis, FKs e índice único só na tabela nova |
+| `20261211171848_AddMensagensWhatsapp` | 3 colunas anuláveis em `ConfiguracoesSistema` |
+| `20261211214514_AddEmailContatoPaciente` | coluna anulável em `Pacientes`, preenchida com o e-mail real do usuário (exceto `@hemodinks.local`) |
+| `20261215134015_AddValorCombinado` | percentual anulável em `Convenios`; modelo de cálculo NOT NULL com default 0 em `ConfiguracoesSistema` |
+| `20261215165544_AddJustificativaRecursoGlosa` | texto anulável em `MotivosGlosa` |
+| `20261217194136_AddUsoSistemaContador` (nova) | tabela `UsoSistemaContadores` (vazia), FK para `Clinicas`, índice único por clínica, dia e chave |
+
+- A API antiga funciona com o schema novo (ensaiado abaixo), então o rollback da API não exige desfazer o banco.
+- Pode haver bloqueio curto de escrita em `FaturamentosMedicos` e `Pacientes`, proporcional ao volume, que não foi
+  medido. A migration nova só cria uma tabela vazia e não muda esse risco.
+- As exigências de OPME e documento chegam desligadas em todas as clínicas.
+- `AddMotivosGlosa` exige a clínica de `Id = 1` (criada pelo seed).
+- Marcadores de schema (`ValidateRestoredDatabase.sql`, `RestoreDatabaseIntegrityTests`, issue #184) conferem com
+  a última migration.
+- Configuração nova (variáveis, secrets, appsettings): nenhuma no diff.
+
+## Ensaio local (21/12/2026)
+
+Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e dados
+fictícios, **do commit em produção (`a94bde3`) para a `developer` de 21/12 (`097997d`)**, com a API antiga no ar
+durante a migração, como em produção:
+
+| Passo | Resultado |
+| --- | --- |
+| Base criada e semeada pela API em produção | 10/10 |
+| SchemaGuard antes / depois, com usuário de runtime restrito | código 10 / código 0, como esperado |
+| Bundle com as 8 migrations | aplicado em 9 s (base pequena; não mede o tempo no Azure); a API antiga seguiu respondendo |
+| Script idempotente de novo | sem erro; histórico com 33 migrations |
+| Backup, restore, `CHECKDB` e `ValidateRestoredDatabase.sql` (`scripts/local/ensaiar-restauracao.sh`) | 144 verificações, 0 violações, 56 tabelas iguais à origem |
+| `release_rehearsal.py verify` na API nova | 27/27, inclui isolamento entre clínicas e MFA |
+| Uso do sistema na API nova | registrar evento 204; SuperAdmin lê o resumo (200); admin de clínica recebe 403 |
+| Tabela CBHPM e e-mail de contato na API nova | 200; contato gravado |
+| API antiga sobre o schema novo (rollback) | login, ler, salvar e criar paciente sem erro; salvar pela API antiga preserva o e-mail de contato; clínica B recebe 404 no paciente da A |
+
+Não coberto: tempo e bloqueios no Azure SQL, workers, deploy e New Relic.
+
+## Antes do dia
+
+- [x] Ensaio local com as 8 migrations (acima).
+- [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
+- [ ] Conferir o PITR em produção (7 dias).
+- [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano.
+- [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
+      Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.
+- [ ] Opcional, só leitura em produção: `SELECT COUNT(*) FROM Clinicas WHERE Id = 1;` (esperado 1) e o volume de
+      `Pacientes` e `FaturamentosMedicos`.
+
+## No dia
+
+1. Conferir que a `main` da API é o commit do merge acima, que o *Publish Production* do push dele terminou verde, que
+   o hemodinks-front#459 está verde e que o PITR segue ativo.
+2. **API:** Actions -> *Publish Production*, branch `main`, `deploy_to_azure` marcado. Aprovar o environment
+   `production` em cada job que pedir (migrations, API, workers).
+3. Conferir o smoke do pipeline e rodar `python3 -I scripts/smoke_pos_deploy.py` (espera até 3 min o banco
+   acordar). Se algo falhar, parar aqui: o front antigo continua funcionando com a API nova.
+4. **Front:** merge do hemodinks-front#459. Publica sozinho.
+5. Rodar `scripts/smoke_pos_deploy.py` de novo (agora confere o front novo) e os itens manuais abaixo.
+6. Conferir os marcadores no New Relic e pedir aos usuários que recarreguem as abas abertas.
+
+## Smoke manual
+
+Login com e sem MFA, em desktop e celular, e com dados de teste:
+
+- [ ] Opções > Uso do sistema (SuperAdmin): abre, ordena e pagina; com outro perfil a aba não aparece;
+- [ ] consulta CBHPM: exportar em PDF e em planilha, com a logo da clínica;
+- [ ] editar um paciente: e-mail de contato aparece e continua depois de salvar;
+- [ ] glosa: data, prazo, motivo e aviso no Painel; carta de recurso com a logo;
+- [ ] Faturamento: A receber, indicadores por convênio, pago x combinado e extrato do médico;
+- [ ] prévia da conciliação e da importação de pacientes, **sem confirmar**;
+- [ ] pendências antes da cirurgia; mensagem de WhatsApp e "Adicionar à minha agenda";
+- [ ] "Repetir cirurgia" abre o formulário preenchido, **sem salvar**;
+- [ ] um tutorial avança até o fim com a voz gravada; card do clima com a cidade em destaque.
+
+## Rollback
+
+- **API:** workflow *Roll back Production API*. Volta para `a94bde3`, a revisão ativa hoje. Não rodar `Down` (apaga
+  as colunas e tabelas novas com os dados) nem republicar o commit antigo: o SchemaGuard dele recusa o banco mais
+  novo.
+- **Workers:** não voltam junto. A única mudança (#568) só vale para exportação CBHPM, que a API antiga não pede.
+- **Se a API voltar, o front volta também** (revert na `main` do front): o front novo com a API antiga mostra erro
+  nas telas novas e pode dizer que salvou glosa e e-mail de contato sem gravá-los.
+- **Só o front com problema:** reverter o front e manter a API.
+- Clínica criada durante um rollback da API nasce sem os motivos de glosa iniciais; conferir depois.
+- **Banco:** PITR só para corrupção de dados. O ensaio real no Azure ainda não foi feito (#206).
+
+## Riscos aceitos
+
+Os do plano de 16/12 continuam valendo (telefone fixo pede correção ao editar, conciliação e importação testadas só
+com arquivos fictícios, migrations sem passar pela homologação, quem tem cadastro em mais de uma clínica pode precisar
+redefinir a senha uma vez, exigências de OPME/documento cobradas na próxima edição). Novos:
+
+- A contagem de uso começa vazia no dia do release; o resumo só fica útil depois de alguns dias.
+- O workflow mensal do ZAP e o checklist do release só passam a rodar pelo GitHub depois do merge na `main`.

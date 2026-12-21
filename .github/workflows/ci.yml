@@ -139,6 +139,10 @@ jobs:
         if: matrix.part == 1
         run: python3 -B -m unittest discover -s scripts/tests -p test_release_checklist.py -v
 
+      - name: Test post-deploy smoke rules
+        if: matrix.part == 1
+        run: python3 -B -m unittest discover -s scripts/tests -p test_smoke_pos_deploy.py -v
+
       # Imagem SQL Server + Full-Text em cache, chaveada pelo Dockerfile: so e reconstruida quando ele muda.
       - name: Restore SQL Server image cache
         id: sqlserver-cache

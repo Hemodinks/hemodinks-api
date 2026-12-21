@@ -91,6 +91,8 @@ scripts/local/validar-como-ci.sh --sem-cobertura  # sem o coletor de cobertura
 - Resultados ficam em `TestResults/local-ci/`. O valor da connection string nunca é impresso.
 - Sem `jq` ou `shellcheck` na máquina, o teste dos scripts de deploy e o lint deles são pulados e listados no aviso
   final ("não reproduzido localmente"): esses ficam só no CI. Não instale ferramenta nova só para isso.
+  O `jq` do Windows grava CRLF e faria esses testes falharem sem defeito real: o script também os pula nesse caso.
+  Quem já tem o `jq` pode chamá-lo por um atalho com `-b` (saída com LF); assim os 50 testes passam no Windows.
 - Ficam de fora os jobs que dependem do GitHub ou do navegador: o E2E de login (`login-e2e.yml`, gate próprio), o
   `Decide test scope`, o CodeQL e o GitGuardian.
 

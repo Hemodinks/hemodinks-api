@@ -1,5 +1,7 @@
 # Segundo release de dezembro/2026: plano
 
+> **Obsoleto (21/12/2026):** a janela foi adiada para janeiro. Use [release-2027-01.md](release-2027-01.md).
+
 Refeito em 16/12/2026. Substitui a versão de 15/12, que previa 5 migrations e o commit `2fd6abb`.
 **Nada foi publicado.** Janela: da noite de 21/12 até 23/12/2026.
 
