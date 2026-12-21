@@ -305,13 +305,27 @@ jobs:
         run: python3 -B -m unittest discover -s scripts/tests -p test_test_results_gate.py -v
 
       - name: Require critical SQL tests and zero silent skips
-        # Um TRX por parte: uma parte que nao publicou resultado reprova aqui, em vez de sumir em silencio.
+        # Exatamente um TRX por parte, com o numero dela no nome: uma parte que nao publicou resultado (ou um TRX
+        # a mais) reprova aqui, em vez de sumir em silencio.
         run: |
           shopt -s nullglob
-          files=(TestResults/test-results-*.trx)
+          found=(TestResults/test-results-*.trx)
           parts="$(python3 -B scripts/ci_test_shards.py --parts)"
-          if [ "${#files[@]}" -ne "$parts" ]; then
-            echo "::error::Esperados $parts TRX (um por parte), encontrados ${#files[@]}."
+          if ! [[ "$parts" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Numero de partes invalido: $parts."
+            exit 1
+          fi
+          files=()
+          for part in $(seq 1 "$parts"); do
+            file="TestResults/test-results-$part.trx"
+            if [ ! -f "$file" ]; then
+              echo "::error::Falta o TRX da parte $part ($file)."
+              exit 1
+            fi
+            files+=("$file")
+          done
+          if [ "${#found[@]}" -ne "$parts" ]; then
+            echo "::error::Esperados $parts TRX (test-results-1..$parts.trx), encontrados ${#found[@]}."
             exit 1
           fi
           python3 -B scripts/check-test-results.py --suite api "${files[@]}"
