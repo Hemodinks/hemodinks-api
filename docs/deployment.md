@@ -244,6 +244,11 @@ az containerapp registry set \
 
 ### Deploy pelo GitHub Actions
 
+Antes de promover `developer` para `main`, rode o workflow manual `Checklist do release` (`release-checklist.yml`)
+ou, localmente, `python3 -B scripts/release_checklist.py`. Ele so le e lista, para API e front, os PRs que vao subir,
+as issues que fecham, as migrations novas (com alerta de Drop/Rename/AlterColumn no `Up`), os arquivos sensiveis ao
+deploy que mudaram e se os marcadores de schema ja citam a ultima migration.
+
 O workflow `Publish Production` (`publish-container.yml`) sempre publica a imagem da API no GHCR em push para `main`.
 O deploy no Azure exige execucao manual na `main` com `deploy_to_azure=true`: o job `migrate-production`
 (environment `production`, com aprovacao) aplica o bundle uma unica vez e so depois `deploy-api` troca o trafego
