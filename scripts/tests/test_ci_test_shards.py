@@ -34,6 +34,21 @@ class ShardFilterTests(unittest.TestCase):
         for f in filters:
             self.assertFalse(matches(f, "HemodinksAPI.Tests.LoginBrowserTests.Browser_UsesRealApi"))
 
+    def test_listed_part_filter_takes_only_its_own_classes(self):
+        lists = shards.listed_parts()
+        for part, own in lists.items():
+            f = shards.test_filter(part, lists)
+            for other, classes in lists.items():
+                for name in classes:
+                    self.assertEqual(other == part, matches(f, f"{name}.Metodo"), (part, name))
+            self.assertFalse(matches(f, "HemodinksAPI.Tests.ClasseNova.Teste"), part)
+
+    def test_gate_requires_one_named_trx_per_part(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn('--report-xunit-trx-filename "test-results-$TEST_PART.trx"', workflow)
+        self.assertIn('file="TestResults/test-results-$part.trx"', workflow)
+        self.assertIn('for part in $(seq 1 "$parts"); do', workflow)
+
     def test_parts_match_the_ci_matrix(self):
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         matrix = re.search(r"part: \[([0-9, ]+)\]", workflow).group(1)
