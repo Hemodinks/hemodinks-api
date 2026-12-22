@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using HemodinksAPI.Application.Authentication;
 using HemodinksAPI.Application.Features.Support;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ namespace HemodinksAPI.Api;
 public static class SupportEndpointExtensions
 {
     public const string RateLimitPolicy = "SupportMessages";
+    public const int AttemptPermitLimit = 20;
 
     // 3 anexos somando até 10 MB, mais os campos de texto e o envelope multipart.
     private const long MaxRequestBodyBytes = SupportLimits.MaxTotalAttachmentBytes + 512 * 1024;
@@ -40,10 +42,18 @@ public static class SupportEndpointExtensions
         platform.MapPost("/marcar-lidas", MarkPlatformNotificationsRead).WithName("MarkPlatformNotificationsRead");
     }
 
+    // Mesma identidade no teto de tentativas e na cota de envios.
+    internal static string RateLimitKey(HttpContext context)
+    {
+        var actor = context.User.FindFirst(GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
+        return actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
+    }
+
     private static Task<IResult> SendMessage(
         HttpRequest request,
         ClaimsPrincipal principal,
         IMediator mediator,
+        SupportMessageQuota quota,
         ILogger<Program> logger,
         CancellationToken cancellationToken)
     {
@@ -52,6 +62,12 @@ public static class SupportEndpointExtensions
             var user = principal.ToCurrentUserContext() ?? throw new UnauthorizedAccessException("Usuario autenticado invalido");
             // Recusa o paciente antes de ler o formulário (até ~10 MB de anexos).
             if (user.IsPaciente) throw new UnauthorizedAccessException("Sem permissao para acessar este recurso");
+            var reservation = quota.TryReserve(RateLimitKey(request.HttpContext), out var retryAfter);
+            if (reservation == null)
+            {
+                RateLimitResponse.LogAuthenticatedRejection(request.HttpContext);
+                return RateLimitResponse.Result(request.HttpContext, retryAfter);
+            }
             if (!request.HasFormContentType) return Results.BadRequest(new { message = "Envie o formulário da mensagem." });
             IFormCollection form;
             try
@@ -73,6 +89,8 @@ public static class SupportEndpointExtensions
             }
             catch (SupportEmailUnavailableException)
             {
+                // Envio não confirmado pelo provedor: a tentativa não gasta a cota (só o teto de tentativas).
+                reservation.Release();
                 return Results.Json(
                     new { message = "Não foi possível enviar a mensagem agora. Tente novamente em alguns minutos." },
                     statusCode: StatusCodes.Status503ServiceUnavailable);

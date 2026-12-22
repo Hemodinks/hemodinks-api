@@ -114,6 +114,19 @@ recria, nao cria do zero.
 `--email-mailhog` uma vez: a escolha fica no container e as proximas recriacoes a mantem. Os e-mails (reset de senha,
 convites, avisos) aparecem em http://localhost:8025.
 
+## Ensaiar restauracao de backup
+
+```bash
+scripts/local/ensaiar-restauracao.sh            # HemodinksDBDev do hemodinks-sqlserver-dev
+scripts/local/ensaiar-restauracao.sh --manter   # deixa a copia e o .bak para inspecao
+```
+
+Faz `BACKUP ... COPY_ONLY WITH CHECKSUM` do banco local, restaura num SQL Server descartavel sem rede como
+`restore184-ensaio-<data>`, roda `RESTORE VERIFYONLY`, `DBCC CHECKDB` e `scripts/ValidateRestoredDatabase.sql`
+(contrato da #184), compara a ultima migration e as contagens por tabela com a origem e mostra o tempo de cada etapa.
+Apaga o container e o backup no final. Custo zero; nao substitui o ensaio PITR real (#206). So banco local: nunca
+aponte para producao.
+
 ## Testar login
 
 ```powershell

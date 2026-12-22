@@ -20,6 +20,21 @@ public sealed class LogSanitizationTests
     public void Clean_ReplacesLineBreaksAndControlCharacters(string? value, string expected) =>
         Assert.Equal(expected, LogSanitizer.Clean(value));
 
+    // Logs de usuário (CreateUserCommandHandler, GetUserByEmailQueryHandler) só levam o e-mail por MaskEmail:
+    // a parte local nunca aparece além da primeira letra. Os alertas cs/exposure-of-sensitive-information
+    // desses logs foram dispensados com base nesta regra.
+    [Theory]
+    [InlineData("maria.silva@exemplo.com", "m***@exemplo.com")]
+    [InlineData("  Joao@Clinica.com.br ", "J***@Clinica.com.br")]
+    [InlineData("a@b.c", "a***@b.c")]
+    [InlineData("sem-arroba", "***")]
+    [InlineData("@dominio.com", "***")]
+    [InlineData("usuario@", "***")]
+    [InlineData("   ", "")]
+    [InlineData(null, "")]
+    public void MaskEmail_KeepsOnlyFirstLetterAndDomain(string? email, string expected) =>
+        Assert.Equal(expected, HemodinksAPI.Application.Security.SensitiveDataMasking.MaskEmail(email));
+
     [Fact]
     public async Task ExceptionMiddleware_LogsPathWithoutLineBreaks()
     {
