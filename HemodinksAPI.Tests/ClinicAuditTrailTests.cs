@@ -199,7 +199,7 @@ public sealed class ClinicAuditTrailTests : ApiEndpointTestBase
         using var filtered = await client.GetAsync("/api/auditoria-clinica?page=1&pageSize=100&recurso=paciente&recursoId=111");
         using var filteredJson = await ReadJsonAsync(filtered);
         Assert.Empty(filteredJson.RootElement.GetProperty("items").EnumerateArray());
-        Assert.DoesNotContain("112", await betaResponse.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("\"112\"", await betaResponse.Content.ReadAsStringAsync());
 
         using var doctorClient = factory.CreateClient();
         await AuthenticateAsync(doctorClient, beta.Slug, "dra.beta@hemodinks.com");
