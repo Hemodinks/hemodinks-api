@@ -27,7 +27,8 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
 - Front: tutoriais guiados de todas as telas (#478), cidade em destaque no clima (#480), testes e acessibilidade
   (#482 a #485). Nenhum desses muda contrato com a API.
 - Operação, sem efeito em produção: checklist do release (#570), ensaio local de restauração (#571), CI em três
-  partes (#569, #572, #573).
+  partes (#569, #572, #573), portão com um TRX por parte (#574), este plano e a conferência pós-publicação (#575),
+  testes instáveis de auditoria (#577) e YamlDotNet 18.1.2 só no AppHost (#578). Checklist de 22/12: 14 PRs na API.
 - Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
   #442, #454, #457, #460, #479 e #518.
 
