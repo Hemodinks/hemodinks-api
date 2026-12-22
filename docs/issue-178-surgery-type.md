@@ -24,6 +24,9 @@ O snapshot é capturado durante a requisição, limitado a 1.000 registros e
 sem enfileirar arquivo parcial. Alterações de contagem/duplicidade durante a
 paginação são rejeitadas; a captura não oferece isolamento transacional entre
 páginas. CBHPM e mensagens antigas sem snapshot continuam somente com metadados.
+> **Obsoleto desde #567:** CBHPM passou a ter snapshot (código, procedimento, porte e
+> valores, com os filtros da listagem e os mesmos limites). Só mensagens antigas sem
+> snapshot seguem com metadados.
 O destino de armazenamento permanece privado e separado por clínica.
 
 ## Publicação e rollback

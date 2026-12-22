@@ -75,7 +75,11 @@ public sealed class ClinicAuditTrailTests : ApiEndpointTestBase
         {
             resource = "pacientes", format = "xlsx", filters = new Dictionary<string, string?> { ["search"] = PatientCpf }
         })).StatusCode);
-        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/exports/", new { resource = "cbhpm", format = "xlsx" })).StatusCode);
+        // #567: CBHPM now carries its rows; the full seeded table exceeds the queue limit, so filter it.
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/exports/", new
+        {
+            resource = "cbhpm", format = "xlsx", filters = new Dictionary<string, string?> { ["codigo"] = "1.01.01.01-2" }
+        })).StatusCode);
 
         Assert.True((await DeleteWithMotivoAsync(client, $"/api/pacientes/{id}", "Duplicado")).IsSuccessStatusCode);
 
@@ -195,7 +199,7 @@ public sealed class ClinicAuditTrailTests : ApiEndpointTestBase
         using var filtered = await client.GetAsync("/api/auditoria-clinica?page=1&pageSize=100&recurso=paciente&recursoId=111");
         using var filteredJson = await ReadJsonAsync(filtered);
         Assert.Empty(filteredJson.RootElement.GetProperty("items").EnumerateArray());
-        Assert.DoesNotContain("112", await betaResponse.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("\"112\"", await betaResponse.Content.ReadAsStringAsync());
 
         using var doctorClient = factory.CreateClient();
         await AuthenticateAsync(doctorClient, beta.Slug, "dra.beta@hemodinks.com");

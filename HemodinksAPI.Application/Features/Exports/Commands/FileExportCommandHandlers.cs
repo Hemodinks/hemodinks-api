@@ -75,8 +75,9 @@ public class RequestFileExportCommandHandler : IRequestHandler<RequestFileExport
             reportType);
 
         FileExportSnapshotBuilder.EnsureQueueLimit(message);
-        if (resource != "cbhpm")
-            message = await FileExportSnapshotBuilder.CaptureAsync(_sender, message, currentUser, cancellationToken);
+        message = resource == "cbhpm"
+            ? await FileExportSnapshotBuilder.CaptureCbhpmAsync(_sender, message, cancellationToken)
+            : await FileExportSnapshotBuilder.CaptureAsync(_sender, message, currentUser, cancellationToken);
 
         await _fileExportQueue.EnqueueAsync(message, cancellationToken);
 

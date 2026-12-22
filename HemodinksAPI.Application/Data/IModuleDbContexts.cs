@@ -154,6 +154,20 @@ public interface IEventDataDbContext
 }
 
 // #460: inscrições Web Push (por clínica e usuário).
+// Uso do sistema: contadores da clínica ativa (incremento atômico; a retenção respeita o filtro de tenant).
+public interface IUsoSistemaDbContext
+{
+    Task IncrementarUsoSistemaAsync(int clinicaId, DateOnly dia, string chave, int quantidade, CancellationToken cancellationToken);
+    Task<int> RemoverUsoSistemaAnteriorAsync(DateOnly limite, CancellationToken cancellationToken);
+}
+
+// Somente escopo de plataforma (PlatformDbContext): leitura do uso de todas as clínicas pelo SuperAdministrador.
+public interface IPlatformUsoSistemaDbContext : IClinicDirectoryDbContext
+{
+    DbSet<UsoSistemaContador> UsoSistemaContadores { get; }
+    Task<int> RemoverUsoSistemaAnteriorAsync(DateOnly limite, CancellationToken cancellationToken);
+}
+
 public interface IPushFeatureDbContext : IUnitOfWork
 {
     DbSet<InscricaoPush> InscricoesPush { get; }

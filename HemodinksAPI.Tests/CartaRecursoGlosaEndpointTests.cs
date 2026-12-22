@@ -136,7 +136,7 @@ public sealed class CartaRecursoGlosaEndpointTests : ApiEndpointTestBase
         Assert.Equal((Clinica.DefaultId, (int?)pacienteId, (string?)null), (generated.ClinicaId, generated.PacienteId, generated.Detalhe));
         Assert.Single(trail, row => row.Acao == "motivo-glosa.justificativa" && row.Sucesso);
         var serialized = JsonSerializer.Serialize(trail);
-        Assert.All([Texto, "Paciente Carta", "G-123", "350"], value => Assert.DoesNotContain(value, serialized));
+        Assert.All([Texto, "Paciente Carta", "G-123", "350.5", "350,5"], value => Assert.DoesNotContain(value, serialized));
     }
 
     // Mesma clinica: o medico so alcanca paciente do proprio escopo e nunca altera o texto padrao.

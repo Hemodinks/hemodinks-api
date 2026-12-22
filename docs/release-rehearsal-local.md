@@ -101,6 +101,14 @@ Esperado: `Resumo: N/N OK` e código de saída 0. O `verify` desliga o MFA que a
 
 - `CONTAINMENT = PARTIAL` muda a collation do catálogo e faz o `ValidateRestoredDatabase.sql` falhar com
   *collation conflict* (Msg 468). Não é defeito do schema: valide com a base em `CONTAINMENT = NONE`.
+- Com a base ainda em `CONTAINMENT = PARTIAL`, o `RESTORE` recusa a cópia (Msg 12824). Volte para `NONE` antes do
+  passo 3.
+- `ALTER DATABASE ... SET CONTAINMENT` falha com *lock could not be placed* (Msg 5061) enquanto uma API de ensaio
+  estiver conectada, mesmo com `ROLLBACK IMMEDIATE`. Pare as APIs, altere e suba de novo.
+- O passo 3 pode ser feito com `bash scripts/local/ensaiar-restauracao.sh --container <sql> --banco <base>`, que faz
+  backup, restore sem rede, `CHECKDB` e `ValidateRestoredDatabase.sql` e compara com a origem.
+- Para não tocar na base de desenvolvimento, o ensaio de 21/12/2026 usou um SQL Server descartável
+  (`hemodinks-sqlserver:2022-fts`) em outra porta, removido no fim.
 - Script SQL passado ao `sqlcmd` por stdin com BOM UTF-8 falha na linha 1 (Msg 102). Remova o BOM ou use `-i`.
 - O bundle com `-r win-x64` acrescenta `net10.0/win-x64` aos `packages.lock.json`: descarte com `git checkout`.
 - Com a API local da porta 5000 rodando, `dotnet ef` sem `--no-build` falha (DLLs travadas).

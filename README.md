@@ -320,6 +320,12 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/platform/notificacoes` | SA |
 | `POST` | `/api/platform/notificacoes/marcar-lidas` | SA |
 
+### Plataforma — uso do sistema
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/platform/uso-sistema` | SA |
+
 ### Clínicas — público
 
 | Método | Rota | Acesso |
@@ -589,6 +595,12 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | --- | --- | --- |
 | `GET` | `/api/auditoria-configuracoes` | Adm, SA |
 | `POST` | `/api/configuracoes-usuario/alteracoes` | Autenticado, exceto Paciente (rate limit `ConfiguracoesUsuario`) |
+
+### Uso do sistema (contagem agregada)
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/api/uso-sistema/eventos` | Autenticado, exceto Paciente (rate limit `UsoSistema`) |
 
 ### Infraestrutura
 
