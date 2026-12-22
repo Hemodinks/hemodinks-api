@@ -1,0 +1,42 @@
+name: Checklist do release
+
+# Inventário do próximo release (main ← developer): PRs da API e do front, issues que fecham, migrations novas
+# (com alerta de operação destrutiva no Up), arquivos sensíveis ao deploy e marcadores de schema.
+# Só leitura: não cria tag, não abre PR e não publica nada. Resultado no resumo do run.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch de produção
+        default: main
+        required: true
+      head:
+        description: Branch com o que vai subir
+        default: developer
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: release-checklist
+  cancel-in-progress: true
+
+jobs:
+  checklist:
+    name: Checklist do release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Gerar checklist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ inputs.base }}
+          HEAD: ${{ inputs.head }}
+        run: python3 -B scripts/release_checklist.py --base "$BASE" --head "$HEAD" | tee -a "$GITHUB_STEP_SUMMARY"

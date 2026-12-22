@@ -1,12 +1,14 @@
 # Segundo release de dezembro/2026: plano
 
+> **Obsoleto (21/12/2026):** a janela foi adiada para janeiro. Use [release-2027-01.md](release-2027-01.md).
+
 Refeito em 16/12/2026. Substitui a versão de 15/12, que previa 5 migrations e o commit `2fd6abb`.
 **Nada foi publicado.** Janela: da noite de 21/12 até 23/12/2026.
 
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
-| API | `a94bde3` | `main` = `08e0dae` (35 commits sem merges desde `ce100f9`) |
-| Front | `795afd2` | `developer` = `24419f5` (51 commits sem merges), PR hemodinks-front#459 |
+| API | `a94bde3` | `main` = `05117c9` (40 commits sem merges desde `ce100f9`) |
+| Front | `795afd2` | `developer` = `b2367db` (52 commits sem merges), PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md);
 o release anterior, em [release-2026-12.md](release-2026-12.md).
@@ -25,7 +27,9 @@ atual. Se a `main` mudar, é preciso esperar o *Publish Production* do novo push
 - Senha de quem tem cadastro em mais de uma clínica (#550).
 - No front, "Repetir cirurgia" (hemodinks-front#460) e a voz gravada dos tutoriais.
 - No front, sete tutoriais guiados das telas novas (hemodinks-front#471) e Dependabot mensal (hemodinks-front#470).
-  Nenhum dos dois muda o contrato com a API. O Dependabot mensal da API (#557) está só na `developer` e fica fora deste release.
+  Nenhum dos dois muda o contrato com a API. O Dependabot mensal da API (#557) também entrou na `main`.
+- Importação: nascimento, telefone ou e-mail inválido não recusa mais o paciente, e a lista mostra primeiro os
+  importados (#559 e hemodinks-front#472). **Os dois precisam ir juntos:** o texto da tela depende da API nova.
 
 ## Bloqueio encontrado e corrigido
 
@@ -71,9 +75,9 @@ Produção termina em `20261207183638_AddInscricoesPush`, a última do commit pu
 - [x] Corrigir o bloqueio acima.
 - [x] Ensaio local em Docker com as 7 migrations (resultado abaixo).
 - [x] PITR disponível em produção (7 dias), conferido em 15/12/2026.
-- [x] API na `main` (PR #551), CI verde. O push só gerou imagem e bundle; **não publicou**.
-      Run 49671828036, artefatos válidos até 14/01/2027. Depois disso, reexecutar o run antes do deploy.
-- [ ] No dia: confirmar que a `main` ainda é `08e0dae`, que o hemodinks-front#459 está verde em `24419f5` e que o PITR segue ativo.
+- [x] API na `main` (PRs #551 e #560), CI verde. O push só gerou imagem e bundle; **não publicou**.
+      Run 49864009804, artefatos válidos até 14/01/2027. Depois disso, reexecutar o run antes do deploy.
+- [ ] No dia: confirmar que a `main` ainda é `05117c9`, que o hemodinks-front#459 está verde em `b2367db` e que o PITR segue ativo.
 - [ ] Opcional, só leitura em produção: as contagens abaixo. O volume não foi medido, por escolha.
 - [ ] **Não** mesclar o front na `main` antes da API: no front, o merge publica em produção.
 
@@ -86,7 +90,8 @@ SELECT COUNT(*) AS Faturamentos FROM FaturamentosMedicos;
 ### Ensaio local (16/12/2026)
 
 Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e com dados
-fictícios, do commit em produção (`a94bde3`) para o conteúdo da `main` (`08e0dae`):
+fictícios, do commit em produção (`a94bde3`) para a `main` daquele momento (`08e0dae`). A `main` atual (`05117c9`) tem as mesmas 7 migrations e só muda, no código,
+a importação e a ordenação de pacientes; o ensaio não foi repetido:
 
 | Passo | Resultado |
 | --- | --- |

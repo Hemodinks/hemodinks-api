@@ -8,7 +8,7 @@
 # só sai pelos workflows. O script não faz commit, push, merge nem deploy.
 #
 # Passos (iguais ao ci.yml): os mesmos test_*.py de scripts que o ci.yml roda (lidos dele), dotnet tool restore, restore --locked-mode,
-# auditoria de vulnerabilidades NuGet, build Release, Test-Migrations.ps1 -NoBuild, testes nas duas partes
+# auditoria de vulnerabilidades NuGet, build Release, Test-Migrations.ps1 -NoBuild, testes em todas as partes
 # (scripts/ci_test_shards.py, mesmo filtro e TRX), cobertura (scripts/check_coverage.py) e o portão
 # scripts/check-test-results.py --suite api (zero falhas, zero ignorados, testes SQL obrigatórios).
 #
@@ -55,6 +55,10 @@ for t in "${script_tests[@]}"; do
   if [ "$t" = test_production_deployment_gates.py ] && ! command -v jq >/dev/null 2>&1; then
     NOT_REPRODUCED+=("$t (precisa de jq)"); continue
   fi
+  # jq do Windows grava CRLF e os scripts de deploy comparam a saida dele: falharia sem defeito real.
+  if [ "$t" = test_production_deployment_gates.py ] && jq -rn '"a"' | od -c | grep -q '\\r'; then
+    NOT_REPRODUCED+=("$t (jq com CRLF: use um jq que rode com -b)"); continue
+  fi
   echo "-- $t"
   "${PY[@]}" -B -m unittest discover -s scripts/tests -p "$t"
 done
@@ -80,8 +84,9 @@ dotnet build ./HemodinksAPI.slnx --configuration Release --no-restore
 step "Migrations (Test-Migrations.ps1)"
 pwsh -NoProfile -File ./scripts/Test-Migrations.ps1 -NoBuild -Configuration Release
 
-for part in 1 2; do
-  step "Testes, parte $part/2"
+PARTS="$("${PY[@]}" -B scripts/ci_test_shards.py --parts | tr -d '\r')"
+for part in $(seq 1 "$PARTS"); do
+  step "Testes, parte $part/$PARTS"
   filter="$("${PY[@]}" -B scripts/ci_test_shards.py "$part")"
   coverage_args=()
   [ "$COVERAGE" = 1 ] && coverage_args=(--coverlet --coverlet-output-format cobertura --coverlet-exclude-by-file "**/Migrations/*.cs")
@@ -101,7 +106,8 @@ if [ "$COVERAGE" = 1 ]; then
 fi
 
 step "Portão de resultados (check-test-results.py)"
-"${PY[@]}" -B scripts/check-test-results.py --suite api "$OUT/test-results-1.trx" "$OUT/test-results-2.trx"
+trx=(); for part in $(seq 1 "$PARTS"); do trx+=("$OUT/test-results-$part.trx"); done
+"${PY[@]}" -B scripts/check-test-results.py --suite api "${trx[@]}"
 
 echo
 echo "OK: validação equivalente ao CI passou em $(( ($(date +%s) - started) / 60 )) min. Resultados em TestResults/local-ci."

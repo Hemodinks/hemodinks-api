@@ -44,6 +44,7 @@ public static partial class ApiServiceCollectionExtensions
         services.AddScoped<IMedicalGroupFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IEventFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IPushFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+        services.AddScoped<IUsoSistemaDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IFinanceFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IFaturamentoMedicoFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IDashboardFeatureDbContext>(provider => provider.GetRequiredService<AppDbContext>());
@@ -65,6 +66,7 @@ public static partial class ApiServiceCollectionExtensions
         services.AddScoped<IPlatformClinicDbContext>(provider => provider.GetRequiredService<PlatformDbContext>());
         services.AddScoped<ISessionDbContext>(provider => provider.GetRequiredService<PlatformDbContext>());
         services.AddScoped<IPlatformSessionMonitorDbContext>(provider => provider.GetRequiredService<PlatformDbContext>());
+        services.AddScoped<IPlatformUsoSistemaDbContext>(provider => provider.GetRequiredService<PlatformDbContext>());
         services.AddScoped<ILegalAcceptanceDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IPrivacyPreferenceDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<IFinanceEndpointDbContext>(provider => provider.GetRequiredService<AppDbContext>());

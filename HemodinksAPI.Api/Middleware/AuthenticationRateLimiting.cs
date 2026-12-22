@@ -111,10 +111,25 @@ internal static class RateLimitResponse
         return string.IsNullOrEmpty(operatorId) ? $"user:{global}" : $"user:{global}:op:{operatorId}";
     }
 
+    // #374: excesso de uma identidade autenticada fica retido no New Relic (Warning, sem dado pessoal).
+    internal static void LogAuthenticatedRejection(HttpContext context)
+    {
+        if (IdentityKey(context.User) != null)
+            context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("HemodinksAPI.RateLimiting")
+                .LogWarning(AuthenticatedRejectedEvent, "Limite de taxa autenticado excedido em {Endpoint}",
+                    context.GetEndpoint()?.DisplayName ?? "unknown");
+    }
+
     internal static IResult Result(HttpContext context, RateLimitLease lease)
     {
-        var seconds = lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
-            ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)) : 1;
+        var wait = lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+            ? retryAfter : TimeSpan.Zero;
+        return Result(context, wait);
+    }
+
+    internal static IResult Result(HttpContext context, TimeSpan retryAfter)
+    {
+        var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
         context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
         context.Response.Headers.CacheControl = "no-store";
         return Results.Json(new

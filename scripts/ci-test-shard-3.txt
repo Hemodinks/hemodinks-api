@@ -1,0 +1,34 @@
+# Classes de teste que rodam na parte 3 do "Build and test" (CI da API). Montada em 21/12/2026 a partir da parte 1,
+# alternando classes pesadas e leves (as WebApplicationFactory disputam CPU quando se acumulam numa parte).
+# Uma classe por linha, nome completo. Ver scripts/ci-test-shard-2.txt para quando rebalancear.
+HemodinksAPI.Tests.SupportMessageTests
+HemodinksAPI.Tests.ConfiguracaoUsuarioAuditoriaTests
+HemodinksAPI.Tests.ClinicaPlatformAdminPlanTests
+HemodinksAPI.Tests.UserWithoutEmailTests
+HemodinksAPI.Tests.ClinicAuditDetailTests
+HemodinksAPI.Tests.ApiResponseCompressionTests
+HemodinksAPI.Tests.FinanceiroEndpointIntegrationTests
+HemodinksAPI.Tests.WarmupEndpointTests
+HemodinksAPI.Tests.CartaRecursoGlosaEndpointTests
+HemodinksAPI.Tests.ApiEndpointLegalAcceptanceTests
+HemodinksAPI.Tests.ClimaTests
+HemodinksAPI.Tests.ClinicAuditTrailTests
+HemodinksAPI.Tests.TemporaryAccessEndpointTests
+HemodinksAPI.Tests.ApiEndpointPrivacyPreferenceTests
+HemodinksAPI.Tests.NoticiasSaudeTests
+HemodinksAPI.Tests.MfaEndpointTests
+HemodinksAPI.Tests.ClinicaModuleAnonymousRouteTests
+HemodinksAPI.Tests.MensagensWhatsappEndpointTests
+HemodinksAPI.Tests.ApiEndpointDashboardAndConfigTests
+HemodinksAPI.Tests.TeamSessionAbsoluteLifetimeTests
+HemodinksAPI.Tests.PlatformDbContextIsolationTests
+HemodinksAPI.Tests.ValorCombinadoEndpointTests
+HemodinksAPI.Tests.PacienteExigenciasClinicaEndpointTests
+HemodinksAPI.Tests.ApiEndpointEventScheduleTests
+HemodinksAPI.Tests.PacienteFinanceiroAuthorizationEndpointTests
+HemodinksAPI.Tests.FinanceiroListPaginationTests
+HemodinksAPI.Tests.PacienteInativacaoEndpointTests
+HemodinksAPI.Tests.ArquivoExclusaoLogicaEndpointTests
+HemodinksAPI.Tests.PendenciasCirurgiaConfiguracaoEndpointTests
+HemodinksAPI.Tests.PatientFileClinicPrefixEndpointTests
+HemodinksAPI.Tests.FinanceiroReceiptPathIsolationTests

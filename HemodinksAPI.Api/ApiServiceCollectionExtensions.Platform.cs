@@ -153,17 +153,14 @@ public static partial class ApiServiceCollectionExtensions
             .Bind(configuration.GetSection(AuthenticationRateLimitOptions.SectionName))
             .Validate(options => options.IsValid(), "Invalid authentication rate limits").ValidateOnStart();
         services.AddSingleton<AuthenticationRateLimits>();
+        services.AddSingleton(new SupportMessageQuota(TimeProvider.System));
         var settings = configuration.GetSection(AuthenticationRateLimitOptions.SectionName).Get<AuthenticationRateLimitOptions>() ?? new();
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (rejected, cancellationToken) =>
             {
-                // #374: excesso de uma identidade autenticada fica retido no New Relic (Warning, sem dado pessoal).
-                if (RateLimitResponse.IdentityKey(rejected.HttpContext.User) != null)
-                    rejected.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("HemodinksAPI.RateLimiting")
-                        .LogWarning(RateLimitResponse.AuthenticatedRejectedEvent, "Limite de taxa autenticado excedido em {Endpoint}",
-                            rejected.HttpContext.GetEndpoint()?.DisplayName ?? "unknown");
+                RateLimitResponse.LogAuthenticatedRejection(rejected.HttpContext);
                 await RateLimitResponse.Result(rejected.HttpContext, rejected.Lease).ExecuteAsync(rejected.HttpContext);
             };
             // #374: todo request autenticado conta no limite da identidade; anonimos seguem so as politicas abaixo.
@@ -202,15 +199,14 @@ public static partial class ApiServiceCollectionExtensions
                         PermitLimit = settings.SessionPermitLimit, Window = TimeSpan.FromSeconds(settings.SessionWindowSeconds), QueueLimit = 0,
                         AutoReplenishment = true
                     }));
-            // "Deixe sua mensagem": 5 envios por hora por identidade (cada envio é um email com anexos).
+            // "Deixe sua mensagem": teto de tentativas por identidade, inclusive as que falham no provedor de email.
+            // Os 5 envios por hora ficam em SupportMessageQuota, que devolve a vaga quando o provedor falha.
             options.AddPolicy(SupportEndpointExtensions.RateLimitPolicy, context =>
             {
-                var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
-                var partitionKey = actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
-                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
+                return RateLimitPartition.GetFixedWindowLimiter(SupportEndpointExtensions.RateLimitKey(context), _ =>
                     new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 5,
+                        PermitLimit = SupportEndpointExtensions.AttemptPermitLimit,
                         Window = TimeSpan.FromHours(1),
                         QueueLimit = 0,
                         AutoReplenishment = true
@@ -256,6 +252,21 @@ public static partial class ApiServiceCollectionExtensions
                     new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 60,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+            });
+
+            // Uso do sistema: o front junta os eventos e envia em lote (no máximo a cada ~30 s); o limite só barra automação.
+            options.AddPolicy(UsoSistemaEndpointExtensions.RateLimitPolicy, context =>
+            {
+                var actor = context.User.FindFirst(HemodinksAPI.Application.Authentication.GlobalIdentityClaimTypes.UsuarioGlobalId)?.Value;
+                var partitionKey = actor != null ? $"user:{actor}" : $"ip:{context.Connection.RemoteIpAddress}";
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
+                    new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 20,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                         AutoReplenishment = true
