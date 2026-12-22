@@ -1066,9 +1066,9 @@
           "HemodinksAPI.Infrastructure": "[1.0.0, )",
           "MediatR": "[12.5.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
-          "NewRelic.Agent": "[10.58.0, )",
-          "NewRelic.Agent.Api": "[10.58.0, )",
-          "Scalar.AspNetCore": "[3.5.0, )",
+          "NewRelic.Agent": "[10.59.0, )",
+          "NewRelic.Agent.Api": "[10.59.0, )",
+          "Scalar.AspNetCore": "[3.5.2, )",
           "Serilog": "[4.4.2, )",
           "Serilog.AspNetCore": "[10.0.0, )",
           "Serilog.Enrichers.Thread": "[4.0.0, )",
@@ -1290,21 +1290,21 @@
       },
       "NewRelic.Agent": {
         "type": "CentralTransitive",
-        "requested": "[10.58.0, )",
-        "resolved": "10.58.0",
-        "contentHash": "gCiozLLrvscIH7AOf8fXRbr0kAg4dD+KlyAY2kzG9ihlUp/anBVcAcIbJwE0WLUVh+PoHRe+A2ZRVRCCJbRswQ=="
+        "requested": "[10.59.0, )",
+        "resolved": "10.59.0",
+        "contentHash": "s85Mz5fT5G738XMoyHgQJ4b5uYVaM0FkEU9oYSD6mDrpVYHBQaRgF8Jd2Ji1OVcr92DBjYBwY4gQcXAD41WUUw=="
       },
       "NewRelic.Agent.Api": {
         "type": "CentralTransitive",
-        "requested": "[10.58.0, )",
-        "resolved": "10.58.0",
-        "contentHash": "buAaFN1E8T7DjUOdwWaR0FvzTYmipWBR9CNSaf72u4Nqy+8KnQROi6MvsOuDSbbHJ99eb0sLznxUS50TXPXY0A=="
+        "requested": "[10.59.0, )",
+        "resolved": "10.59.0",
+        "contentHash": "DRt4JFqvzW+2UyqyQJNz0p0hXzpb0c3WL+AquzAQVyXW/svl0Zgf9xP5TRQsi3BArUGaPwt/xJN1TB5hlywWdA=="
       },
       "Scalar.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[3.5.0, )",
-        "resolved": "3.5.0",
-        "contentHash": "TXn70YMPW6eQ4W6Nai2BI9Al8RVkiP5BFg1+OF80HUyTNG03dn+cQnrvNCKvbmBhu7mLDtie0U2aktiCLLwjXw=="
+        "requested": "[3.5.2, )",
+        "resolved": "3.5.2",
+        "contentHash": "EPK5a4I4qgITd/G1SOYFIXywVzad7ghnniWKzGwfDNWKHLD8uURYnFW2drl+3Fbi182OTSGAHtaMhQPqpdu27g=="
       },
       "Serilog": {
         "type": "CentralTransitive",
