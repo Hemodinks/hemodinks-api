@@ -46,5 +46,7 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Transitivo (Aspire.Hosting/KubernetesClient, so no AppHost); fixado por GHSA-r5w3-c3gf-w53h (corrigido em 18.1.2). -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
