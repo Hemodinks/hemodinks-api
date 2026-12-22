@@ -1,0 +1,57 @@
+name: Issue Review Status
+
+# PR mergeado na developer -> issues referenciadas vão para "Review / Staging / Ready for Release"
+# nos GitHub Projects da organização. O GITHUB_TOKEN não escreve em Projects da organização,
+# por isso o secret PROJECTS_TOKEN (PAT com permissão de escrita em Projects e leitura dos repositórios).
+on:
+  pull_request:
+    types: [closed]
+    branches: [developer]
+  workflow_dispatch:
+    inputs:
+      scan:
+        description: Quantos PRs mergeados recentes da developer verificar
+        type: number
+        required: false
+        default: 30
+      dry_run:
+        description: Só mostrar o que seria alterado
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issue-review-status
+  cancel-in-progress: false
+
+jobs:
+  move-to-review:
+    name: Mover issues entregues na developer para Review
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      SCAN: ${{ inputs.scan }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/move_issues_to_review.py
+          sparse-checkout-cone-mode: false
+
+      - name: Atualizar Status nos Projects
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            args=(--scan "${SCAN:-30}")
+            [ "${DRY_RUN}" = "true" ] && args+=(--dry-run)
+          else
+            args=(--pr "${PR_NUMBER}")
+          fi
+          python3 scripts/move_issues_to_review.py "${args[@]}"
