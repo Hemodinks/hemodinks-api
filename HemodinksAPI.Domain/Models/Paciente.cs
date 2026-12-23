@@ -1,3 +1,5 @@
+using HemodinksAPI.Domain.Exceptions;
+
 namespace HemodinksAPI.Domain.Models;
 
 public class Paciente : IClinicaOwnedEntity
@@ -23,6 +25,30 @@ public class Paciente : IClinicaOwnedEntity
     }
 
     public StatusCirurgia StatusCirurgia { get; private set; } = StatusCirurgia.NaoConsolidada;
+
+    // Paciente desistiu: a cirurgia não vai acontecer. Só vale antes da consolidação; o status "Declinada" é calculado
+    // (StatusCirurgiaRules.Exibido) e a coluna StatusCirurgia segue NaoConsolidada, o que a API anterior entende.
+    public DateTime? DataDeclinio { get; private set; }
+    public MotivoDeclinio? MotivoDeclinio { get; private set; }
+
+    public void Declinar(DateTime quando, MotivoDeclinio motivo)
+    {
+        if (DataAtendimento.HasValue)
+            throw new BusinessRuleException("Cirurgia consolidada nao pode ser declinada. Remova a data de consolidacao antes.");
+        MotivoDeclinioRules.Validate(motivo);
+        // Declinar de novo só troca o motivo: a data continua sendo a do primeiro registro.
+        DataDeclinio ??= quando;
+        MotivoDeclinio = motivo;
+    }
+
+    /// <summary>Volta a cirurgia para não consolidada. Retorna false se ela não estava declinada.</summary>
+    public bool DesfazerDeclinio()
+    {
+        if (DataDeclinio is null) return false;
+        DataDeclinio = null;
+        MotivoDeclinio = null;
+        return true;
+    }
     // Classification of this legacy surgical record, independent of normalized attendances.
     public TipoCirurgia TipoCirurgia { get; set; } = TipoCirurgia.Eletiva;
     public string NomePaciente { get; set; } = null!;

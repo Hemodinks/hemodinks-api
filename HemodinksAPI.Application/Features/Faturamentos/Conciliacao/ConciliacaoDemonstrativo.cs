@@ -148,6 +148,8 @@ public sealed class ConciliarDemonstrativoCommandHandler(
         }
 
         return await escopo
+            // Declinada (desistência) não é candidata a receber pagamento do demonstrativo.
+            .Where(p => p.DataAtendimento != null || p.DataDeclinio == null)
             .Where(p => idsPorGuia.Contains(p.Id)
                 || (p.DataAtendimento >= inicio && p.DataAtendimento < fim)
                 || (p.Data >= inicio && p.Data < fim))

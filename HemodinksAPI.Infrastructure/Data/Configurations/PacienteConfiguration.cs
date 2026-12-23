@@ -14,6 +14,13 @@ internal sealed class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
                 "CK_Pacientes_TipoCirurgia", "[TipoCirurgia] IN (N'Eletiva', N'Urgencia', N'EmAutorizacao')");
             table.HasCheckConstraint(
                 "CK_Pacientes_StatusCirurgia", "[StatusCirurgia] IN (N'NaoConsolidada', N'Consolidada')");
+            // Declínio: motivo do catálogo e data andam juntos. "Declinada" nunca vai para StatusCirurgia.
+            table.HasCheckConstraint(
+                "CK_Pacientes_MotivoDeclinio",
+                "[MotivoDeclinio] IS NULL OR [MotivoDeclinio] IN (N'DesistenciaPaciente', N'SemAutorizacaoConvenio', N'Obito', N'Outro')");
+            table.HasCheckConstraint(
+                "CK_Pacientes_Declinio",
+                "([DataDeclinio] IS NULL AND [MotivoDeclinio] IS NULL) OR ([DataDeclinio] IS NOT NULL AND [MotivoDeclinio] IS NOT NULL)");
         });
 
         entity.HasKey(e => e.Id);
@@ -44,6 +51,10 @@ internal sealed class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
             .HasConversion<string>()
             .HasMaxLength(20)
             .HasDefaultValue(StatusCirurgia.NaoConsolidada);
+
+        entity.Property(e => e.MotivoDeclinio)
+            .HasConversion<string>()
+            .HasMaxLength(40);
 
         entity.Property(e => e.NomePaciente)
             .IsRequired()
@@ -115,6 +126,7 @@ internal sealed class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
         entity.HasIndex(e => new { e.ClinicaId, e.Data });
         entity.HasIndex(e => new { e.ClinicaId, e.DataAtendimento });
         entity.HasIndex(e => new { e.ClinicaId, e.StatusCirurgia });
+        entity.HasIndex(e => new { e.ClinicaId, e.DataDeclinio });
         entity.HasIndex(e => e.CbhpmCodigo);
         entity.HasIndex(e => e.HospitalId);
 

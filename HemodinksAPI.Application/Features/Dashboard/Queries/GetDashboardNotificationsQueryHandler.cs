@@ -79,7 +79,8 @@ public class GetDashboardNotificationsQueryHandler : IRequestHandler<GetDashboar
             request.CurrentEquipeId);
 
         var pendingPatients = await patientQuery
-            .Where(paciente => !paciente.StatusPago)
+            // Declinada (desistência, sem consolidação) não tem pagamento a esperar.
+            .Where(paciente => !paciente.StatusPago && (paciente.DataAtendimento != null || paciente.DataDeclinio == null))
             .OrderByDescending(paciente => paciente.Data ?? paciente.User.DataCadastro)
             .ThenBy(paciente => paciente.Id)
             .Take(limit)

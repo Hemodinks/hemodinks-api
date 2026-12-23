@@ -383,6 +383,8 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/pacientes/{id}/arquivos/{arquivoId}/download` | Autenticado |
 | `GET` | `/api/pacientes/{id}/carta-recurso-glosa` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/pacientes/{id}/carta-recurso-glosa` | Adm, Méd, Ctrl, SA, Eq |
+| `POST` | `/api/pacientes/{id}/declinio` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
+| `DELETE` | `/api/pacientes/{id}/declinio` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `GET` | `/api/pacientes/{id}/observacoes` | Adm, Méd, Ctrl, SA, Eq |
 | `POST` | `/api/pacientes/{id}/observacoes` | Adm, Méd, Ctrl, SA, Eq (Eq: operador identificado) |
 | `POST` | `/api/pacientes/{id}/observacoes/marcar-lidas` | Adm, Méd, Ctrl, SA, Eq |

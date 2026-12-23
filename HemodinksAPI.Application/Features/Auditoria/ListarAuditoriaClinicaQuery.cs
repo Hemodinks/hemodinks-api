@@ -134,12 +134,11 @@ public sealed class ListarAuditoriaClinicaQueryHandler(
     {
         var source = patients ?? throw new InvalidOperationException("Filtros de paciente indisponiveis.");
         TipoCirurgiaRules.Validate(filtros.TipoCirurgia);
-        StatusCirurgiaRules.Validate(filtros.StatusCirurgia);
         var search = filtros.Search?.Trim();
         var digits = PacienteFilters.GetStructuredSearchDigits(search);
         var query = source.Pacientes.AsNoTracking();
         if (filtros.TipoCirurgia.HasValue) query = query.Where(p => p.TipoCirurgia == filtros.TipoCirurgia);
-        if (filtros.StatusCirurgia.HasValue) query = query.Where(p => p.StatusCirurgia == filtros.StatusCirurgia);
+        query = PacienteFilters.ApplyStatusCirurgia(query, filtros.StatusCirurgia);
         return PacienteFilters.ApplyFilters(
             query,
             search,

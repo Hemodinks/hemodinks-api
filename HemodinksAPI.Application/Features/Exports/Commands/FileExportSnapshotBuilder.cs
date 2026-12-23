@@ -180,7 +180,8 @@ internal static class FileExportSnapshotBuilder
         if (value == null) return null;
         if (value.Equals("Consolidada", StringComparison.OrdinalIgnoreCase)) return StatusCirurgia.Consolidada;
         if (value.Equals("NaoConsolidada", StringComparison.OrdinalIgnoreCase)) return StatusCirurgia.NaoConsolidada;
-        throw new BusinessRuleException("Status da cirurgia invalido. Use Consolidada ou NaoConsolidada.");
+        if (value.Equals("Declinada", StringComparison.OrdinalIgnoreCase)) return StatusCirurgia.Declinada;
+        throw new BusinessRuleException("Status da cirurgia invalido. Use Consolidada, NaoConsolidada ou Declinada.");
     }
 
     private static TipoCirurgia? ParseSurgeryType(string? value)

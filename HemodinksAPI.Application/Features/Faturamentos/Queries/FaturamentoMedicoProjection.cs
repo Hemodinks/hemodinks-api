@@ -12,7 +12,11 @@ internal static class FaturamentoMedicoProjection
         {
             Id = p.Id,
             TipoCirurgia = p.TipoCirurgia,
-            StatusCirurgia = p.StatusCirurgia,
+            StatusCirurgia = p.StatusCirurgia == StatusCirurgia.NaoConsolidada && p.DataDeclinio != null
+                ? StatusCirurgia.Declinada
+                : p.StatusCirurgia,
+            DataDeclinio = p.DataDeclinio,
+            MotivoDeclinio = p.MotivoDeclinio,
             UserId = p.UserId,
             Data = p.Data,
             DataAtendimento = p.DataAtendimento,

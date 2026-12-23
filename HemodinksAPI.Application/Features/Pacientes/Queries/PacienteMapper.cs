@@ -11,7 +11,9 @@ internal static class PacienteMapper
         {
             Id = paciente.Id,
             TipoCirurgia = paciente.TipoCirurgia,
-            StatusCirurgia = paciente.StatusCirurgia,
+            StatusCirurgia = StatusCirurgiaRules.Exibido(paciente.DataAtendimento, paciente.DataDeclinio),
+            DataDeclinio = paciente.DataDeclinio,
+            MotivoDeclinio = paciente.MotivoDeclinio,
             UserId = paciente.UserId,
             Data = paciente.Data,
             DataAtendimento = paciente.DataAtendimento,

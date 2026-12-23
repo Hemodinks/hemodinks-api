@@ -2571,6 +2571,9 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("DataAtendimento")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("DataDeclinio")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Diagnostico")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -2617,6 +2620,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
 
                     b.Property<int?>("MedicoUserId")
                         .HasColumnType("int");
+
+                    b.Property<string>("MotivoDeclinio")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("NomePaciente")
                         .IsRequired()
@@ -2695,6 +2702,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
 
                     b.HasIndex("ClinicaId", "DataAtendimento");
 
+                    b.HasIndex("ClinicaId", "DataDeclinio");
+
                     b.HasIndex("ClinicaId", "MedicoAuxiliar1UserId");
 
                     b.HasIndex("ClinicaId", "MedicoAuxiliar2UserId");
@@ -2708,6 +2717,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
 
                     b.ToTable("Pacientes", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Pacientes_Declinio", "([DataDeclinio] IS NULL AND [MotivoDeclinio] IS NULL) OR ([DataDeclinio] IS NOT NULL AND [MotivoDeclinio] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Pacientes_MotivoDeclinio", "[MotivoDeclinio] IS NULL OR [MotivoDeclinio] IN (N'DesistenciaPaciente', N'SemAutorizacaoConvenio', N'Obito', N'Outro')");
+
                             t.HasCheckConstraint("CK_Pacientes_StatusCirurgia", "[StatusCirurgia] IN (N'NaoConsolidada', N'Consolidada')");
 
                             t.HasCheckConstraint("CK_Pacientes_TipoCirurgia", "[TipoCirurgia] IN (N'Eletiva', N'Urgencia', N'EmAutorizacao')");

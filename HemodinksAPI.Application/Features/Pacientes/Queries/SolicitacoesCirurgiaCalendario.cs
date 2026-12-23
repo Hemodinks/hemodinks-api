@@ -37,7 +37,8 @@ public sealed class GetSolicitacoesCirurgiaCalendarioQueryHandler(IPatientFeatur
         // Mesmo recorte da listagem padrão: só pacientes ativos e dentro do escopo do perfil.
         var query = PacienteAccess.ApplyScope(
             context,
-            context.Pacientes.AsNoTracking().Where(p => p.Ativo),
+            // Declinadas saem da contagem de solicitações do calendário.
+            context.Pacientes.AsNoTracking().Where(p => p.Ativo && (p.DataAtendimento != null || p.DataDeclinio == null)),
             request.CurrentPerfilId,
             request.CurrentUserId,
             request.CurrentEquipeId);

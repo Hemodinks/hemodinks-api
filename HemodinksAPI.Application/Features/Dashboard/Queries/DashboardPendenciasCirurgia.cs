@@ -51,7 +51,9 @@ internal static class DashboardPendenciasCirurgia
         var exigirDocumento = regras?.PendenciasCirurgiaExigirDocumento ?? false;
 
         // Mesmo recorte da tela de pacientes; o medico so ve as cirurgias em que e cirurgiao ou auxiliar.
-        var pacientes = PacienteAccess.ApplyScope(context, context.Pacientes.AsNoTracking().Where(p => p.Ativo),
+        // Declinada não vai acontecer: não tem pendência antes da cirurgia.
+        var pacientes = PacienteAccess.ApplyScope(context,
+            context.Pacientes.AsNoTracking().Where(p => p.Ativo && (p.DataAtendimento != null || p.DataDeclinio == null)),
             perfilId, userId, equipeId);
         if (perfilId == Perfil.MedicosId)
         {

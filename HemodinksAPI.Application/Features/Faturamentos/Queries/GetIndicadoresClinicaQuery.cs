@@ -1,3 +1,4 @@
+using HemodinksAPI.Domain.Models;
 using System.Globalization;
 using HemodinksAPI.Application.Data;
 using MediatR;
@@ -31,7 +32,14 @@ public sealed record IndicadoresClinicaDto(
     decimal ValorGlosado,
     decimal? TaxaGlosa,
     IReadOnlyList<IndicadorConvenioDto> Convenios,
-    IReadOnlyList<IndicadorMotivoGlosaDto> MotivosGlosa);
+    IReadOnlyList<IndicadorMotivoGlosaDto> MotivosGlosa,
+    int CirurgiasDeclinadas,
+    decimal? TaxaDesistencia,
+    IReadOnlyList<IndicadorMotivoDeclinioDto> MotivosDeclinio);
+
+// Desistências no período (pela data do declínio; só as que seguem declinadas, sem consolidação).
+// Taxa = declinadas / (declinadas + consolidadas) do mesmo período.
+public sealed record IndicadorMotivoDeclinioDto(MotivoDeclinio Motivo, int Cirurgias);
 
 // #517 (fase 2): glosa por motivo no período. Só cirurgias com valor glosado; sem motivo vira "Não informado".
 // Participação = glosado do motivo / glosado total do período.
@@ -97,6 +105,15 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
                 Glosado = paciente.FaturamentoMedico != null ? paciente.FaturamentoMedico.ValorGlosa ?? 0m : 0m,
             })
             .ToListAsync(cancellationToken);
+
+        var declinios = await cirurgias
+            .Where(paciente => paciente.DataAtendimento == null && paciente.DataDeclinio >= inicio && paciente.DataDeclinio < fim)
+            .GroupBy(paciente => paciente.MotivoDeclinio!.Value)
+            .Select(grupo => new IndicadorMotivoDeclinioDto(grupo.Key, grupo.Count()))
+            .ToListAsync(cancellationToken);
+        declinios = declinios.OrderByDescending(item => item.Cirurgias).ThenBy(item => item.Motivo).ToList();
+        var declinadas = declinios.Sum(item => item.Cirurgias);
+        var baseDesistencia = declinadas + linhas.Count;
 
         var solicitacaoConsolidacao = linhas
             .Where(linha => linha.Solicitacao.HasValue && linha.Solicitacao.Value.Date <= linha.Consolidacao.Date)
@@ -164,7 +181,10 @@ public class GetIndicadoresClinicaQueryHandler : IRequestHandler<GetIndicadoresC
             glosado,
             faturado > 0 ? Math.Round(glosado / faturado, 4) : null,
             convenios,
-            motivos);
+            motivos,
+            declinadas,
+            baseDesistencia > 0 ? Math.Round((decimal)declinadas / baseDesistencia, 4) : null,
+            declinios);
     }
 
     private static double? Media(IReadOnlyCollection<double> valores) =>
