@@ -1,16 +1,17 @@
 # Release de janeiro/2027: plano
 
-Escrito em 21/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
+Escrito em 21/12/2026 e atualizado em 23/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
 **Nada foi publicado desde 10/12/2026.** Data prevista: por volta de 10/01/2027, fora do horário de uso.
 
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
-| API | `a94bde3` | `developer` de 21/12 = `097997d`, que ainda precisa chegar à `main` (hoje `05117c9`) |
-| Front | `795afd2` | `developer` = `7315ad7`, pelo PR hemodinks-front#459 |
+| API | `a94bde3` | `developer` de 23/12 = `e14b81b`, que ainda precisa chegar à `main` (hoje `05117c9`) |
+| Front | `795afd2` | `developer` = `5e21ace`, pelo PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md).
 Para conferir o que entra, rode `python3 -B scripts/release_checklist.py` (o workflow *Checklist do release* só
-pode ser disparado pelo GitHub depois de chegar à `main`).
+pode ser disparado pelo GitHub depois de chegar à `main`). Com `GH_TOKEN` definido (por exemplo
+`GH_TOKEN="$(gh auth token)"`) as leituras não esbarram no limite anônimo do GitHub, que esgota em poucas execuções.
 
 Ordem: **API primeiro, front logo em seguida, na mesma janela.**
 
@@ -25,10 +26,16 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
   fecha #479). Muda o worker `GenerateFileExport`.
 - E-mail: falha do provedor não gasta mais a cota de envio (#565).
 - Front: tutoriais guiados de todas as telas (#478), cidade em destaque no clima (#480), testes e acessibilidade
-  (#482 a #485). Nenhum desses muda contrato com a API.
+  (#482 a #485), dependências de desenvolvimento (#486) e Playwright com 2 workers (#487). Nenhum desses muda
+  contrato com a API.
+- Dependências (Dependabot): imagens base do .NET por digest no `Dockerfile` (#561; a imagem de produção passa a
+  Ubuntu 24.04.5 e .NET 10.0.16), agente New Relic 10.59.0 e Scalar 3.5.2 (#562) e `upload-sarif` 4.39.6 no
+  `publish-container.yml` (#554, só a versão da action).
 - Operação, sem efeito em produção: checklist do release (#570), ensaio local de restauração (#571), CI em três
   partes (#569, #572, #573), portão com um TRX por parte (#574), este plano e a conferência pós-publicação (#575),
-  testes instáveis de auditoria (#577) e YamlDotNet 18.1.2 só no AppHost (#578). Checklist de 22/12: 14 PRs na API.
+  testes instáveis de auditoria (#577), YamlDotNet 18.1.2 só no AppHost (#578), atualização deste plano (#579) e
+  teste do mascaramento de e-mail nos logs (#580). Checklist de 23/12: API 19 PRs e 46 commits; front 47 PRs e
+  113 commits.
 - Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
   #442, #454, #457, #460, #479 e #518.
 
@@ -57,19 +64,20 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 8, nenhuma dest
 - `AddMotivosGlosa` exige a clínica de `Id = 1` (criada pelo seed).
 - Marcadores de schema (`ValidateRestoredDatabase.sql`, `RestoreDatabaseIntegrityTests`, issue #184) conferem com
   a última migration.
-- Configuração nova (variáveis, secrets, appsettings): nenhuma no diff.
+- Configuração nova (variáveis, secrets, appsettings): nenhuma no diff. Arquivos sensíveis ao deploy no diff:
+  `ci.yml`, `release-checklist.yml`, `publish-container.yml` (#554) e `Dockerfile` (#561).
 
-## Ensaio local (21/12/2026)
+## Ensaio local (23/12/2026)
 
 Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e dados
-fictícios, **do commit em produção (`a94bde3`) para a `developer` de 21/12 (`097997d`)**, com a API antiga no ar
-durante a migração, como em produção:
+fictícios, **do commit em produção (`a94bde3`) para a `developer` de 23/12 (`e14b81b`)**, com a API antiga no ar
+durante a migração, como em produção. Repete o ensaio de 21/12 (para `097997d`), que teve o mesmo resultado:
 
 | Passo | Resultado |
 | --- | --- |
 | Base criada e semeada pela API em produção | 10/10 |
 | SchemaGuard antes / depois, com usuário de runtime restrito | código 10 / código 0, como esperado |
-| Bundle com as 8 migrations | aplicado em 9 s (base pequena; não mede o tempo no Azure); a API antiga seguiu respondendo |
+| Bundle com as 8 migrations | aplicado em 8 s (base pequena; não mede o tempo no Azure); a API antiga respondeu 200 durante toda a migração |
 | Script idempotente de novo | sem erro; histórico com 33 migrations |
 | Backup, restore, `CHECKDB` e `ValidateRestoredDatabase.sql` (`scripts/local/ensaiar-restauracao.sh`) | 144 verificações, 0 violações, 56 tabelas iguais à origem |
 | `release_rehearsal.py verify` na API nova | 27/27, inclui isolamento entre clínicas e MFA |
@@ -77,14 +85,15 @@ durante a migração, como em produção:
 | Tabela CBHPM e e-mail de contato na API nova | 200; contato gravado |
 | API antiga sobre o schema novo (rollback) | login, ler, salvar e criar paciente sem erro; salvar pela API antiga preserva o e-mail de contato; clínica B recebe 404 no paciente da A |
 
-Não coberto: tempo e bloqueios no Azure SQL, workers, deploy e New Relic.
+Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTests` e afins, 37/37; no front,
+12/12), não pelo ensaio. Não coberto: tempo e bloqueios no Azure SQL, workers, deploy e New Relic.
 
 ## Antes do dia
 
 - [x] Ensaio local com as 8 migrations (acima).
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
 - [ ] Conferir o PITR em produção (7 dias).
-- [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano.
+- [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano (último: 23/12, igual ao acima).
 - [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
       Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.
 - [ ] Opcional, só leitura em produção: `SELECT COUNT(*) FROM Clinicas WHERE Id = 1;` (esperado 1) e o volume de
