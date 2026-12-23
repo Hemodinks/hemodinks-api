@@ -157,7 +157,7 @@ public static partial class PacienteEndpointExtensions
         }, logger, "Erro ao reativar paciente", "Erro ao reativar paciente");
     }
 
-    public sealed record DeclinioCirurgiaRequest(HemodinksAPI.Domain.Models.MotivoDeclinio? Motivo);
+    public sealed record DeclinioCirurgiaRequest(HemodinksAPI.Domain.Models.MotivoDeclinio? Motivo, string? Descricao = null);
 
     private static Task<IResult> DeclinarCirurgia(
         int id,
@@ -174,6 +174,7 @@ public static partial class PacienteEndpointExtensions
             {
                 Id = id,
                 Motivo = body?.Motivo,
+                Descricao = body?.Descricao,
                 CurrentUserId = currentUser.Id,
                 CurrentPerfilId = currentUser.PerfilId,
                 CurrentEquipeId = currentUser.EquipeId

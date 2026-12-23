@@ -17,6 +17,7 @@ internal static class FaturamentoMedicoProjection
                 : p.StatusCirurgia,
             DataDeclinio = p.DataDeclinio,
             MotivoDeclinio = p.MotivoDeclinio,
+            DescricaoMotivoDeclinio = p.DescricaoMotivoDeclinio,
             UserId = p.UserId,
             Data = p.Data,
             DataAtendimento = p.DataAtendimento,

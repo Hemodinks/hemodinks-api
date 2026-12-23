@@ -41,6 +41,31 @@ public sealed class DeclinioCirurgiaDomainTests
     }
 
     [Fact]
+    public void Declinar_Outro_ExigeDescricaoAte500_EDesfazerLimpa()
+    {
+        var paciente = new Paciente { NomePaciente = "Synthetic" };
+        Assert.Throws<BusinessRuleException>(() => paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Outro));
+        Assert.Throws<BusinessRuleException>(() => paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Outro, "   "));
+        Assert.Throws<BusinessRuleException>(() => paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Outro, new string('x', 501)));
+        Assert.Null(paciente.DataDeclinio);
+
+        paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Outro, "  Mudou de cidade  ");
+        Assert.Equal("Mudou de cidade", paciente.DescricaoMotivoDeclinio);
+        paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Outro, new string('x', 500));
+        Assert.Equal(500, paciente.DescricaoMotivoDeclinio!.Length);
+
+        // Trocar para um motivo do catálogo apaga a descrição; descrição com outro motivo é recusada.
+        Assert.Throws<BusinessRuleException>(() => paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Obito, "texto"));
+        Assert.Equal(MotivoDeclinio.Outro, paciente.MotivoDeclinio);
+        paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Obito);
+        Assert.Null(paciente.DescricaoMotivoDeclinio);
+
+        paciente.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.Outro, "Synthetic");
+        Assert.True(paciente.DesfazerDeclinio());
+        Assert.Null(paciente.DescricaoMotivoDeclinio);
+    }
+
+    [Fact]
     public void DesfazerDeclinio_VoltaANaoConsolidada_EIdempotente()
     {
         var paciente = new Paciente { NomePaciente = "Synthetic" };

@@ -81,6 +81,43 @@ public sealed class DeclinioCirurgiaEndpointTests : ApiEndpointTestBase
     }
 
     [Fact]
+    public async Task Declinar_Outro_ExigeDescricao_MostraNaFicha_SemTextoNaTrilha()
+    {
+        using var factory = new HemodinksApiFactory();
+        using var startup = factory.CreateClient();
+        var beta = await SeedClinicaBetaAsync(factory);
+        var (patientId, _) = await SeedBetaPatientAsync(factory, beta.Id);
+        using var admin = factory.CreateClient();
+        await AuthenticateAsync(admin, beta.Slug);
+        const string descricao = "DESCRICAO-SINTETICA-DECLINIO mudou de cidade";
+
+        var semTexto = await admin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio", new { motivo = "Outro" });
+        Assert.Equal(HttpStatusCode.BadRequest, semTexto.StatusCode);
+        Assert.Contains("Descreva o motivo", await semTexto.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio",
+            new { motivo = "Outro", descricao = new string('x', 501) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio",
+            new { motivo = "Obito", descricao = "nao vale" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio",
+            new { motivo = "Outro", descricao })).StatusCode);
+        using (var detail = await ReadJsonAsync(await admin.GetAsync($"/api/pacientes/{patientId}")))
+        {
+            Assert.Equal("Outro", detail.RootElement.GetProperty("motivoDeclinio").GetString());
+            Assert.Equal(descricao, detail.RootElement.GetProperty("descricaoMotivoDeclinio").GetString());
+        }
+
+        // Trilha: registra que a descrição mudou, nunca o texto (pode ser dado de saúde).
+        var audit = await admin.GetStringAsync("/api/auditoria-clinica/?page=1&pageSize=50");
+        Assert.Contains("Descricao do motivo do declinio", audit);
+        Assert.DoesNotContain("DESCRICAO-SINTETICA-DECLINIO", audit);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/pacientes/{patientId}/declinio")).StatusCode);
+        using (var detail = await ReadJsonAsync(await admin.GetAsync($"/api/pacientes/{patientId}")))
+            Assert.Equal(System.Text.Json.JsonValueKind.Null, detail.RootElement.GetProperty("descricaoMotivoDeclinio").ValueKind);
+    }
+
+    [Fact]
     public async Task Declinar_MotivoInvalidoOuCirurgiaConsolidada_Recusa()
     {
         using var factory = new HemodinksApiFactory();
@@ -126,8 +163,15 @@ public sealed class DeclinioCirurgiaEndpointTests : ApiEndpointTestBase
         var withoutReason = await defaultAdmin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio", new { });
         var undo = await defaultAdmin.DeleteAsync($"/api/pacientes/{declinedId}/declinio");
         var missing = await defaultAdmin.PostAsJsonAsync("/api/pacientes/987654/declinio", new { motivo = "Outro" });
+        // Com descrição (válida ou não), o 404 vem antes da validação e é igual ao de um id inexistente.
+        var withText = await defaultAdmin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio", new { motivo = "Outro", descricao = "Synthetic" });
+        var textWithoutOther = await defaultAdmin.PostAsJsonAsync($"/api/pacientes/{patientId}/declinio", new { motivo = "Obito", descricao = "x" });
 
         Assert.Equal(HttpStatusCode.NotFound, decline.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, withText.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, textWithoutOther.StatusCode);
+        Assert.Equal(await missing.Content.ReadAsStringAsync(), await withText.Content.ReadAsStringAsync());
+        Assert.Equal(await missing.Content.ReadAsStringAsync(), await textWithoutOther.Content.ReadAsStringAsync());
         Assert.Equal(invalidMissing.StatusCode, invalid.StatusCode);
         Assert.Equal(await invalidMissing.Content.ReadAsStringAsync(), await invalid.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.NotFound, withoutReason.StatusCode);
@@ -140,7 +184,9 @@ public sealed class DeclinioCirurgiaEndpointTests : ApiEndpointTestBase
         using var scope = factory.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<ClinicaContext>().SetPlatformScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Null((await db.Pacientes.SingleAsync(p => p.Id == patientId)).DataDeclinio);
+        var untouched = await db.Pacientes.SingleAsync(p => p.Id == patientId);
+        Assert.Null(untouched.DataDeclinio);
+        Assert.Null(untouched.DescricaoMotivoDeclinio);
         Assert.NotNull((await db.Pacientes.SingleAsync(p => p.Id == declinedId)).DataDeclinio);
     }
 

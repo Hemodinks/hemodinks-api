@@ -21,6 +21,10 @@ internal sealed class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
             table.HasCheckConstraint(
                 "CK_Pacientes_Declinio",
                 "([DataDeclinio] IS NULL AND [MotivoDeclinio] IS NULL) OR ([DataDeclinio] IS NOT NULL AND [MotivoDeclinio] IS NOT NULL)");
+            // Descrição só com o motivo "Outro".
+            table.HasCheckConstraint(
+                "CK_Pacientes_DescricaoMotivoDeclinio",
+                "[DescricaoMotivoDeclinio] IS NULL OR ([MotivoDeclinio] IS NOT NULL AND [MotivoDeclinio] = N'Outro')");
         });
 
         entity.HasKey(e => e.Id);
@@ -55,6 +59,9 @@ internal sealed class PacienteConfiguration : IEntityTypeConfiguration<Paciente>
         entity.Property(e => e.MotivoDeclinio)
             .HasConversion<string>()
             .HasMaxLength(40);
+
+        entity.Property(e => e.DescricaoMotivoDeclinio)
+            .HasMaxLength(MotivoDeclinioRules.MaxDescricao);
 
         entity.Property(e => e.NomePaciente)
             .IsRequired()
