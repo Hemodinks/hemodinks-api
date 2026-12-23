@@ -18,6 +18,22 @@ internal static class PacienteFilters
         return new string(search.Where(char.IsDigit).ToArray());
     }
 
+    /// <summary>
+    /// Filtro pelo status mostrado (StatusCirurgiaRules.Exibido). "Declinada" não existe na coluna: é a não
+    /// consolidada com data de declínio; "NaoConsolidada" passa a excluir as declinadas.
+    /// </summary>
+    public static IQueryable<Paciente> ApplyStatusCirurgia(IQueryable<Paciente> query, StatusCirurgia? status)
+    {
+        StatusCirurgiaRules.Validate(status);
+        return status switch
+        {
+            StatusCirurgia.Consolidada => query.Where(p => p.StatusCirurgia == StatusCirurgia.Consolidada),
+            StatusCirurgia.NaoConsolidada => query.Where(p => p.StatusCirurgia == StatusCirurgia.NaoConsolidada && p.DataDeclinio == null),
+            StatusCirurgia.Declinada => query.Where(p => p.StatusCirurgia == StatusCirurgia.NaoConsolidada && p.DataDeclinio != null),
+            _ => query,
+        };
+    }
+
     public static IQueryable<Paciente> ApplyFilters(
         IQueryable<Paciente> query,
         string? search,

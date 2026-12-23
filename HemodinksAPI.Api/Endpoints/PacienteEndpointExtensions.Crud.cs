@@ -157,6 +157,54 @@ public static partial class PacienteEndpointExtensions
         }, logger, "Erro ao reativar paciente", "Erro ao reativar paciente");
     }
 
+    public sealed record DeclinioCirurgiaRequest(HemodinksAPI.Domain.Models.MotivoDeclinio? Motivo);
+
+    private static Task<IResult> DeclinarCirurgia(
+        int id,
+        [Microsoft.AspNetCore.Mvc.FromBody] DeclinioCirurgiaRequest? body,
+        ClaimsPrincipal claimsPrincipal,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+        {
+            var currentUser = GetRequiredCurrentUser(claimsPrincipal);
+            await mediator.Send(new DeclinarCirurgiaCommand
+            {
+                Id = id,
+                Motivo = body?.Motivo,
+                CurrentUserId = currentUser.Id,
+                CurrentPerfilId = currentUser.PerfilId,
+                CurrentEquipeId = currentUser.EquipeId
+            }, cancellationToken);
+
+            return Results.NoContent();
+        }, logger, "Erro ao declinar cirurgia", "Erro ao declinar cirurgia");
+    }
+
+    private static Task<IResult> DesfazerDeclinioCirurgia(
+        int id,
+        ClaimsPrincipal claimsPrincipal,
+        IMediator mediator,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken)
+    {
+        return EndpointExecution.RunAsync(async () =>
+        {
+            var currentUser = GetRequiredCurrentUser(claimsPrincipal);
+            await mediator.Send(new DesfazerDeclinioCirurgiaCommand
+            {
+                Id = id,
+                CurrentUserId = currentUser.Id,
+                CurrentPerfilId = currentUser.PerfilId,
+                CurrentEquipeId = currentUser.EquipeId
+            }, cancellationToken);
+
+            return Results.NoContent();
+        }, logger, "Erro ao desfazer declinio", "Erro ao desfazer declinio");
+    }
+
     private static Task<IResult> GetDataConsolidacaoPendencias(
         ClaimsPrincipal claimsPrincipal,
         IMediator mediator,

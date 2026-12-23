@@ -8,6 +8,9 @@ public class PacienteDto
 {
     public TipoCirurgia TipoCirurgia { get; set; }
     public StatusCirurgia StatusCirurgia { get; set; }
+    /// <summary>Quando a desistência foi registrada; com ela (e sem consolidação) o status é Declinada.</summary>
+    public DateTime? DataDeclinio { get; set; }
+    public MotivoDeclinio? MotivoDeclinio { get; set; }
     public int Id { get; set; }
     public int UserId { get; set; }
     public DateTime? Data { get; set; }

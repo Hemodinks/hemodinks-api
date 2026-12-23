@@ -293,7 +293,7 @@ copiar depois de restaurar aqui não elimina a exposição inicial.
 ## Integridade e segurança antes de liberar a cópia
 
 O verificador `scripts/ValidateRestoredDatabase.sql` atende ao contrato de schema
-`20261217194136_AddUsoSistemaContador` deste checkout (atualizado em 17/12/2026: contadores agregados de uso do sistema). Exige banco com prefixo
+`20261223151903_AddDeclinioCirurgia` deste checkout (atualizado em 23/12/2026: declínio da cirurgia, status Declinada). Exige banco com prefixo
 literal `restore184-`, confirmação exata do nome (case e tamanho), permissões
 `SELECT` e `VIEW DEFINITION` e cópia sem escritores. Em conexão dedicada da cópia
 **já isolada**, definir primeiro e então executar o arquivo na mesma sessão:

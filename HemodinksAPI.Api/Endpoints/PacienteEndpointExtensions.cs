@@ -60,6 +60,21 @@ public static partial class PacienteEndpointExtensions
             .RequireAuthorization("PacienteExcluir")
             .WithPacienteAudit("paciente.reativar");
 
+        // "Paciente desistiu": status Declinada (só antes da consolidação). Mesmo acesso do PUT.
+        group.MapPost("/{id}/declinio", DeclinarCirurgia)
+            .WithName("DeclinarCirurgia")
+            .WithSummary("Registrar que o paciente desistiu da cirurgia (status Declinada)")
+            .RequireAuthorization("PacienteEditar")
+            .RequireAuthorization("EquipeOperacaoSensivel")
+            .WithPacienteAudit("paciente.declinar");
+
+        group.MapDelete("/{id}/declinio", DesfazerDeclinioCirurgia)
+            .WithName("DesfazerDeclinioCirurgia")
+            .WithSummary("Desfazer o declinio da cirurgia (volta a Nao consolidada)")
+            .RequireAuthorization("PacienteEditar")
+            .RequireAuthorization("EquipeOperacaoSensivel")
+            .WithPacienteAudit("paciente.desfazer-declinio");
+
         group.MapPost("/{id}/arquivos", UploadArquivo)
             .WithName("UploadPacienteArquivo")
             .WithSummary("Enviar arquivo do paciente")

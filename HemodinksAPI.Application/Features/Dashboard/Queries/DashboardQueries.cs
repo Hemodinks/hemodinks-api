@@ -29,6 +29,9 @@ public class DashboardSummaryDto
     // Indicadores do registro de cirurgia (Paciente + FaturamentoMedico). Nulos para perfis sem acesso ao faturamento.
     public int? CirurgiasNaoConsolidadasCount { get; set; }
 
+    // Paciente desistiu antes da consolidação (status Declinada); fora de "não consolidadas".
+    public int? CirurgiasDeclinadasCount { get; set; }
+
     public int? CirurgiasAReceberCount { get; set; }
 
     public decimal? ValorAReceber { get; set; }

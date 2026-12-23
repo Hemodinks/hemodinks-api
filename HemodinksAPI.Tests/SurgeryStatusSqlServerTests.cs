@@ -65,6 +65,64 @@ public sealed class SurgeryStatusSqlServerTests
         }
     }
 
+    [Fact]
+    [Trait("Category", "SqlServer")]
+    public async Task Declinio_ColunaSegueNaoConsolidada_ProjecaoEFiltroNoSql_RestricoesRecusamInvalido()
+    {
+        SqlServerTestConnection.RequireConfigured();
+        var name = $"HemodinksDeclinioTest_{Guid.NewGuid():N}";
+        await using var db = new PlatformDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(SqlServerTestConnection.Create(name)).Options);
+        try
+        {
+            await db.Database.EnsureCreatedAsync();
+            var consolidated = NewPatient("decl-consolidated", new DateTime(2026, 10, 1));
+            var pending = NewPatient("decl-pending", null);
+            var declined = NewPatient("decl-declined", null);
+            declined.Declinar(new DateTime(2026, 12, 1), MotivoDeclinio.SemAutorizacaoConvenio);
+            db.Pacientes.AddRange(consolidated, pending, declined);
+            await db.SaveChangesAsync();
+
+            // A API anterior lê só a coluna: a declinada continua "NaoConsolidada" (valor que ela conhece).
+            Assert.Equal("NaoConsolidada", Assert.Single(await db.Database.SqlQuery<string>(
+                $"SELECT StatusCirurgia AS Value FROM Pacientes WHERE Id = {declined.Id}").ToListAsync()));
+
+            // A projeção (mesma expressão do DTO) e o filtro traduzem para SQL.
+            var shown = await db.Pacientes.AsNoTracking()
+                .Select(p => new
+                {
+                    p.Id,
+                    Status = p.StatusCirurgia == StatusCirurgia.NaoConsolidada && p.DataDeclinio != null
+                        ? StatusCirurgia.Declinada
+                        : p.StatusCirurgia
+                })
+                .ToDictionaryAsync(p => p.Id, p => p.Status);
+            Assert.Equal(StatusCirurgia.Consolidada, shown[consolidated.Id]);
+            Assert.Equal(StatusCirurgia.NaoConsolidada, shown[pending.Id]);
+            Assert.Equal(StatusCirurgia.Declinada, shown[declined.Id]);
+            Assert.Equal([declined.Id], await HemodinksAPI.Application.Features.Pacientes.Queries.PacienteFilters
+                .ApplyStatusCirurgia(db.Pacientes.AsNoTracking(), StatusCirurgia.Declinada).Select(p => p.Id).ToListAsync());
+            Assert.Equal([pending.Id], await HemodinksAPI.Application.Features.Pacientes.Queries.PacienteFilters
+                .ApplyStatusCirurgia(db.Pacientes.AsNoTracking(), StatusCirurgia.NaoConsolidada).Select(p => p.Id).ToListAsync());
+
+            var invalidReason = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET MotivoDeclinio = {"Arrependimento"} WHERE Id = {declined.Id}"));
+            Assert.Equal(547, invalidReason.Number);
+            Assert.Contains("CK_Pacientes_MotivoDeclinio", invalidReason.Message);
+            var dateWithoutReason = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET DataDeclinio = {new DateTime(2026, 12, 2)} WHERE Id = {pending.Id}"));
+            Assert.Equal(547, dateWithoutReason.Number);
+            Assert.Contains("CK_Pacientes_Declinio", dateWithoutReason.Message);
+            var declinedStatus = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET StatusCirurgia = {"Declinada"} WHERE Id = {declined.Id}"));
+            Assert.Contains("CK_Pacientes_StatusCirurgia", declinedStatus.Message);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
     private static Paciente NewPatient(string name, DateTime? consolidatedAt) => new()
     {
         NomePaciente = $"Synthetic {name}", DataAtendimento = consolidatedAt,

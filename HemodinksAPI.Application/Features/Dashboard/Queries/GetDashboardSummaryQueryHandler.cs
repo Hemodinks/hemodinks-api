@@ -114,6 +114,7 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
             PendenciasCirurgiaDias = pendenciasCirurgia?.Dias,
             PendenciasCirurgia = pendenciasCirurgia?.Itens,
             CirurgiasNaoConsolidadasCount = surgicalBilling?.NaoConsolidadas,
+            CirurgiasDeclinadasCount = surgicalBilling?.Declinadas,
             CirurgiasAReceberCount = surgicalBilling?.AReceber,
             ValorAReceber = surgicalBilling?.ValorAReceber,
             FaturamentoMensal = surgicalBilling?.Mensal,
@@ -159,7 +160,7 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
     }
 
     private sealed record SurgicalBillingSummary(
-        int NaoConsolidadas, int AReceber, decimal ValorAReceber, IReadOnlyList<DashboardMonthlyBillingDto> Mensal);
+        int NaoConsolidadas, int Declinadas, int AReceber, decimal ValorAReceber, IReadOnlyList<DashboardMonthlyBillingDto> Mensal);
 
     private async Task<SurgicalBillingSummary> BuildSurgicalBillingAsync(
         int perfilId,
@@ -176,7 +177,11 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
             userId,
             equipeId);
 
-        var naoConsolidadas = await cirurgias.CountAsync(paciente => paciente.DataAtendimento == null, cancellationToken);
+        // Declinada (paciente desistiu) não está à espera de consolidação: conta à parte.
+        var naoConsolidadas = await cirurgias.CountAsync(
+            paciente => paciente.DataAtendimento == null && paciente.DataDeclinio == null, cancellationToken);
+        var declinadas = await cirurgias.CountAsync(
+            paciente => paciente.DataAtendimento == null && paciente.DataDeclinio != null, cancellationToken);
         var aReceber = cirurgias.Where(paciente => paciente.DataAtendimento != null && !paciente.StatusPago);
         var aReceberCount = await aReceber.CountAsync(cancellationToken);
         var valorAReceber = await aReceber
@@ -206,7 +211,7 @@ public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSumma
                 : new DashboardMonthlyBillingDto(mes.Year, mes.Month, 0, 0m, 0m))
             .ToList();
 
-        return new SurgicalBillingSummary(naoConsolidadas, aReceberCount, valorAReceber, mensal);
+        return new SurgicalBillingSummary(naoConsolidadas, declinadas, aReceberCount, valorAReceber, mensal);
     }
 
     private Task<int> CountPendingPaymentsAsync(

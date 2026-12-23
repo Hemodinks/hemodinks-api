@@ -76,6 +76,9 @@ public class UpdatePacienteCommandHandler : IRequestHandler<UpdatePacienteComman
         // Data legada fora da faixa só é tolerada enquanto não for alterada (pendência sinalizada)
         // e não pode ser apagada: só trocada por uma data válida.
         DataConsolidacaoRules.ValidateUpdate(paciente.DataAtendimento, request.DataAtendimento, _timeProvider.GetUtcNow());
+        // Declinada (paciente desistiu) não é consolidada pelo PUT: desfazer o declínio é uma ação explícita antes.
+        if (paciente.DataAtendimento == null && paciente.DataDeclinio != null && request.DataAtendimento.HasValue)
+            throw new BusinessRuleException("Cirurgia declinada nao pode ser consolidada. Desfaca o declinio antes.");
 
         var cpf = string.IsNullOrWhiteSpace(request.Cpf)
             ? paciente.User.Cpf
