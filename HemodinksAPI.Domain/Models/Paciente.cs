@@ -30,15 +30,19 @@ public class Paciente : IClinicaOwnedEntity
     // (StatusCirurgiaRules.Exibido) e a coluna StatusCirurgia segue NaoConsolidada, o que a API anterior entende.
     public DateTime? DataDeclinio { get; private set; }
     public MotivoDeclinio? MotivoDeclinio { get; private set; }
+    // Só com o motivo "Outro" (até 500 caracteres).
+    public string? DescricaoMotivoDeclinio { get; private set; }
 
-    public void Declinar(DateTime quando, MotivoDeclinio motivo)
+    public void Declinar(DateTime quando, MotivoDeclinio motivo, string? descricao = null)
     {
         if (DataAtendimento.HasValue)
             throw new BusinessRuleException("Cirurgia consolidada nao pode ser declinada. Remova a data de consolidacao antes.");
         MotivoDeclinioRules.Validate(motivo);
-        // Declinar de novo só troca o motivo: a data continua sendo a do primeiro registro.
+        var texto = MotivoDeclinioRules.NormalizeDescricao(motivo, descricao);
+        // Declinar de novo só troca o motivo (e a descrição): a data continua sendo a do primeiro registro.
         DataDeclinio ??= quando;
         MotivoDeclinio = motivo;
+        DescricaoMotivoDeclinio = texto;
     }
 
     /// <summary>Volta a cirurgia para não consolidada. Retorna false se ela não estava declinada.</summary>
@@ -47,6 +51,7 @@ public class Paciente : IClinicaOwnedEntity
         if (DataDeclinio is null) return false;
         DataDeclinio = null;
         MotivoDeclinio = null;
+        DescricaoMotivoDeclinio = null;
         return true;
     }
     // Classification of this legacy surgical record, independent of normalized attendances.

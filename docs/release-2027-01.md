@@ -25,7 +25,10 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
   `StatusCirurgia` não muda. Aparece em filtros, relatórios, exportações, faturamento, histórico, painel,
   indicadores (taxa de desistência) e auditoria. Rotas novas `POST`/`DELETE /api/pacientes/{id}/declinio`, com as
   mesmas políticas do `PUT`. Migration `AddDeclinioCirurgia`. **Muda o contrato**: o front novo precisa da API nova.
-- Popup "Repetir cirurgia" com layout novo (hemodinks-front#488), sem mudança de contrato.
+  Com o motivo "Outro", o `POST` exige `descricao` (até 500 caracteres; pedido do cliente no fim de 23/12), guardada em
+  `Pacientes.DescricaoMotivoDeclinio` (migration `AddDescricaoMotivoDeclinio`). A descrição nunca vai para log; na
+  trilha aparece só como "alterado".
+- "Repetir cirurgia" com o aviso de cópia em layout novo (hemodinks-front#488), sem mudança de contrato.
 - **Uso do sistema** (#566 e hemodinks-front#476/#477): contagem diária e agregada de telas e ações por clínica, sem
   usuário e sem conteúdo; só o SuperAdministrador lê, em Opções. Migration `AddUsoSistemaContador`.
 - **Exportação CBHPM pela fila** (#568, fecha #567) e exportação da tabela em PDF e planilha (hemodinks-front#481,
@@ -50,7 +53,7 @@ declínio; com a API antiga, essas chamadas falham. Por isso a API vai antes e, 
 
 ## Migrations
 
-Produção termina em `20261207183638_AddInscricoesPush`. Entram 9, nenhuma destrutiva no `Up`:
+Produção termina em `20261207183638_AddInscricoesPush`. Entram 10, nenhuma destrutiva no `Up`:
 
 | Migration | O que faz no `Up` |
 | --- | --- |
@@ -63,6 +66,7 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 9, nenhuma dest
 | `20261215165544_AddJustificativaRecursoGlosa` | texto anulável em `MotivosGlosa` |
 | `20261217194136_AddUsoSistemaContador` | tabela `UsoSistemaContadores` (vazia), FK para `Clinicas`, índice único por clínica, dia e chave |
 | `20261223151903_AddDeclinioCirurgia` (nova) | 2 colunas anuláveis em `Pacientes` (`DataDeclinio`, `MotivoDeclinio`), índice `(ClinicaId, DataDeclinio)` e 2 checks (`CK_Pacientes_MotivoDeclinio`, `CK_Pacientes_Declinio`) |
+| `20261223204521_AddDescricaoMotivoDeclinio` (nova) | coluna anulável `nvarchar(500)` em `Pacientes` (`DescricaoMotivoDeclinio`) e check `CK_Pacientes_DescricaoMotivoDeclinio` (só com motivo `Outro`) |
 
 - A API antiga funciona com o schema novo (ensaiado abaixo), então o rollback da API não exige desfazer o banco.
 - Pode haver bloqueio curto de escrita em `FaturamentosMedicos` e `Pacientes`, proporcional ao volume, que não foi
@@ -78,6 +82,10 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 9, nenhuma dest
   `ci.yml`, `release-checklist.yml`, `publish-container.yml` (#554) e `Dockerfile` (#561).
 
 ## Ensaio local (23/12/2026, com as 9 migrations)
+
+> A 10ª migration (`AddDescricaoMotivoDeclinio`, só aditiva) entrou depois deste ensaio: **refazer o ensaio com as
+> 10** antes do release.
+
 
 Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e dados
 fictícios, **do commit em produção (`a94bde3`) para a `developer` de 23/12 com o #583 (`c1d9c41`)**, com a API
@@ -103,6 +111,7 @@ Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTe
 ## Antes do dia
 
 - [x] Ensaio local com as 9 migrations, incluindo a API antiga sobre o schema novo com um paciente declinado (acima).
+- [ ] Refazer o ensaio com as 10 migrations (`AddDescricaoMotivoDeclinio`).
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
@@ -143,7 +152,7 @@ Qualquer **Falha** abaixo é motivo para avaliar o rollback.
       muda a lista. **Falha:** filtro some ou a lista não muda.
 - [ ] 📱 Abrir um paciente: e-mail de contato aparece em Dados principais; nascimento, celular e e-mail aparecem
       como opcionais.
-- [ ] "Repetir cirurgia" mostra o popup novo e abre o formulário com equipe, hospital, convênio, OPME e
+- [ ] "Repetir cirurgia" abre o formulário novo com o aviso de cópia e com equipe, hospital, convênio, OPME e
       procedimentos já preenchidos. **Cancelar, sem salvar.**
 - [ ] Mensagem de WhatsApp abre o texto do modelo da clínica; "Adicionar à minha agenda" oferece Google Agenda e
       o arquivo .ics. Não enviar a mensagem.
@@ -165,8 +174,9 @@ Qualquer **Falha** abaixo é motivo para avaliar o rollback.
 
 Num paciente de teste com cirurgia **não consolidada**:
 
-- [ ] 📱 Status da cirurgia → "Paciente desistiu" → escolher um motivo → confirmar. A ficha mostra Declinada e a
-      data de consolidação fica bloqueada.
+- [ ] 📱 Status da cirurgia → "Paciente desistiu" → marcar "Outro motivo": o campo de descrição aparece e o botão
+      só habilita com texto. Escrever uma descrição de teste → confirmar. A ficha mostra Declinada com a descrição e
+      a data de consolidação fica bloqueada.
 - [ ] 📱 Voltar à lista: o paciente aparece em Declinadas e sumiu de Não consolidadas e de "A receber".
 - [ ] 📱 Na ficha, "Desfazer". O status volta para Não consolidada e o paciente volta para "A receber".
       **Falha:** não desfaz, ou fica em dois filtros ao mesmo tempo.

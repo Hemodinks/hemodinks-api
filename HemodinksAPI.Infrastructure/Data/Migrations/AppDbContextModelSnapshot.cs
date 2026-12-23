@@ -2574,6 +2574,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("DataDeclinio")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DescricaoMotivoDeclinio")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("Diagnostico")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -2718,6 +2722,8 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.ToTable("Pacientes", null, t =>
                         {
                             t.HasCheckConstraint("CK_Pacientes_Declinio", "([DataDeclinio] IS NULL AND [MotivoDeclinio] IS NULL) OR ([DataDeclinio] IS NOT NULL AND [MotivoDeclinio] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Pacientes_DescricaoMotivoDeclinio", "[DescricaoMotivoDeclinio] IS NULL OR ([MotivoDeclinio] IS NOT NULL AND [MotivoDeclinio] = N'Outro')");
 
                             t.HasCheckConstraint("CK_Pacientes_MotivoDeclinio", "[MotivoDeclinio] IS NULL OR [MotivoDeclinio] IN (N'DesistenciaPaciente', N'SemAutorizacaoConvenio', N'Obito', N'Outro')");
 

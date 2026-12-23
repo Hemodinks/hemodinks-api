@@ -14,6 +14,8 @@ public class DeclinarCirurgiaCommand : IRequest
 {
     public int Id { get; set; }
     public MotivoDeclinio? Motivo { get; set; }
+    // Só com Motivo = Outro (até 500 caracteres). Pode conter dado de saúde: não logar.
+    public string? Descricao { get; set; }
     public int CurrentUserId { get; set; }
     public int CurrentPerfilId { get; set; }
     public int? CurrentEquipeId { get; set; }
@@ -38,7 +40,7 @@ public class DeclinarCirurgiaCommandHandler(IPatientFeatureDbContext context, Ti
         MotivoDeclinioRules.Validate(request.Motivo);
 
         var antes = PacienteAuditSnapshot.Capture(paciente);
-        paciente.Declinar((timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime, request.Motivo!.Value);
+        paciente.Declinar((timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime, request.Motivo!.Value, request.Descricao);
         await context.SaveChangesAsync(cancellationToken);
         DeclinioPacienteAccess.Audit(audit, antes, paciente);
     }

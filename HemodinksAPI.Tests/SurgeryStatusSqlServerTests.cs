@@ -113,6 +113,21 @@ public sealed class SurgeryStatusSqlServerTests
                 $"UPDATE Pacientes SET DataDeclinio = {new DateTime(2026, 12, 2)} WHERE Id = {pending.Id}"));
             Assert.Equal(547, dateWithoutReason.Number);
             Assert.Contains("CK_Pacientes_Declinio", dateWithoutReason.Message);
+            // Descrição só com o motivo "Outro".
+            var descriptionWithoutOther = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET DescricaoMotivoDeclinio = {"Synthetic"} WHERE Id = {declined.Id}"));
+            Assert.Equal(547, descriptionWithoutOther.Number);
+            Assert.Contains("CK_Pacientes_DescricaoMotivoDeclinio", descriptionWithoutOther.Message);
+            // Sem motivo nenhum, a descrição também é recusada (a comparação com NULL não deixa passar).
+            var descriptionWithoutReason = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET DescricaoMotivoDeclinio = {"Synthetic"} WHERE Id = {pending.Id}"));
+            Assert.Equal(547, descriptionWithoutReason.Number);
+            Assert.Contains("CK_Pacientes_DescricaoMotivoDeclinio", descriptionWithoutReason.Message);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET MotivoDeclinio = {"Outro"}, DescricaoMotivoDeclinio = {new string('x', 500)} WHERE Id = {declined.Id}");
+            var tooLong = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Pacientes SET DescricaoMotivoDeclinio = {new string('x', 501)} WHERE Id = {declined.Id}"));
+            Assert.Equal(2628, tooLong.Number);
             var declinedStatus = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
                 $"UPDATE Pacientes SET StatusCirurgia = {"Declinada"} WHERE Id = {declined.Id}"));
             Assert.Contains("CK_Pacientes_StatusCirurgia", declinedStatus.Message);

@@ -12,6 +12,7 @@ internal sealed record PacienteAuditSnapshot(
     StatusCirurgia StatusCirurgia,
     DateTime? DataDeclinio,
     MotivoDeclinio? MotivoDeclinio,
+    string? DescricaoMotivoDeclinio,
     TipoCirurgia TipoCirurgia,
     string? Diagnostico,
     string? Tratamento,
@@ -39,6 +40,7 @@ internal sealed record PacienteAuditSnapshot(
         StatusCirurgiaRules.Exibido(paciente.DataAtendimento, paciente.DataDeclinio),
         paciente.DataDeclinio,
         paciente.MotivoDeclinio,
+        paciente.DescricaoMotivoDeclinio,
         paciente.TipoCirurgia,
         paciente.Diagnostico,
         paciente.TratamentoMedico,
@@ -67,6 +69,7 @@ internal sealed record PacienteAuditSnapshot(
         .Campo("Status da cirurgia", antes.StatusCirurgia, depois.StatusCirurgia)
         .Campo("Data do declinio", antes.DataDeclinio, depois.DataDeclinio)
         .Campo("Motivo do declinio", antes.MotivoDeclinio, depois.MotivoDeclinio)
+        .Texto("Descricao do motivo do declinio", antes.DescricaoMotivoDeclinio, depois.DescricaoMotivoDeclinio)
         .Campo("Tipo de cirurgia", antes.TipoCirurgia, depois.TipoCirurgia)
         .Texto("Diagnostico", antes.Diagnostico, depois.Diagnostico)
         .Texto("Tratamento medico", antes.Tratamento, depois.Tratamento)
