@@ -5,8 +5,8 @@ Escrito em 21/12/2026 e atualizado em 23/12/2026. Substitui [release-2026-12-b.m
 
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
-| API | `a94bde3` | `developer` de 23/12 = `e14b81b`, que ainda precisa chegar à `main` (hoje `05117c9`) |
-| Front | `795afd2` | `developer` = `5e21ace`, pelo PR hemodinks-front#459 |
+| API | `a94bde3` | `developer` de 23/12 = `75ab069` (com o #583), que ainda precisa chegar à `main` (hoje `05117c9`) |
+| Front | `795afd2` | `developer` = `4163787` (com #488 e #489), pelo PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md).
 Para conferir o que entra, rode `python3 -B scripts/release_checklist.py` (o workflow *Checklist do release* só
@@ -20,6 +20,12 @@ Ordem: **API primeiro, front logo em seguida, na mesma janela.**
 Tudo do plano de 16/12 (glosa, pendências, motivos de glosa, WhatsApp, e-mail de contato, pago x combinado, carta de
 recurso, extrato do médico, importação de pacientes, senha de quem tem cadastro em mais de uma clínica) e mais:
 
+- **Cirurgia declinada** (#583 e hemodinks-front#489, pedido de 23/12): botão "Paciente desistiu" na ficha, com
+  motivo de um catálogo fixo e "Desfazer". O status Declinada é calculado pela data do declínio; a coluna
+  `StatusCirurgia` não muda. Aparece em filtros, relatórios, exportações, faturamento, histórico, painel,
+  indicadores (taxa de desistência) e auditoria. Rotas novas `POST`/`DELETE /api/pacientes/{id}/declinio`, com as
+  mesmas políticas do `PUT`. Migration `AddDeclinioCirurgia`. **Muda o contrato**: o front novo precisa da API nova.
+- Popup "Repetir cirurgia" com layout novo (hemodinks-front#488), sem mudança de contrato.
 - **Uso do sistema** (#566 e hemodinks-front#476/#477): contagem diária e agregada de telas e ações por clínica, sem
   usuário e sem conteúdo; só o SuperAdministrador lê, em Opções. Migration `AddUsoSistemaContador`.
 - **Exportação CBHPM pela fila** (#568, fecha #567) e exportação da tabela em PDF e planilha (hemodinks-front#481,
@@ -34,17 +40,17 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
 - Operação, sem efeito em produção: checklist do release (#570), ensaio local de restauração (#571), CI em três
   partes (#569, #572, #573), portão com um TRX por parte (#574), este plano e a conferência pós-publicação (#575),
   testes instáveis de auditoria (#577), YamlDotNet 18.1.2 só no AppHost (#578), atualização deste plano (#579) e
-  teste do mascaramento de e-mail nos logs (#580). Checklist de 23/12: API 19 PRs e 46 commits; front 47 PRs e
-  113 commits.
+  teste do mascaramento de e-mail nos logs (#580), este plano (#581) e bytecode do Python fora do repositório (#582).
+  Checklist de 23/12 (depois do #583 e do #489): API 22 PRs e 52 commits; front 49 PRs e 118 commits.
 - Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
   #442, #454, #457, #460, #479 e #518.
 
-Dependências entre os repositórios: o front novo chama `/api/uso-sistema/eventos` e a exportação CBHPM; com a API
-antiga, essas chamadas falham. Por isso a API vai antes e, se ela voltar, o front volta junto.
+Dependências entre os repositórios: o front novo chama `/api/uso-sistema/eventos`, a exportação CBHPM e as rotas de
+declínio; com a API antiga, essas chamadas falham. Por isso a API vai antes e, se ela voltar, o front volta junto.
 
 ## Migrations
 
-Produção termina em `20261207183638_AddInscricoesPush`. Entram 8, nenhuma destrutiva no `Up`:
+Produção termina em `20261207183638_AddInscricoesPush`. Entram 9, nenhuma destrutiva no `Up`:
 
 | Migration | O que faz no `Up` |
 | --- | --- |
@@ -55,11 +61,15 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 8, nenhuma dest
 | `20261211214514_AddEmailContatoPaciente` | coluna anulável em `Pacientes`, preenchida com o e-mail real do usuário (exceto `@hemodinks.local`) |
 | `20261215134015_AddValorCombinado` | percentual anulável em `Convenios`; modelo de cálculo NOT NULL com default 0 em `ConfiguracoesSistema` |
 | `20261215165544_AddJustificativaRecursoGlosa` | texto anulável em `MotivosGlosa` |
-| `20261217194136_AddUsoSistemaContador` (nova) | tabela `UsoSistemaContadores` (vazia), FK para `Clinicas`, índice único por clínica, dia e chave |
+| `20261217194136_AddUsoSistemaContador` | tabela `UsoSistemaContadores` (vazia), FK para `Clinicas`, índice único por clínica, dia e chave |
+| `20261223151903_AddDeclinioCirurgia` (nova) | 2 colunas anuláveis em `Pacientes` (`DataDeclinio`, `MotivoDeclinio`), índice `(ClinicaId, DataDeclinio)` e 2 checks (`CK_Pacientes_MotivoDeclinio`, `CK_Pacientes_Declinio`) |
 
 - A API antiga funciona com o schema novo (ensaiado abaixo), então o rollback da API não exige desfazer o banco.
 - Pode haver bloqueio curto de escrita em `FaturamentosMedicos` e `Pacientes`, proporcional ao volume, que não foi
-  medido. A migration nova só cria uma tabela vazia e não muda esse risco.
+  medido. `AddUsoSistemaContador` só cria uma tabela vazia; `AddDeclinioCirurgia` adiciona colunas anuláveis sem
+  preencher nada, mas cria um índice em `Pacientes` (bloqueio curto, também proporcional ao volume).
+- Rollback com declínio já registrado: a API antiga mostra a cirurgia declinada como "Não consolidada" (a coluna
+  `StatusCirurgia` nunca recebe Declinada) e pode consolidá-la; o declínio volta a valer se a API nova voltar.
 - As exigências de OPME e documento chegam desligadas em todas as clínicas.
 - `AddMotivosGlosa` exige a clínica de `Id = 1` (criada pelo seed).
 - Marcadores de schema (`ValidateRestoredDatabase.sql`, `RestoreDatabaseIntegrityTests`, issue #184) conferem com
@@ -68,6 +78,10 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 8, nenhuma dest
   `ci.yml`, `release-checklist.yml`, `publish-container.yml` (#554) e `Dockerfile` (#561).
 
 ## Ensaio local (23/12/2026)
+
+> **Feito antes do #583.** Cobre as 8 primeiras migrations. `AddDeclinioCirurgia` passou no `Test-Migrations.ps1`
+> (banco vazio e script idempotente) e nos testes de SQL Server (`SurgeryStatusSqlServerTests`), mas **o ensaio
+> completo precisa ser refeito com as 9** (item em "Antes do dia").
 
 Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e dados
 fictícios, **do commit em produção (`a94bde3`) para a `developer` de 23/12 (`e14b81b`)**, com a API antiga no ar
@@ -91,10 +105,12 @@ Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTe
 ## Antes do dia
 
 - [x] Ensaio local com as 8 migrations (acima).
+- [ ] Refazer o ensaio local com as 9 migrations (do `a94bde3` para a `developer` com o #583), incluindo a API antiga
+      sobre o schema novo com um paciente declinado.
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
-- [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano (último: 23/12, igual ao acima).
+- [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano (último: 23/12, depois do #583, igual ao acima).
 - [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
       Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.
 - [ ] Opcional, só leitura em produção: `SELECT COUNT(*) FROM Clinicas WHERE Id = 1;` (esperado 1) e o volume de
@@ -124,6 +140,8 @@ Login com e sem MFA, em desktop e celular, e com dados de teste:
 - [ ] prévia da conciliação e da importação de pacientes, **sem confirmar**;
 - [ ] pendências antes da cirurgia; mensagem de WhatsApp e "Adicionar à minha agenda";
 - [ ] "Repetir cirurgia" abre o formulário preenchido, **sem salvar**;
+- [ ] "Paciente desistiu" num paciente de teste: escolher o motivo, conferir Declinada na lista e no filtro e
+      **desfazer**;
 - [ ] um tutorial avança até o fim com a voz gravada; card do clima com a cidade em destaque.
 
 ## Rollback
