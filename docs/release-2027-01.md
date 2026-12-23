@@ -126,19 +126,61 @@ Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTe
 
 ## Smoke manual
 
-Login com e sem MFA, em desktop e celular, e com dados de teste:
+Roteiro de uns 20 minutos, na ordem abaixo: primeiro só leitura, depois as gravações que se desfazem. Faça a
+passada completa no desktop (janela maximizada) e repita no celular os passos marcados com 📱. Use só dados de teste.
+Qualquer **Falha** abaixo é motivo para avaliar o rollback.
 
-- [ ] Opções > Uso do sistema (SuperAdmin): abre, ordena e pagina; com outro perfil a aba não aparece;
-- [ ] consulta CBHPM: exportar em PDF e em planilha, com a logo da clínica;
-- [ ] editar um paciente: e-mail de contato aparece e continua depois de salvar;
-- [ ] glosa: data, prazo, motivo e aviso no Painel; carta de recurso com a logo;
-- [ ] Faturamento: A receber, indicadores por convênio, pago x combinado e extrato do médico;
-- [ ] prévia da conciliação e da importação de pacientes, **sem confirmar**;
-- [ ] pendências antes da cirurgia; mensagem de WhatsApp e "Adicionar à minha agenda";
-- [ ] "Repetir cirurgia" abre o formulário preenchido, **sem salvar**;
-- [ ] "Paciente desistiu" num paciente de teste: escolher o motivo, conferir Declinada na lista e no filtro e
-      **desfazer**;
-- [ ] um tutorial avança até o fim com a voz gravada; card do clima com a cidade em destaque.
+### 1. Entrada e Painel
+
+- [ ] 📱 Entrar com uma conta sem MFA e com outra com MFA. **Falha:** erro, tela em branco ou volta para o login.
+- [ ] 📱 Painel abre com os cards, inclusive "Declinadas" e o aviso de prazo de glosa (se houver). **Falha:** card
+      vazio com erro ou número negativo.
+- [ ] 📱 Card do clima mostra a cidade da clínica em destaque.
+
+### 2. Pacientes (só leitura)
+
+- [ ] 📱 Pacientes: filtro de status com Todas, Consolidadas, Não consolidadas e Declinadas; trocar entre eles
+      muda a lista. **Falha:** filtro some ou a lista não muda.
+- [ ] 📱 Abrir um paciente: e-mail de contato aparece em Dados principais; nascimento, celular e e-mail aparecem
+      como opcionais.
+- [ ] "Repetir cirurgia" mostra o popup novo e abre o formulário com equipe, hospital, convênio, OPME e
+      procedimentos já preenchidos. **Cancelar, sem salvar.**
+- [ ] Mensagem de WhatsApp abre o texto do modelo da clínica; "Adicionar à minha agenda" oferece Google Agenda e
+      o arquivo .ics. Não enviar a mensagem.
+- [ ] Pendências antes da cirurgia aparecem nas cirurgias agendadas (as regras de OPME e documento chegam
+      desligadas em Opções → Configurações → Clínica; não ligar).
+- [ ] Importação de pacientes (Admin): baixar o modelo, enviar uma planilha de teste e ver a prévia. **Não
+      confirmar.**
+
+### 3. Faturamento e glosa (só leitura)
+
+- [ ] 📱 Histórico de faturamento: aba "A receber" abre e não lista paciente declinado.
+- [ ] Indicadores por convênio com as cores; pago x combinado; extrato do médico de um mês com cirurgias.
+- [ ] Abrir uma glosa de teste: data, prazo de recurso e motivo; gerar a carta de recurso e conferir a logo. Não
+      alterar a glosa.
+- [ ] Conciliação: enviar um extrato de teste (CSV ou XML TISS) e ver a prévia. **Não confirmar a baixa.**
+- [ ] Consulta CBHPM: exportar em PDF e em planilha; as duas com a logo da clínica.
+
+### 4. Gravação que se desfaz: "Paciente desistiu"
+
+Num paciente de teste com cirurgia **não consolidada**:
+
+- [ ] 📱 Status da cirurgia → "Paciente desistiu" → escolher um motivo → confirmar. A ficha mostra Declinada e a
+      data de consolidação fica bloqueada.
+- [ ] 📱 Voltar à lista: o paciente aparece em Declinadas e sumiu de Não consolidadas e de "A receber".
+- [ ] 📱 Na ficha, "Desfazer". O status volta para Não consolidada e o paciente volta para "A receber".
+      **Falha:** não desfaz, ou fica em dois filtros ao mesmo tempo.
+
+### 5. Perfis e ajuda
+
+- [ ] Opções > Uso do sistema (SuperAdmin): abre, ordena e pagina. Entrar com outro perfil: a aba não aparece.
+- [ ] Com o perfil Médico ou Equipe, gerar uma carta de recurso funciona, mas editar os modelos não aparece.
+- [ ] 📱 "Como usar": abrir os roteiros "Registrar que o paciente desistiu" e "Repetir cirurgia".
+- [ ] 📱 Um tutorial avança até o fim com a voz gravada (Francisca), sem a voz do navegador.
+
+### 6. Depois
+
+- [ ] New Relic sem pico de erros nos 15 minutos seguintes; anotar o horário do fim do smoke no registro.
 
 ## Rollback
 
