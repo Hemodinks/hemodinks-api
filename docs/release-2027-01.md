@@ -92,7 +92,8 @@ Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTe
 
 - [x] Ensaio local com as 8 migrations (acima).
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
-- [ ] Conferir o PITR em produção (7 dias).
+- [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
+      banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
 - [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano (último: 23/12, igual ao acima).
 - [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
       Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.

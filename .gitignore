@@ -50,3 +50,7 @@ TestResults/
 # Colecoes locais do Postman (podem conter credenciais/CPF de testes manuais)
 postman/
 .postman/
+
+# Bytecode gerado pelo Python ao rodar os scripts
+__pycache__/
+*.pyc
