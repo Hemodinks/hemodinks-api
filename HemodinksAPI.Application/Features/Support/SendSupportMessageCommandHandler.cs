@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.RegistrosEnvio;
 using HemodinksAPI.Domain.Exceptions;
 using HemodinksAPI.Domain.Models;
 using MediatR;
@@ -17,7 +18,8 @@ public sealed class SendSupportMessageCommandHandler(
     ISupportAttachmentValidator attachmentValidator,
     ISupportEmailSender emailSender,
     IOptions<SupportOptions> options,
-    ILogger<SendSupportMessageCommandHandler> logger) : IRequestHandler<SendSupportMessageCommand, SendSupportMessageResult>
+    ILogger<SendSupportMessageCommandHandler> logger,
+    IRegistroEnvioWriter? registrosEnvio = null) : IRequestHandler<SendSupportMessageCommand, SendSupportMessageResult>
 {
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -71,12 +73,21 @@ public sealed class SendSupportMessageCommandHandler(
         {
             // A mensagem do provedor pode conter endereços; só o tipo do erro vai para o log.
             logger.LogWarning("Falha no envio da mensagem de suporte: {ErrorType}", exception.GetType().Name);
+            await registrosEnvio.RegistrarAsync(RegistroSuporte(user.Id, settings.ToEmail, RegistroEnvioStatus.Falha), CancellationToken.None);
             throw new SupportEmailUnavailableException();
         }
+        await registrosEnvio.RegistrarAsync(RegistroSuporte(user.Id, settings.ToEmail, RegistroEnvioStatus.Enviado), cancellationToken);
 
         await NotifyPlatformAsync(settings, tipo, assunto, mensagem, sender.Nome, clinica?.Nome, user.ClinicaId, now, cancellationToken);
         return new SendSupportMessageResult(anexos.Count);
     }
+
+    // Log de envios: só o e-mail à caixa do suporte (a notificação aos SuperAdmins da plataforma fica de fora,
+    // para não expor a equipe da plataforma ao Administrador da clínica). Nunca assunto, mensagem ou anexos.
+    private static RegistroEnvioEntrada RegistroSuporte(int remetenteId, string toEmail, string status) => new(
+        RegistroEnvioCanais.Email, RegistroEnvioTipos.Suporte, status,
+        RemetenteUsuarioId: remetenteId, DestinatarioEmail: toEmail, DestinatarioNome: "Suporte HemoDinks",
+        MotivoFalha: RegistroEnvioMotivos.ProvedorIndisponivel);
 
     private async Task NotifyPlatformAsync(SupportOptions settings, string tipo, string assunto, string mensagem,
         string senderName, string? clinicName, int clinicId, DateTime now, CancellationToken cancellationToken)

@@ -33,6 +33,7 @@ public partial class AppDbContext : DbContext,
     IPrivacyPreferenceDbContext,
     ISupportDbContext,
     HemodinksAPI.Application.Auditing.IClinicAuditDbContext,
+    HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioDbContext,
     HemodinksAPI.Application.Features.Users.Mfa.IMfaDbContext
 {
     private static readonly MethodInfo ApplyClinicaQueryFilterMethod = typeof(AppDbContext)
@@ -67,6 +68,8 @@ public partial class AppDbContext : DbContext,
     public DbSet<NotificacaoPlataforma> NotificacoesPlataforma { get; set; } = null!;
 
     public DbSet<AuditoriaClinica> AuditoriasClinica { get; set; } = null!;
+
+    public DbSet<RegistroEnvio> RegistrosEnvio { get; set; } = null!;
 
     public DbSet<Equipe> Equipes { get; set; } = null!;
 

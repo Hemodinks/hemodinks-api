@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-UPDATED = "15/12/2026"
+UPDATED = "28/12/2026"
 
 CSS = r"""
     :root {
@@ -169,6 +169,8 @@ API_MATRIX = [
     ("Observações de pacientes", ["CRU", "~CRU · escopo", NO, "CRU", "CRU", "~CRU · escopo"]),
     ("Auditoria de pacientes (`/api/auditoria-clinica`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
     ("Auditoria de configurações do usuário (`/api/auditoria-configuracoes`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
+    ("Log de envios de e-mail e notificações (`/api/registros-envio`)", ["R clínica", NO, NO, NO, "R clínica ativa", NO]),
+    ("Reenviar convite de primeiro acesso com falha (`/api/registros-envio/{id}/reenviar`)", ["C clínica", NO, NO, NO, "C clínica ativa", NO]),
     ("Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`)", ["C", "C", NO, "C", "C", "C"]),
     ("Registrar uso de telas e ações (`POST /api/uso-sistema/eventos`; só contagem agregada da clínica ativa, sem usuário)", ["C", "C", NO, "C", "C", "~C · com operador"]),
     ("Ligar auditoria de alterações de pacientes e atendimentos", ["Sim", NO, NO, NO, "Sim · clínica ativa", NO]),
@@ -219,7 +221,7 @@ MENU = [
     ("Meu cadastro", [NO, "Sim", "Sim", NO, NO, NO]),
     ("Clínicas", ["~Própria", NO, NO, NO, "!Sim", NO]),
     ("Opções · Configurações (aparência, Painel inicial, conta)", ["Sim", "Sim", NO, "Sim", "Sim", "~Sem senha/email"]),
-    ("Opções · Monitoramento, eventos de segurança, sessões e auditoria de configurações", ["Sim", NO, NO, NO, "Sim", NO]),
+    ("Opções · Monitoramento, eventos de segurança, sessões, auditoria de configurações e envios de e-mail e notificações", ["Sim", NO, NO, NO, "Sim", NO]),
     ("Opções · Uso do sistema", [NO, NO, NO, NO, "!Sim", NO]),
     ("Tutoriais interativos", ["Sim", "Sim", "Sim", "Sim", "Sim", "Sim"]),
     ("Falar com o suporte · Deixe sua mensagem", ["Sim", "Sim", "~Só email", "Sim", "Sim", "Sim"]),
@@ -239,6 +241,7 @@ RULES = [
     "Médicos enxergam pacientes, faturamentos, atendimentos, arquivos, observações e eventos conforme seu vínculo e seus grupos médicos.",
     "O clima do Painel inicial (`/api/clima`: previsão, avisos meteorológicos e municípios) usa dados públicos do INMET e do IBGE, sem dado de clínica ou pessoal: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não e a cidade são preferências de cada usuário no navegador.",
     "Alterações de configuração do usuário entram na trilha da clínica (`configuracao-usuario`): preferências (tema, cores, calculadora, clima, cidade do clima, notícias, horário, fuso horário e horário de verão) por lista fechada de chaves e valores, e troca de senha, de email e ativação/desativação da verificação em duas etapas (só ação e resultado, nunca senha, código ou email). Só Administrador e SuperAdministrador listam, na clínica ativa; a auditoria de pacientes não mistura esses registros.",
+    "O log de envios (`/api/registros-envio`, Opções → Envios de e-mail e notificações) mostra só metadados de e-mails, avisos da agenda no sistema e push: canal, tipo, remetente, destinatário (nome e e-mail), situação e datas; nunca token, código, conteúdo, anexo ou CPF. Só Administrador e SuperAdministrador listam, sempre na clínica ativa; os registros são apagados após 90 dias. O reenvio vale só para o convite de primeiro acesso que falhou e ainda está pendente: vai para o e-mail atual do cadastro com token novo, o Administrador não reenvia para SuperAdministrador nem para quem tem vínculo em outra clínica (só o SuperAdministrador), e cada tentativa entra na trilha da clínica.",
     "As notícias de saúde do Painel inicial (`/api/noticias-saude`) são manchetes públicas da Agência Brasil e do Ministério da Saúde e, em `/api/noticias-saude/google`, do Google Notícias (locais pela cidade escolhida no Clima e busca por termo), com link para a origem: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; nada de clínica ou dado pessoal é enviado; exibir ou não é preferência de cada usuário.",
     "O calendário da agenda mostra quantas cirurgias foram solicitadas em cada dia (`GET /api/pacientes/calendario/solicitacoes`), com a mesma licença e o mesmo escopo da listagem de pacientes; os detalhes do dia vêm da própria listagem.",
     "O Administrador permanece restrito à própria clínica, inclusive nas rotas de plataforma; somente o SuperAdministrador cria, desativa e alterna entre clínicas.",

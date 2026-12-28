@@ -1,4 +1,5 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.RegistrosEnvio;
 using HemodinksAPI.Application.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ public class ResetUserPasswordByEmailCommandHandler : IRequestHandler<ResetUserP
     private readonly IPasswordResetNotificationSender _passwordResetNotificationSender;
     private readonly ILogger<ResetUserPasswordByEmailCommandHandler> _logger;
     private readonly TimeProvider _timeProvider;
+    private readonly IRegistroEnvioWriter? _registrosEnvio;
 
     internal ResetUserPasswordByEmailCommandHandler(
         IPasswordResetOperationsDbContext context,
@@ -24,8 +26,10 @@ public class ResetUserPasswordByEmailCommandHandler : IRequestHandler<ResetUserP
         IPasswordResetOperationsDbContext context,
         IPasswordResetNotificationSender passwordResetNotificationSender,
         ILogger<ResetUserPasswordByEmailCommandHandler> logger,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IRegistroEnvioWriter? registrosEnvio = null)
     {
+        _registrosEnvio = registrosEnvio;
         _context = context;
         _passwordResetNotificationSender = passwordResetNotificationSender;
         _logger = logger;
@@ -78,13 +82,16 @@ public class ResetUserPasswordByEmailCommandHandler : IRequestHandler<ResetUserP
 
         try
         {
-            await _passwordResetNotificationSender.SendAsync(new PasswordResetNotification(
+            var dispatch = await _passwordResetNotificationSender.SendAsync(new PasswordResetNotification(
                 user.Email,
                 user.Nome,
                 token,
                 tokenEntity.ExpiresAt,
                 user.ClinicaId), cancellationToken);
 
+            await _registrosEnvio.RegistrarAsync(Registro(user.Id, user.Email, user.Nome,
+                dispatch == PasswordResetNotificationDispatchStatus.Queued ? RegistroEnvioStatus.Enfileirado : RegistroEnvioStatus.Enviado),
+                cancellationToken);
             return response;
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -92,7 +99,14 @@ public class ResetUserPasswordByEmailCommandHandler : IRequestHandler<ResetUserP
             _logger.LogError(ex, "Erro ao enviar email de reset de senha para usuario {UserId}", user.Id);
             tokenEntity.UsedAt = now;
             await _context.SaveChangesAsync(cancellationToken);
+            await _registrosEnvio.RegistrarAsync(Registro(user.Id, user.Email, user.Nome, RegistroEnvioStatus.Falha) with
+                { MotivoFalha = RegistroEnvioMotivos.ProvedorIndisponivel }, cancellationToken);
             return PasswordResetRules.CreateRequestResponse();
         }
     }
+
+    // Log de envios: pedido feito na tela de login, sem remetente (aparece como "Sistema"); nunca o token.
+    private static RegistroEnvioEntrada Registro(int userId, string email, string nome, string status) => new(
+        RegistroEnvioCanais.Email, RegistroEnvioTipos.RecuperacaoSenha, status,
+        DestinatarioUsuarioId: userId, DestinatarioEmail: email, DestinatarioNome: nome);
 }

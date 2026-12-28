@@ -29,6 +29,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
     private readonly IClinicaContext _clinicaContext;
     private readonly ILogger<CreateUserCommandHandler> _logger;
     private readonly IPasswordResetNotificationSender? _passwordResetNotificationSender;
+    private readonly HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter? _registrosEnvio;
 
     internal CreateUserCommandHandler(
         NewPasswordPolicy passwordPolicy,
@@ -61,8 +62,10 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
         IOptions<LicencaOptions> licencaOptions,
         IClinicaContext clinicaContext,
         ILogger<CreateUserCommandHandler> logger,
-        IPasswordResetNotificationSender? passwordResetNotificationSender = null)
+        IPasswordResetNotificationSender? passwordResetNotificationSender = null,
+        HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter? registrosEnvio = null)
     {
+        _registrosEnvio = registrosEnvio;
         _context = context;
         this.passwordPolicy = passwordPolicy;
         _passwordHasher = passwordHasher;
@@ -184,7 +187,9 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             _passwordResetNotificationSender,
             user,
             _logger,
-            cancellationToken);
+            cancellationToken,
+            _registrosEnvio,
+            request.CurrentUser?.Id);
 
         _logger.LogInformation("Usuario criado com sucesso. ID: {UserId}", user.Id);
 

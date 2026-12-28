@@ -1,5 +1,6 @@
 using HemodinksAPI.Application.Data;
 using HemodinksAPI.Application.Features.Push;
+using HemodinksAPI.Application.Features.RegistrosEnvio;
 using HemodinksAPI.Application.Tenancy;
 using HemodinksAPI.Domain.Models;
 using MediatR;
@@ -17,12 +18,15 @@ public sealed class EventCommandHandler :
     private readonly IEventFeatureDbContext _context;
     private readonly IClinicaContext _clinicaContext;
     private readonly IAgendaPushNotifier? _pushNotifier;
+    private readonly IRegistroEnvioWriter? _registrosEnvio;
 
-    public EventCommandHandler(IEventFeatureDbContext context, IClinicaContext clinicaContext, IAgendaPushNotifier? pushNotifier = null)
+    public EventCommandHandler(IEventFeatureDbContext context, IClinicaContext clinicaContext, IAgendaPushNotifier? pushNotifier = null,
+        IRegistroEnvioWriter? registrosEnvio = null)
     {
         _context = context;
         _clinicaContext = clinicaContext;
         _pushNotifier = pushNotifier;
+        _registrosEnvio = registrosEnvio;
     }
 
     public async Task<EventDto> Handle(CreateEventCommand request, CancellationToken cancellationToken)
@@ -61,10 +65,18 @@ public sealed class EventCommandHandler :
         _context.Events.Add(ev);
         await _context.SaveChangesAsync(cancellationToken);
 
+        // Log de envios: um aviso no sistema por destinatário (sem título nem mensagem). Nunca lança.
+        if (_registrosEnvio != null && recipients.Count > 0)
+        {
+            await _registrosEnvio.RegistrarAsync(recipients.Select(recipient => new RegistroEnvioEntrada(
+                RegistroEnvioCanais.Notificacao, RegistroEnvioTipos.AvisoAgenda, RegistroEnvioStatus.Enviado,
+                RemetenteUsuarioId: request.CurrentUser.Id, DestinatarioUsuarioId: recipient)).ToList(), cancellationToken);
+        }
+
         // #460: aviso push sem conteúdo aos dispositivos dos destinatários. Nunca lança.
         if (_pushNotifier != null && recipients.Count > 0)
         {
-            await _pushNotifier.NotifyAsync(clinicaId, recipients, cancellationToken);
+            await _pushNotifier.NotifyAsync(clinicaId, recipients, cancellationToken, request.CurrentUser.Id);
         }
 
         return await EventCommandQueries.FindEventDtoAsync(_context, ev.Id, cancellationToken);

@@ -598,6 +598,14 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | `GET` | `/api/auditoria-configuracoes` | Adm, SA |
 | `POST` | `/api/configuracoes-usuario/alteracoes` | Autenticado, exceto Paciente (rate limit `ConfiguracoesUsuario`) |
 
+### Log de envios de e-mail e notificações
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `GET` | `/api/registros-envio` | Adm, SA |
+| `GET` | `/api/registros-envio/resumo` | Adm, SA |
+| `POST` | `/api/registros-envio/{id}/reenviar` | Adm, SA (rate limit `TemporaryAccess`; só convite de primeiro acesso com falha) |
+
 ### Uso do sistema (contagem agregada)
 
 | Método | Rota | Acesso |

@@ -1,5 +1,5 @@
 -- Issue #184: logical integrity of an isolated, quiescent restored copy ONLY.
--- Schema contract: 20261223204521_AddDescricaoMotivoDeclinio and the current EF model.
+-- Schema contract: 20261228182854_AddMotivoFalhaRegistroEnvio and the current EF model.
 -- Run in a dedicated connection after setting SESSION_CONTEXT key
 -- Restore184ExpectedDatabase to the exact restored database name (nvarchar).
 -- Require database SELECT + VIEW DEFINITION. Execute with a client that exits on
@@ -32,7 +32,7 @@ BEGIN TRY
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
     DECLARE @currentSchema bit;
     EXEC sys.sp_executesql
-        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261223204521_AddDescricaoMotivoDeclinio'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
+        N'SELECT @valid = CASE WHEN MAX(MigrationId) = N''20261228182854_AddMotivoFalhaRegistroEnvio'' THEN 1 ELSE 0 END FROM dbo.__EFMigrationsHistory;',
         N'@valid bit OUTPUT', @valid = @currentSchema OUTPUT;
     IF COALESCE(@currentSchema, 0) <> 1
         THROW 51841, 'Restore verification refused: required current schema is missing or incompatible.', 1;
@@ -151,6 +151,7 @@ BEGIN TRY
 (N'FK_Recebimentos_Users_ClinicaId_UsuarioEstornoId', N'Recebimentos', N'Users', N'ClinicaId,UsuarioEstornoId', N'ClinicaId,Id'),
 (N'FK_RecursosGlosa_Clinicas_ClinicaId', N'RecursosGlosa', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_RecursosGlosa_Glosas_GlosaId', N'RecursosGlosa', N'Glosas', N'GlosaId', N'Id'),
+(N'FK_RegistrosEnvio_Clinicas_ClinicaId', N'RegistrosEnvio', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_TemporaryAccessCredentials_UsuariosGlobais_UsuarioGlobalId', N'TemporaryAccessCredentials', N'UsuariosGlobais', N'UsuarioGlobalId', N'Id'),
 (N'FK_UserArquivos_Clinicas_ClinicaId', N'UserArquivos', N'Clinicas', N'ClinicaId', N'Id'),
 (N'FK_UserArquivos_Users_ClinicaId_UserId', N'UserArquivos', N'Users', N'ClinicaId,UserId', N'ClinicaId,Id'),
