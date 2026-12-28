@@ -99,7 +99,8 @@ public class ResetUserPasswordByEmailCommandHandler : IRequestHandler<ResetUserP
             _logger.LogError(ex, "Erro ao enviar email de reset de senha para usuario {UserId}", user.Id);
             tokenEntity.UsedAt = now;
             await _context.SaveChangesAsync(cancellationToken);
-            await _registrosEnvio.RegistrarAsync(Registro(user.Id, user.Email, user.Nome, RegistroEnvioStatus.Falha), cancellationToken);
+            await _registrosEnvio.RegistrarAsync(Registro(user.Id, user.Email, user.Nome, RegistroEnvioStatus.Falha) with
+                { MotivoFalha = RegistroEnvioMotivos.ProvedorIndisponivel }, cancellationToken);
             return PasswordResetRules.CreateRequestResponse();
         }
     }

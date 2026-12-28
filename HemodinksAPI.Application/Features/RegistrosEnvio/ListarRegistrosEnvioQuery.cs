@@ -21,7 +21,34 @@ public sealed record ListarRegistrosEnvioQuery(int Page, int PageSize, Registros
 
 public sealed record RegistroEnvioItemDto(long Id, string Canal, string Tipo, string Status,
     int? RemetenteUsuarioId, string? RemetenteNome, int? DestinatarioUsuarioId, string? DestinatarioNome,
-    string? DestinatarioEmail, DateTime CriadoEmUtc, DateTime? EnviadoEmUtc);
+    string? DestinatarioEmail, DateTime CriadoEmUtc, DateTime? EnviadoEmUtc, string? MotivoFalha = null);
+
+// Resumo do topo da aba e selo do menu: contagem por situação no período e falhas das últimas 24 horas.
+public sealed record ResumoRegistrosEnvioQuery(int Dias) : IRequest<ResumoRegistrosEnvioDto>;
+
+public sealed record ResumoRegistrosEnvioDto(int Dias, int Enviados, int Enfileirados, int Falhas, int Cancelados, int FalhasUltimas24h);
+
+public sealed class ResumoRegistrosEnvioQueryHandler(IRegistroEnvioDbContext db, TimeProvider? timeProvider = null)
+    : IRequestHandler<ResumoRegistrosEnvioQuery, ResumoRegistrosEnvioDto>
+{
+    public async Task<ResumoRegistrosEnvioDto> Handle(ResumoRegistrosEnvioQuery request, CancellationToken ct)
+    {
+        if (request.Dias is < 1 or > RegistroEnvioRetencao.Dias)
+            throw new BusinessRuleException($"O periodo deve ter entre 1 e {RegistroEnvioRetencao.Dias} dias.");
+        var agora = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        var inicio = agora.AddDays(-request.Dias);
+        var ultimas24h = agora.AddHours(-24);
+        // Filtro global de tenant: só a clínica ativa.
+        var contagens = await db.RegistrosEnvio.AsNoTracking().Where(item => item.CriadoEmUtc >= inicio)
+            .GroupBy(item => item.Status).Select(group => new { Status = group.Key, Total = group.Count() })
+            .ToListAsync(ct);
+        var falhas24h = await db.RegistrosEnvio.AsNoTracking()
+            .CountAsync(item => item.Status == RegistroEnvioStatus.Falha && item.CriadoEmUtc >= ultimas24h, ct);
+        int Total(string status) => contagens.FirstOrDefault(item => item.Status == status)?.Total ?? 0;
+        return new ResumoRegistrosEnvioDto(request.Dias, Total(RegistroEnvioStatus.Enviado), Total(RegistroEnvioStatus.Enfileirado),
+            Total(RegistroEnvioStatus.Falha), Total(RegistroEnvioStatus.Cancelado), falhas24h);
+    }
+}
 
 // O filtro global de tenant limita o log à clínica do usuário autenticado (também para o SuperAdministrador).
 public sealed class ListarRegistrosEnvioQueryHandler(IRegistroEnvioDbContext db)
@@ -71,7 +98,7 @@ public sealed class ListarRegistrosEnvioQueryHandler(IRegistroEnvioDbContext db)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize)
             .Select(item => new RegistroEnvioItemDto(item.Id, item.Canal, item.Tipo, item.Status,
                 item.RemetenteUsuarioId, item.RemetenteNome, item.DestinatarioUsuarioId, item.DestinatarioNome,
-                item.DestinatarioEmail, item.CriadoEmUtc, item.EnviadoEmUtc))
+                item.DestinatarioEmail, item.CriadoEmUtc, item.EnviadoEmUtc, item.MotivoFalha))
             .ToListAsync(ct);
         return new PagedResult<RegistroEnvioItemDto>(items, request.Page, request.PageSize, total);
     }

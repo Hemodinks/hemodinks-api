@@ -47,6 +47,7 @@ public sealed class EfRegistroEnvioWriter(
                     Canal = entrada.Canal,
                     Tipo = entrada.Tipo,
                     Status = entrada.Status,
+                    MotivoFalha = entrada.Status is RegistroEnvioStatus.Falha or RegistroEnvioStatus.Cancelado ? entrada.MotivoFalha : null,
                     RemetenteUsuarioId = entrada.RemetenteUsuarioId,
                     RemetenteNome = Truncate(entrada.RemetenteNome ?? remetente?.Nome, NomeMax),
                     DestinatarioUsuarioId = entrada.DestinatarioUsuarioId,

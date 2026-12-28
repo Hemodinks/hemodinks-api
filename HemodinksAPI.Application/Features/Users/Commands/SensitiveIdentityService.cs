@@ -119,7 +119,8 @@ public sealed class SensitiveIdentityService(
             new HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioEntrada(
                 HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioCanais.Email,
                 HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioTipos.TrocaEmail, status,
-                RemetenteUsuarioId: actor.Id, DestinatarioUsuarioId: actor.Id, DestinatarioEmail: email), ct);
+                RemetenteUsuarioId: actor.Id, DestinatarioUsuarioId: actor.Id, DestinatarioEmail: email,
+                MotivoFalha: HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioMotivos.ProvedorIndisponivel), ct);
 
     /// <summary>
     /// Troca o email, invalida todas as sessões e devolve a nova versão de segurança, para que o endpoint

@@ -70,7 +70,8 @@ public static partial class MensagensWhatsappModelos
 public sealed class MensagensWhatsappHandlers(
     IConfiguracaoSistemaRepository repository,
     IPatientFeatureDbContext context,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter? registrosEnvio = null)
     : IRequestHandler<ObterMensagensWhatsappQuery, MensagensWhatsappDto>,
       IRequestHandler<AtualizarMensagensWhatsappCommand, MensagensWhatsappDto>,
       IRequestHandler<RegistrarWhatsappPacienteCommand, bool>
@@ -94,11 +95,21 @@ public sealed class MensagensWhatsappHandlers(
         return MensagensWhatsappModelos.ToDto(configuracao);
     }
 
-    public Task<bool> Handle(RegistrarWhatsappPacienteCommand request, CancellationToken ct)
+    public async Task<bool> Handle(RegistrarWhatsappPacienteCommand request, CancellationToken ct)
     {
         // Mesmo escopo da leitura da ficha: paciente de outra clinica ou fora do escopo do perfil = 404.
         var query = PacienteAccess.ApplyScope(context, context.Pacientes.AsNoTracking(),
             request.CurrentPerfilId, request.CurrentUserId, request.CurrentEquipeId);
-        return query.AnyAsync(p => p.Id == request.PacienteId, ct);
+        var paciente = await query.Where(p => p.Id == request.PacienteId)
+            .Select(p => new { p.NomePaciente }).FirstOrDefaultAsync(ct);
+        if (paciente == null) return false;
+        // Log de envios: só que o link foi gerado e para quem (nome); nunca telefone nem texto da mensagem.
+        await HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioWriterExtensions.RegistrarAsync(registrosEnvio,
+            new HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioEntrada(
+                HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioCanais.Whatsapp,
+                HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioTipos.LinkWhatsapp,
+                HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioStatus.Enviado,
+                RemetenteUsuarioId: request.CurrentUserId, DestinatarioNome: paciente.NomePaciente), ct);
+        return true;
     }
 }

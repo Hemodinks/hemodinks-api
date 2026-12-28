@@ -11,14 +11,17 @@ public class RegistroEnvio : IClinicaOwnedEntity
 
     public Clinica Clinica { get; set; } = null!;
 
-    // email | notificacao | push
+    // email | notificacao | push | whatsapp
     public string Canal { get; set; } = null!;
 
-    // primeiro-acesso, recuperacao-senha, troca-email, suporte, evento-agenda, aviso-agenda
+    // primeiro-acesso, recuperacao-senha, troca-email, suporte, evento-agenda, aviso-agenda, link-whatsapp
     public string Tipo { get; set; } = null!;
 
-    // enviado | enfileirado | falha
+    // enviado | enfileirado | falha | cancelado (o sistema deixou de enviar de propósito)
     public string Status { get; set; } = null!;
+
+    // Lista fechada (RegistroEnvioMotivos), só em falha ou cancelado; nunca a mensagem do provedor.
+    public string? MotivoFalha { get; set; }
 
     public int? RemetenteUsuarioId { get; set; }
 

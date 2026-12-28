@@ -49,11 +49,14 @@ public sealed class EventEmailDeliveryProcessor(
             }
             var status = "failed";
             DateTime? sentAt = null;
+            // Só para o log de envios: por que a entrega terminou sem envio (lista fechada).
+            string? motivo = RegistroEnvioMotivos.TentativasEsgotadas;
             try
             {
                 if (delivery.Attempts <= MaximumAttempts)
                 {
                     var notification = await BuildMessageAsync(delivery, ct);
+                    motivo = RegistroEnvioMotivos.DestinatarioIndisponivel;
                     if (notification != null)
                     {
                         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -64,13 +67,14 @@ public sealed class EventEmailDeliveryProcessor(
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (UnauthorizedAccessException) { /* Revoked authorization permanently suppresses delivery. */ }
-            catch (KeyNotFoundException) { /* The event is no longer available to this sender. */ }
+            catch (UnauthorizedAccessException) { motivo = RegistroEnvioMotivos.RemetenteSemPermissao; /* Revoked authorization permanently suppresses delivery. */ }
+            catch (KeyNotFoundException) { motivo = RegistroEnvioMotivos.EventoIndisponivel; /* The event is no longer available to this sender. */ }
             catch (Exception exception)
             {
                 // Provider exception messages can contain recipient addresses and event content.
                 logger.LogWarning("Falha na entrega de email {DeliveryId}: {ErrorType}", delivery.Id, exception.GetType().Name);
                 status = delivery.Attempts < MaximumAttempts ? "pending" : "failed";
+                motivo = RegistroEnvioMotivos.ProvedorIndisponivel;
             }
             var nextAttempt = DateTime.UtcNow.AddMinutes(delivery.Attempts * 2);
             var finished = true;
@@ -89,14 +93,14 @@ public sealed class EventEmailDeliveryProcessor(
                 delivery.Status = status; delivery.SentAt = sentAt; delivery.NextAttemptAt = nextAttempt;
                 delivery.LeaseUntil = null; delivery.LeaseId = null; await db.SaveChangesAsync(ct);
             }
-            if (finished && status != "pending") await RecordAsync(delivery, status, sentAt, ct);
+            if (finished && status != "pending") await RecordAsync(delivery, status, sentAt, motivo, ct);
         }
         return sentCount;
     }
 
     // Log de envios, só no estado final (enviado ou falha). Escopo de plataforma: ClinicaId vem da própria entrega
     // e os nomes são buscados na mesma clínica. Nunca lança: a entrega já foi concluída.
-    private async Task RecordAsync(EventEmailDelivery delivery, string status, DateTime? sentAt, CancellationToken ct)
+    private async Task RecordAsync(EventEmailDelivery delivery, string status, DateTime? sentAt, string? motivo, CancellationToken ct)
     {
         RegistroEnvio? registro = null;
         try
@@ -110,7 +114,11 @@ public sealed class EventEmailDeliveryProcessor(
                 ClinicaId = delivery.ClinicaId,
                 Canal = RegistroEnvioCanais.Email,
                 Tipo = RegistroEnvioTipos.EventoAgenda,
-                Status = status == "sent" ? RegistroEnvioStatus.Enviado : RegistroEnvioStatus.Falha,
+                // Falha = o provedor não entregou; cancelado = o sistema deixou de enviar de propósito.
+                Status = status == "sent" ? RegistroEnvioStatus.Enviado
+                    : motivo is RegistroEnvioMotivos.ProvedorIndisponivel or RegistroEnvioMotivos.TentativasEsgotadas
+                        ? RegistroEnvioStatus.Falha : RegistroEnvioStatus.Cancelado,
+                MotivoFalha = status == "sent" ? null : motivo,
                 RemetenteUsuarioId = delivery.SenderUserId,
                 RemetenteNome = names.FirstOrDefault(user => user.Id == delivery.SenderUserId)?.Nome,
                 DestinatarioUsuarioId = delivery.RecipientUserId,

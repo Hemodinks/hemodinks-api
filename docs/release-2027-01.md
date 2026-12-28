@@ -59,7 +59,7 @@ declínio; com a API antiga, essas chamadas falham. Por isso a API vai antes e, 
 
 ## Migrations
 
-Produção termina em `20261207183638_AddInscricoesPush`. Entram 11, nenhuma destrutiva no `Up`:
+Produção termina em `20261207183638_AddInscricoesPush`. Entram 12, nenhuma destrutiva no `Up`:
 
 | Migration | O que faz no `Up` |
 | --- | --- |
@@ -74,6 +74,7 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 11, nenhuma des
 | `20261223151903_AddDeclinioCirurgia` (nova) | 2 colunas anuláveis em `Pacientes` (`DataDeclinio`, `MotivoDeclinio`), índice `(ClinicaId, DataDeclinio)` e 2 checks (`CK_Pacientes_MotivoDeclinio`, `CK_Pacientes_Declinio`) |
 | `20261223204521_AddDescricaoMotivoDeclinio` (nova) | coluna anulável `nvarchar(500)` em `Pacientes` (`DescricaoMotivoDeclinio`) e check `CK_Pacientes_DescricaoMotivoDeclinio` (só com motivo `Outro`) |
 | `20261228154618_AddRegistrosEnvio` (nova) | tabela `RegistrosEnvio` (vazia), FK para `Clinicas` e 2 índices por clínica e data |
+| `20261228182854_AddMotivoFalhaRegistroEnvio` (nova) | coluna anulável `nvarchar(40)` em `RegistrosEnvio` (`MotivoFalha`) |
 
 - A API antiga funciona com o schema novo (ensaiado abaixo), então o rollback da API não exige desfazer o banco.
 - Pode haver bloqueio curto de escrita em `FaturamentosMedicos` e `Pacientes`, proporcional ao volume, que não foi
@@ -116,7 +117,7 @@ Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTe
 ## Antes do dia
 
 - [x] Ensaio local com as 10 migrations, incluindo a API antiga sobre o schema novo com paciente declinado e com descrição (acima).
-- [ ] Refazer o ensaio local com a 11ª migration (`AddRegistrosEnvio`, log de envios de 28/12), que não estava no ensaio acima.
+- [ ] Refazer o ensaio local com a 11ª e a 12ª migrations (`AddRegistrosEnvio` e `AddMotivoFalhaRegistroEnvio`, log de envios de 28/12), que não estavam no ensaio acima.
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.

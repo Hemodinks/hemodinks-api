@@ -14,6 +14,7 @@ internal sealed class RegistroEnvioConfiguration : IEntityTypeConfiguration<Regi
         entity.Property(item => item.Canal).IsRequired().HasMaxLength(20);
         entity.Property(item => item.Tipo).IsRequired().HasMaxLength(40);
         entity.Property(item => item.Status).IsRequired().HasMaxLength(20);
+        entity.Property(item => item.MotivoFalha).HasMaxLength(40);
         entity.Property(item => item.RemetenteNome).HasMaxLength(200);
         entity.Property(item => item.DestinatarioNome).HasMaxLength(200);
         entity.Property(item => item.DestinatarioEmail).HasMaxLength(320);

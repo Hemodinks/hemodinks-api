@@ -102,6 +102,102 @@ public sealed class RegistroEnvioTests : ApiEndpointTestBase
     }
 
     [Fact]
+    public async Task Summary_CountsOnlyActiveClinic_ExposesFailureReason_AndValidatesDays()
+    {
+        using var factory = new HemodinksApiFactory();
+        var beta = await SeedClinicaBetaAsync(factory);
+        var falha = Row(Clinica.DefaultId, "falha@example.com");
+        falha.Status = RegistroEnvioStatus.Falha;
+        falha.MotivoFalha = RegistroEnvioMotivos.ProvedorIndisponivel;
+        var cancelado = Row(Clinica.DefaultId, "cancelado@example.com", criadoEm: DateTime.UtcNow.AddDays(-3));
+        cancelado.Status = RegistroEnvioStatus.Cancelado;
+        cancelado.MotivoFalha = RegistroEnvioMotivos.DestinatarioIndisponivel;
+        var betaFalha = Row(beta.Id, "beta@example.com");
+        betaFalha.Status = RegistroEnvioStatus.Falha;
+        await SeedRowsAsync(factory, Row(Clinica.DefaultId, "ok@example.com"), falha, cancelado,
+            Row(Clinica.DefaultId, "antigo@example.com", criadoEm: DateTime.UtcNow.AddDays(-20)), betaFalha);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, Clinica.DefaultSlug);
+
+        using var resumo = await client.GetAsync($"{Url}/resumo?dias=7");
+        Assert.Equal(HttpStatusCode.OK, resumo.StatusCode);
+        Assert.Contains("no-store", resumo.Headers.CacheControl?.ToString());
+        using (var json = JsonDocument.Parse(await resumo.Content.ReadAsStringAsync()))
+        {
+            var root = json.RootElement;
+            Assert.Equal((7, 1, 1, 1, 1), (root.GetProperty("dias").GetInt32(), root.GetProperty("enviados").GetInt32(),
+                root.GetProperty("falhas").GetInt32(), root.GetProperty("cancelados").GetInt32(),
+                root.GetProperty("falhasUltimas24h").GetInt32()));
+        }
+
+        using (var lista = await client.GetAsync($"{Url}?status=falha"))
+        {
+            using var json = JsonDocument.Parse(await lista.Content.ReadAsStringAsync());
+            var item = Assert.Single(json.RootElement.GetProperty("items").EnumerateArray().ToList());
+            Assert.Equal(RegistroEnvioMotivos.ProvedorIndisponivel, item.GetProperty("motivoFalha").GetString());
+        }
+
+        using var invalido = await client.GetAsync($"{Url}/resumo?dias=91");
+        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
+
+        var medico = await SeedLoginUserAsync(factory, Perfil.MedicosId);
+        using var medicoClient = factory.CreateClient();
+        await AuthenticateAsync(medicoClient, Clinica.DefaultSlug, medico.Email, TestPasswords.Valid);
+        using var negado = await medicoClient.GetAsync($"{Url}/resumo");
+        Assert.Equal(HttpStatusCode.Forbidden, negado.StatusCode);
+    }
+
+    [Fact]
+    public async Task Writer_KeepsFailureReasonOnlyForFailedOrCancelled()
+    {
+        using var factory = new HemodinksApiFactory();
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ClinicaContext>().SetCurrent(Clinica.DefaultId, Clinica.DefaultSlug);
+            await scope.ServiceProvider.GetRequiredService<IRegistroEnvioWriter>().RegistrarAsync([
+                new RegistroEnvioEntrada(RegistroEnvioCanais.Email, RegistroEnvioTipos.Suporte, RegistroEnvioStatus.Enviado,
+                    DestinatarioEmail: "enviado@example.com", MotivoFalha: RegistroEnvioMotivos.ProvedorIndisponivel),
+                new RegistroEnvioEntrada(RegistroEnvioCanais.Email, RegistroEnvioTipos.Suporte, RegistroEnvioStatus.Falha,
+                    DestinatarioEmail: "falhou@example.com", MotivoFalha: RegistroEnvioMotivos.ProvedorIndisponivel)], default);
+        }
+
+        var rows = await ReadRowsAsync(factory);
+        Assert.Null(rows.Single(row => row.DestinatarioEmail == "enviado@example.com").MotivoFalha);
+        Assert.Equal(RegistroEnvioMotivos.ProvedorIndisponivel, rows.Single(row => row.DestinatarioEmail == "falhou@example.com").MotivoFalha);
+    }
+
+    [Fact]
+    public async Task WhatsappLink_IsRecordedWithPatientNameOnly_AndOtherClinicRecordsNothing()
+    {
+        using var factory = new HemodinksApiFactory();
+        var seed = await SeedFinanceiroAsync(factory);
+        using var alpha = factory.CreateClient();
+        await AuthenticateAsync(alpha, Clinica.DefaultSlug);
+        using (var ok = await alpha.PostAsync($"/api/pacientes/{seed.PacienteId}/whatsapp", null))
+            Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+
+        var beta = await SeedClinicaBetaAsync(factory);
+        using var other = factory.CreateClient();
+        await AuthenticateAsync(other, beta.Slug, beta.AdminEmail, beta.AdminPassword);
+        using (var denied = await other.PostAsync($"/api/pacientes/{seed.PacienteId}/whatsapp", null))
+            Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+
+        string nome;
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ClinicaContext>().SetPlatformScope();
+            nome = (await scope.ServiceProvider.GetRequiredService<AppDbContext>().Pacientes.AsNoTracking()
+                .SingleAsync(p => p.Id == seed.PacienteId)).NomePaciente;
+        }
+        var row = Assert.Single(await ReadRowsAsync(factory));
+        Assert.Equal((Clinica.DefaultId, RegistroEnvioCanais.Whatsapp, RegistroEnvioTipos.LinkWhatsapp, RegistroEnvioStatus.Enviado),
+            (row.ClinicaId, row.Canal, row.Tipo, row.Status));
+        Assert.NotNull(row.RemetenteUsuarioId);
+        Assert.Equal(nome, row.DestinatarioNome);
+        Assert.Null(row.DestinatarioEmail);
+    }
+
+    [Fact]
     public async Task CreatingUser_RecordsFirstAccessInvitation_WithoutToken()
     {
         var sender = new RecordingPasswordResetNotificationSender();

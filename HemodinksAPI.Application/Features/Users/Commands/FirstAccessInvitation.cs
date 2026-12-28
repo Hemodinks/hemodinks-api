@@ -66,7 +66,8 @@ internal static class FirstAccessInvitation
                 DateTime.UtcNow,
                 cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
-            await registros.RegistrarAsync(Registro(user, remetenteUsuarioId, RegistroEnvioStatus.Falha), cancellationToken);
+            await registros.RegistrarAsync(Registro(user, remetenteUsuarioId, RegistroEnvioStatus.Falha) with
+                { MotivoFalha = RegistroEnvioMotivos.ProvedorIndisponivel }, cancellationToken);
             return false;
         }
     }

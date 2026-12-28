@@ -86,7 +86,8 @@ public sealed class SendSupportMessageCommandHandler(
     // para não expor a equipe da plataforma ao Administrador da clínica). Nunca assunto, mensagem ou anexos.
     private static RegistroEnvioEntrada RegistroSuporte(int remetenteId, string toEmail, string status) => new(
         RegistroEnvioCanais.Email, RegistroEnvioTipos.Suporte, status,
-        RemetenteUsuarioId: remetenteId, DestinatarioEmail: toEmail, DestinatarioNome: "Suporte HemoDinks");
+        RemetenteUsuarioId: remetenteId, DestinatarioEmail: toEmail, DestinatarioNome: "Suporte HemoDinks",
+        MotivoFalha: RegistroEnvioMotivos.ProvedorIndisponivel);
 
     private async Task NotifyPlatformAsync(SupportOptions settings, string tipo, string assunto, string mensagem,
         string senderName, string? clinicName, int clinicId, DateTime now, CancellationToken cancellationToken)

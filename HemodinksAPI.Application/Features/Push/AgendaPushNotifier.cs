@@ -48,7 +48,8 @@ public sealed class AgendaPushNotifier(IPushFeatureDbContext context, IWebPushSe
                 await registrosEnvio.RegistrarAsync(results.GroupBy(result => result.Item.UserId)
                     .Select(group => new RegistroEnvioEntrada(RegistroEnvioCanais.Push, RegistroEnvioTipos.AvisoAgenda,
                         group.Any(result => result.Result == WebPushSendResult.Sent) ? RegistroEnvioStatus.Enviado : RegistroEnvioStatus.Falha,
-                        RemetenteUsuarioId: senderUserId, DestinatarioUsuarioId: group.Key))
+                        RemetenteUsuarioId: senderUserId, DestinatarioUsuarioId: group.Key,
+                        MotivoFalha: RegistroEnvioMotivos.ProvedorIndisponivel))
                     .ToList(), CancellationToken.None);
             }
         }

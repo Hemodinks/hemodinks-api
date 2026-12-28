@@ -8,8 +8,9 @@ public static class RegistroEnvioCanais
     public const string Email = "email";
     public const string Notificacao = "notificacao";
     public const string Push = "push";
+    public const string Whatsapp = "whatsapp";
 
-    public static readonly IReadOnlySet<string> Todos = new HashSet<string>(StringComparer.Ordinal) { Email, Notificacao, Push };
+    public static readonly IReadOnlySet<string> Todos = new HashSet<string>(StringComparer.Ordinal) { Email, Notificacao, Push, Whatsapp };
 }
 
 public static class RegistroEnvioTipos
@@ -20,9 +21,11 @@ public static class RegistroEnvioTipos
     public const string Suporte = "suporte";
     public const string EventoAgenda = "evento-agenda";
     public const string AvisoAgenda = "aviso-agenda";
+    // Link de WhatsApp do paciente gerado pelo usuário (a mensagem sai do WhatsApp dele, não do sistema).
+    public const string LinkWhatsapp = "link-whatsapp";
 
     public static readonly IReadOnlySet<string> Todos = new HashSet<string>(StringComparer.Ordinal)
-        { PrimeiroAcesso, RecuperacaoSenha, TrocaEmail, Suporte, EventoAgenda, AvisoAgenda };
+        { PrimeiroAcesso, RecuperacaoSenha, TrocaEmail, Suporte, EventoAgenda, AvisoAgenda, LinkWhatsapp };
 }
 
 public static class RegistroEnvioStatus
@@ -30,8 +33,20 @@ public static class RegistroEnvioStatus
     public const string Enviado = "enviado";
     public const string Enfileirado = "enfileirado";
     public const string Falha = "falha";
+    // O sistema deixou de enviar de propósito (ex.: destinatário inativado depois do pedido).
+    public const string Cancelado = "cancelado";
 
-    public static readonly IReadOnlySet<string> Todos = new HashSet<string>(StringComparer.Ordinal) { Enviado, Enfileirado, Falha };
+    public static readonly IReadOnlySet<string> Todos = new HashSet<string>(StringComparer.Ordinal) { Enviado, Enfileirado, Falha, Cancelado };
+}
+
+// Motivo da falha ou do cancelamento: lista fechada, nunca a mensagem do provedor (pode conter endereços).
+public static class RegistroEnvioMotivos
+{
+    public const string ProvedorIndisponivel = "provedor-indisponivel";
+    public const string TentativasEsgotadas = "tentativas-esgotadas";
+    public const string DestinatarioIndisponivel = "destinatario-indisponivel";
+    public const string RemetenteSemPermissao = "remetente-sem-permissao";
+    public const string EventoIndisponivel = "evento-indisponivel";
 }
 
 /// <summary>
@@ -47,7 +62,8 @@ public sealed record RegistroEnvioEntrada(
     string? DestinatarioEmail = null,
     string? DestinatarioNome = null,
     string? RemetenteNome = null,
-    DateTime? EnviadoEmUtc = null);
+    DateTime? EnviadoEmUtc = null,
+    string? MotivoFalha = null);
 
 public static class RegistroEnvioEmail
 {

@@ -19,5 +19,15 @@ public static class RegistrosEnvioEndpointExtensions
             .WithName("ListarRegistrosEnvio")
             .WithSummary("Listar envios de e-mail e notificacoes da clinica")
             .RequireAuthorization("Administrador");
+
+        app.MapGet("/api/registros-envio/resumo", async (int? dias, HttpContext httpContext, IMediator mediator, CancellationToken ct) =>
+            {
+                httpContext.Response.Headers.CacheControl = "no-store";
+                return Results.Ok(await mediator.Send(new ResumoRegistrosEnvioQuery(dias ?? 7), ct));
+            })
+            .WithTags("Registros de envio")
+            .WithName("ResumoRegistrosEnvio")
+            .WithSummary("Resumo dos envios da clinica por situacao")
+            .RequireAuthorization("Administrador");
     }
 }

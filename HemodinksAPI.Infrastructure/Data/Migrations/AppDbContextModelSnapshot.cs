@@ -3094,6 +3094,10 @@ namespace HemodinksAPI.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("EnviadoEmUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("MotivoFalha")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("RemetenteNome")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
