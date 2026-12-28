@@ -17,6 +17,13 @@ antigos, e mantenha as mesmas configurações, redes e volumes. Não recrie nem 
 `hemodinks-azurite`. Depois de confirmar que os containers subiram, rode `docker image prune -f`. Nunca use
 `docker system prune`, `docker volume prune` nem `docker compose down -v`.
 
+Rotina semanal de limpeza: toda segunda-feira às 9h, a tarefa "HemoDinks - Limpeza Docker" do Agendador de Tarefas do
+Windows roda `C:\Users\George Marcone\scripts\hemodinks-limpeza-docker.ps1`, que executa
+`docker builder prune -a -f --filter "until=168h"` (cache de build com mais de 7 dias) e
+`docker image prune -a -f --filter "until=120h"` (imagens sem container com mais de 5 dias). Se o Docker estiver parado,
+pula a semana. Log em `C:\Users\George Marcone\scripts\hemodinks-limpeza-docker.log`. Ao mudar a rotina, atualize o
+script, a tarefa e este texto juntos.
+
 ## Triagem antes de começar
 
 Baseada em `.codex/ORCHESTRATION.md`. Antes de agir, localize os arquivos e testes pertinentes,
