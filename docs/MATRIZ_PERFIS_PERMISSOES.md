@@ -1,6 +1,6 @@
 # Matriz de perfis e permissões
 
-Atualizado em 15/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
+Atualizado em 28/12/2026. Gerado por `scripts/generate_permissions_matrix.py` (não edite à mão).
 
 Esta documentação descreve o comportamento efetivamente aplicado na API e a visibilidade atual da interface. As permissões sempre acumulam estas restrições:
 
@@ -10,12 +10,13 @@ Esta documentação descreve o comportamento efetivamente aplicado na API e a vi
 4. Médicos enxergam pacientes, faturamentos, atendimentos, arquivos, observações e eventos conforme seu vínculo e seus grupos médicos.
 5. O clima do Painel inicial (`/api/clima`: previsão, avisos meteorológicos e municípios) usa dados públicos do INMET e do IBGE, sem dado de clínica ou pessoal: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; exibir ou não e a cidade são preferências de cada usuário no navegador.
 6. Alterações de configuração do usuário entram na trilha da clínica (`configuracao-usuario`): preferências (tema, cores, calculadora, clima, cidade do clima, notícias, horário, fuso horário e horário de verão) por lista fechada de chaves e valores, e troca de senha, de email e ativação/desativação da verificação em duas etapas (só ação e resultado, nunca senha, código ou email). Só Administrador e SuperAdministrador listam, na clínica ativa; a auditoria de pacientes não mistura esses registros.
-7. As notícias de saúde do Painel inicial (`/api/noticias-saude`) são manchetes públicas da Agência Brasil e do Ministério da Saúde e, em `/api/noticias-saude/google`, do Google Notícias (locais pela cidade escolhida no Clima e busca por termo), com link para a origem: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; nada de clínica ou dado pessoal é enviado; exibir ou não é preferência de cada usuário.
-8. O calendário da agenda mostra quantas cirurgias foram solicitadas em cada dia (`GET /api/pacientes/calendario/solicitacoes`), com a mesma licença e o mesmo escopo da listagem de pacientes; os detalhes do dia vêm da própria listagem.
-9. O Administrador permanece restrito à própria clínica, inclusive nas rotas de plataforma; somente o SuperAdministrador cria, desativa e alterna entre clínicas.
-10. MFA (TOTP) é opcional para Administrador e SuperAdministrador: com ele ativo, a senha certa só devolve um desafio de 5 minutos e a sessão abre com o código do aplicativo ou um código de recuperação de uso único. Desativar exige senha e código; o SuperAdministrador redefine o MFA de usuários da clínica ativa e as sessões do titular são encerradas.
-11. O perfil `Equipe` usa identidade coletiva; operações sensíveis exigem equipe ativa e operador identificado no token e são auditadas.
-12. Cadastro de quem é SuperAdministrador (nesta ou em outra clínica) só é alterado, inativado, reativado, excluído ou recebe senha temporária por outro SuperAdministrador; perfis inferiores apenas consultam (`403`). O próprio titular continua editando o seu cadastro.
+7. O log de envios (`/api/registros-envio`, Opções → Envios de e-mail e notificações) mostra só metadados de e-mails, avisos da agenda no sistema e push: canal, tipo, remetente, destinatário (nome e e-mail), situação e datas; nunca token, código, conteúdo, anexo ou CPF. Só Administrador e SuperAdministrador listam, sempre na clínica ativa; os registros são apagados após 90 dias.
+8. As notícias de saúde do Painel inicial (`/api/noticias-saude`) são manchetes públicas da Agência Brasil e do Ministério da Saúde e, em `/api/noticias-saude/google`, do Google Notícias (locais pela cidade escolhida no Clima e busca por termo), com link para a origem: qualquer perfil autenticado consulta, com cache no servidor e limite por usuário; nada de clínica ou dado pessoal é enviado; exibir ou não é preferência de cada usuário.
+9. O calendário da agenda mostra quantas cirurgias foram solicitadas em cada dia (`GET /api/pacientes/calendario/solicitacoes`), com a mesma licença e o mesmo escopo da listagem de pacientes; os detalhes do dia vêm da própria listagem.
+10. O Administrador permanece restrito à própria clínica, inclusive nas rotas de plataforma; somente o SuperAdministrador cria, desativa e alterna entre clínicas.
+11. MFA (TOTP) é opcional para Administrador e SuperAdministrador: com ele ativo, a senha certa só devolve um desafio de 5 minutos e a sessão abre com o código do aplicativo ou um código de recuperação de uso único. Desativar exige senha e código; o SuperAdministrador redefine o MFA de usuários da clínica ativa e as sessões do titular são encerradas.
+12. O perfil `Equipe` usa identidade coletiva; operações sensíveis exigem equipe ativa e operador identificado no token e são auditadas.
+13. Cadastro de quem é SuperAdministrador (nesta ou em outra clínica) só é alterado, inativado, reativado, excluído ou recebe senha temporária por outro SuperAdministrador; perfis inferiores apenas consultam (`403`). O próprio titular continua editando o seu cadastro.
 
 O inventário completo de rotas com o acesso por perfil está no [README](../README.md#endpoints-principais).
 
@@ -68,6 +69,7 @@ Esta é a fonte de verdade para segurança. Ocultar um botão na interface não 
 | Observações de pacientes | CRU | CRU · escopo | — | CRU | CRU | CRU · escopo |
 | Auditoria de pacientes (`/api/auditoria-clinica`) | R clínica | — | — | — | R clínica ativa | — |
 | Auditoria de configurações do usuário (`/api/auditoria-configuracoes`) | R clínica | — | — | — | R clínica ativa | — |
+| Log de envios de e-mail e notificações (`/api/registros-envio`) | R clínica | — | — | — | R clínica ativa | — |
 | Registrar alteração de preferência própria (`/api/configuracoes-usuario/alteracoes`) | C | C | — | C | C | C |
 | Registrar uso de telas e ações (`POST /api/uso-sistema/eventos`; só contagem agregada da clínica ativa, sem usuário) | C | C | — | C | C | C · com operador |
 | Ligar auditoria de alterações de pacientes e atendimentos | Sim | — | — | — | Sim · clínica ativa | — |
@@ -142,7 +144,7 @@ O perfil `Equipe` possui um fluxo de autenticação próprio e não deve ser cri
 | Meu cadastro | — | Sim | Sim | — | — | — |
 | Clínicas | Própria | — | — | — | Sim | — |
 | Opções · Configurações (aparência, Painel inicial, conta) | Sim | Sim | — | Sim | Sim | Sem senha/email |
-| Opções · Monitoramento, eventos de segurança, sessões e auditoria de configurações | Sim | — | — | — | Sim | — |
+| Opções · Monitoramento, eventos de segurança, sessões, auditoria de configurações e envios de e-mail e notificações | Sim | — | — | — | Sim | — |
 | Opções · Uso do sistema | — | — | — | — | Sim | — |
 | Tutoriais interativos | Sim | Sim | Sim | Sim | Sim | Sim |
 | Falar com o suporte · Deixe sua mensagem | Sim | Sim | Só email | Sim | Sim | Sim |

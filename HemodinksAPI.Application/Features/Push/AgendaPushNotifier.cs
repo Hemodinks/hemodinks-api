@@ -1,21 +1,23 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.RegistrosEnvio;
 using Microsoft.EntityFrameworkCore;
 
 namespace HemodinksAPI.Application.Features.Push;
 
 public interface IAgendaPushNotifier
 {
-    Task NotifyAsync(int clinicaId, IReadOnlyCollection<int> recipientUserIds, CancellationToken cancellationToken);
+    Task NotifyAsync(int clinicaId, IReadOnlyCollection<int> recipientUserIds, CancellationToken cancellationToken, int? senderUserId = null);
 }
 
 // #460: avisa os dispositivos dos destinatários de um novo aviso da agenda. Nenhum dado do evento sai da API
 // (push sem conteúdo). Nunca lança: falha de push não pode derrubar a criação do evento.
-public sealed class AgendaPushNotifier(IPushFeatureDbContext context, IWebPushSender sender, ILogger<AgendaPushNotifier> logger) : IAgendaPushNotifier
+public sealed class AgendaPushNotifier(IPushFeatureDbContext context, IWebPushSender sender, ILogger<AgendaPushNotifier> logger,
+    IRegistroEnvioWriter? registrosEnvio = null) : IAgendaPushNotifier
 {
     private static readonly TimeSpan Budget = TimeSpan.FromSeconds(4);
     private const int MaxDevices = 50;
 
-    public async Task NotifyAsync(int clinicaId, IReadOnlyCollection<int> recipientUserIds, CancellationToken cancellationToken)
+    public async Task NotifyAsync(int clinicaId, IReadOnlyCollection<int> recipientUserIds, CancellationToken cancellationToken, int? senderUserId = null)
     {
         if (!sender.IsEnabled || recipientUserIds.Count == 0) return;
         try
@@ -39,6 +41,15 @@ public sealed class AgendaPushNotifier(IPushFeatureDbContext context, IWebPushSe
             {
                 context.InscricoesPush.RemoveRange(gone);
                 await context.SaveChangesAsync(CancellationToken.None);
+            }
+            // Log de envios: um registro por destinatário com dispositivo; enviado se ao menos um dispositivo recebeu.
+            if (registrosEnvio != null)
+            {
+                await registrosEnvio.RegistrarAsync(results.GroupBy(result => result.Item.UserId)
+                    .Select(group => new RegistroEnvioEntrada(RegistroEnvioCanais.Push, RegistroEnvioTipos.AvisoAgenda,
+                        group.Any(result => result.Result == WebPushSendResult.Sent) ? RegistroEnvioStatus.Enviado : RegistroEnvioStatus.Falha,
+                        RemetenteUsuarioId: senderUserId, DestinatarioUsuarioId: group.Key))
+                    .ToList(), CancellationToken.None);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

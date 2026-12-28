@@ -26,7 +26,7 @@ public sealed record EmailChangeStarted(Guid RequestId, DateTime ExpiresAt);
 public sealed class SensitiveIdentityService(
     ISensitiveIdentityDbContext db, IPasswordHasher hasher, ILoginAccountProtection protection,
     SessionLifetimePolicy lifetime, IEmailChangeNotificationSender sender, IOptions<SensitiveIdentityOptions> options,
-    IEmailChangeCodeHasher codeHasher)
+    IEmailChangeCodeHasher codeHasher, HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter? registrosEnvio = null)
 {
     private const int MaximumCurrentPasswordLength = 1024;
     internal const int EmailCodeDigits = 6;
@@ -101,12 +101,25 @@ public sealed class SensitiveIdentityService(
         // A later persistence failure may deliver an unusable code, never change the address.
         try { await sender.SendConfirmationAsync(email, code, options.Value.EmailConfirmationMinutes, ct); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { throw new SensitiveIdentityException("email_confirmation_unavailable", "Não foi possível enviar a confirmação. Tente novamente mais tarde."); }
+        catch
+        {
+            await RegistrarTrocaEmailAsync(actor, email, HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioStatus.Falha, ct);
+            throw new SensitiveIdentityException("email_confirmation_unavailable", "Não foi possível enviar a confirmação. Tente novamente mais tarde.");
+        }
+        await RegistrarTrocaEmailAsync(actor, email, HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioStatus.Enviado, ct);
         if (lifetime.Failure(session.CreatedAt, session.LastActivityAt) != null) throw SensitiveIdentityException.Invalid();
         db.EmailChangeRequests.Add(pending);
         await SaveAsync(ct);
         return new(pending.Id, pending.ExpiresAt);
     }
+
+    // Log de envios: código de confirmação para o novo e-mail, do próprio usuário para ele mesmo; nunca o código.
+    private Task RegistrarTrocaEmailAsync(CurrentUserContext actor, string email, string status, CancellationToken ct)
+        => HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioWriterExtensions.RegistrarAsync(registrosEnvio,
+            new HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioEntrada(
+                HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioCanais.Email,
+                HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioTipos.TrocaEmail, status,
+                RemetenteUsuarioId: actor.Id, DestinatarioUsuarioId: actor.Id, DestinatarioEmail: email), ct);
 
     /// <summary>
     /// Troca o email, invalida todas as sessões e devolve a nova versão de segurança, para que o endpoint

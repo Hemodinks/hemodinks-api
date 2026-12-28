@@ -59,6 +59,17 @@ public sealed class SupportMessageTests : ApiEndpointTestBase
         Assert.Equal(SupportLimits.SummaryMaxLength, notification.Resumo.Length);
         Assert.EndsWith("…", notification.Resumo);
         Assert.DoesNotContain("print.png", notification.Resumo);
+
+        // Log de envios: só o e-mail à caixa do suporte, na clínica de quem enviou, sem assunto, mensagem ou anexos.
+        var registro = Assert.Single(await db.RegistrosEnvio.ToListAsync());
+        Assert.Equal((beta.Id, "email", "suporte", "enviado", "gmtechsolutions@outlook.com.br"),
+            (registro.ClinicaId, registro.Canal, registro.Tipo, registro.Status, registro.DestinatarioEmail));
+        Assert.Equal("Dra. Beta", registro.RemetenteNome);
+        foreach (var value in new[] { registro.RemetenteNome, registro.DestinatarioNome, registro.DestinatarioEmail })
+        {
+            Assert.DoesNotContain("Erro ao salvar", value ?? string.Empty);
+            Assert.DoesNotContain("print.png", value ?? string.Empty);
+        }
     }
 
     [Fact]
@@ -145,6 +156,10 @@ public sealed class SupportMessageTests : ApiEndpointTestBase
         Assert.DoesNotContain("smtp", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gmarcone", body);
         await AssertNoNotificationsAsync(factory);
+        using var scope = factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ClinicaContext>().SetPlatformScope();
+        var registro = Assert.Single(await scope.ServiceProvider.GetRequiredService<AppDbContext>().RegistrosEnvio.ToListAsync());
+        Assert.Equal(("suporte", "falha"), (registro.Tipo, registro.Status));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using HemodinksAPI.Application.Data;
+using HemodinksAPI.Application.Features.RegistrosEnvio;
 using HemodinksAPI.Application.Security;
 using HemodinksAPI.Application.Services;
 using HemodinksAPI.Domain.Models;
@@ -12,7 +13,9 @@ internal static class FirstAccessInvitation
         IPasswordResetNotificationSender? notificationSender,
         User user,
         ILogger logger,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IRegistroEnvioWriter? registros = null,
+        int? remetenteUsuarioId = null)
     {
         if (notificationSender == null || TechnicalEmail.IsTechnical(user.Email))
         {
@@ -38,13 +41,16 @@ internal static class FirstAccessInvitation
 
         try
         {
-            await notificationSender.SendAsync(
+            var dispatch = await notificationSender.SendAsync(
                 new PasswordResetNotification(
                     user.Email,
                     user.Nome,
                     token,
                     tokenEntity.ExpiresAt,
                     user.ClinicaId),
+                cancellationToken);
+            await registros.RegistrarAsync(Registro(user, remetenteUsuarioId,
+                dispatch == PasswordResetNotificationDispatchStatus.Queued ? RegistroEnvioStatus.Enfileirado : RegistroEnvioStatus.Enviado),
                 cancellationToken);
             return true;
         }
@@ -60,7 +66,14 @@ internal static class FirstAccessInvitation
                 DateTime.UtcNow,
                 cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
+            await registros.RegistrarAsync(Registro(user, remetenteUsuarioId, RegistroEnvioStatus.Falha), cancellationToken);
             return false;
         }
     }
+
+    // Log de envios: só quem enviou, para quem e a situação; nunca o token.
+    private static RegistroEnvioEntrada Registro(User user, int? remetenteUsuarioId, string status) => new(
+        RegistroEnvioCanais.Email, RegistroEnvioTipos.PrimeiroAcesso, status,
+        RemetenteUsuarioId: remetenteUsuarioId, DestinatarioUsuarioId: user.Id,
+        DestinatarioEmail: user.Email, DestinatarioNome: user.Nome);
 }

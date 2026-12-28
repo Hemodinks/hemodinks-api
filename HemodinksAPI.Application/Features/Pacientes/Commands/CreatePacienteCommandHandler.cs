@@ -25,6 +25,7 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
     private readonly IClinicaContext _clinicaContext;
     private readonly ILogger<CreatePacienteCommandHandler> _logger;
     private readonly IPasswordResetNotificationSender? _passwordResetNotificationSender;
+    private readonly HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter? _registrosEnvio;
 
     internal CreatePacienteCommandHandler(
         NewPasswordPolicy passwordPolicy,
@@ -54,8 +55,10 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
         IProfilePhotoStorage profilePhotoStorage,
         IClinicaContext clinicaContext,
         ILogger<CreatePacienteCommandHandler> logger,
-        IPasswordResetNotificationSender? passwordResetNotificationSender = null)
+        IPasswordResetNotificationSender? passwordResetNotificationSender = null,
+        HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter? registrosEnvio = null)
     {
+        _registrosEnvio = registrosEnvio;
         _context = context;
         _cbhpmCache = cbhpmCache;
         this.passwordPolicy = passwordPolicy;
@@ -191,7 +194,9 @@ public class CreatePacienteCommandHandler : IRequestHandler<CreatePacienteComman
             _passwordResetNotificationSender,
             user,
             _logger,
-            cancellationToken);
+            cancellationToken,
+            _registrosEnvio,
+            request.CurrentUserId);
         var response = PacienteMapper.ToDto(paciente);
         response.ConvitePrimeiroAcessoEnviado = invitationSent;
         return response;

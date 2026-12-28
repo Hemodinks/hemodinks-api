@@ -18,6 +18,37 @@ public sealed class SensitiveIdentityEmailCodeTests
     private static string WrongCode(string code) => ((int.Parse(code) + 1) % 1_000_000).ToString("D6");
 
     [Fact]
+    public async Task EmailChangeRequest_IsRecordedInSendLog_WithoutCode()
+    {
+        await using var database = await PasswordResetSecurityTestDatabase.CreateAsync();
+        await using var db = database.Open();
+        var actor = await ActorAsync(db);
+        var sender = new EmailConfirmationRecorder();
+        var log = new RecordingSendLog();
+        var service = new SensitiveIdentityService(db, new HemodinksAPI.Infrastructure.Utils.PasswordHasher(), new HemodinksAPI.Application.Authentication.NoOpLoginAccountProtection(),
+            new HemodinksAPI.Application.Features.Sessions.SessionLifetimePolicy(new HemodinksAPI.Application.Features.Sessions.AuthenticationSessionOptions(), TimeProvider.System),
+            sender, Microsoft.Extensions.Options.Options.Create(new SensitiveIdentityOptions()), SensitiveIdentityTestSupport.CodeHasher, log);
+
+        await service.RequestEmailAsync(actor, PasswordResetSecurityTestDatabase.OldPassword, "new@example.com", default);
+
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(("email", "troca-email", "enviado", "new@example.com", actor.Id),
+            (entry.Canal, entry.Tipo, entry.Status, entry.DestinatarioEmail, entry.DestinatarioUsuarioId));
+        Assert.DoesNotContain(sender.Code, string.Join("|", entry.Canal, entry.Tipo, entry.Status, entry.DestinatarioEmail,
+            entry.DestinatarioNome, entry.RemetenteNome), StringComparison.Ordinal);
+    }
+
+    private sealed class RecordingSendLog : HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter
+    {
+        public List<HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioEntrada> Entries { get; } = [];
+        public Task RegistrarAsync(IReadOnlyCollection<HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioEntrada> entradas, CancellationToken cancellationToken)
+        {
+            Entries.AddRange(entradas);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
     public async Task ShortCode_PastedWithSpaces_ConfirmsEmail()
     {
         await using var database = await PasswordResetSecurityTestDatabase.CreateAsync();

@@ -34,6 +34,7 @@ public static class UsoSistemaCatalogo
         new("tela:opcoes-auditoria", "Opções · Auditoria de configurações"),
         new("tela:opcoes-monitoramento", "Opções · Monitoramento"),
         new("tela:opcoes-seguranca", "Opções · Eventos de segurança"),
+        new("tela:opcoes-envios", "Opções · Envios de e-mail e notificações"),
         new("tela:opcoes-sessoes", "Opções · Sessões ativas"),
         new("tela:opcoes-uso-sistema", "Opções · Uso do sistema"),
         new("acao:exportar-lista-pacientes", "Exportar lista de pacientes"),

@@ -70,6 +70,9 @@ public static partial class ApiServiceCollectionExtensions
         services.AddScoped<PlatformAuditService>();
         services.AddScoped<IClinicAuditWriter, EfClinicAuditWriter>();
         services.AddScoped<IClinicAuditRecorder, ClinicAuditRecorder>();
+        // Log de envios (Opções → Envios): gravação que nunca lança e retenção de 90 dias sem job que acorde o banco.
+        services.AddSingleton<HemodinksAPI.Application.Features.RegistrosEnvio.RegistroEnvioRetencao>();
+        services.AddScoped<HemodinksAPI.Application.Features.RegistrosEnvio.IRegistroEnvioWriter, EfRegistroEnvioWriter>();
         // #150 MFA: o segredo TOTP usa o mesmo provider de Data Protection do CPF (subproposito proprio).
         services.AddSingleton<HemodinksAPI.Application.Features.Users.Mfa.IMfaSecretProtector>(provider =>
             provider.GetRequiredService<HemodinksAPI.Application.Security.ICpfProtector>() as HemodinksAPI.Application.Features.Users.Mfa.IMfaSecretProtector
