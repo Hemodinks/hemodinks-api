@@ -92,35 +92,41 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 12, nenhuma des
 - Configuração nova (variáveis, secrets, appsettings): nenhuma no diff. Arquivos sensíveis ao deploy no diff:
   `ci.yml`, `release-checklist.yml`, `publish-container.yml` (#554) e `Dockerfile` (#561).
 
-## Ensaio local (23/12/2026, com as 10 migrations)
+## Ensaio local (28/12/2026, com as 12 migrations)
 
 Feito conforme [release-rehearsal-local.md](release-rehearsal-local.md), em SQL Server descartável e dados
-fictícios, **do commit em produção (`a94bde3`) para a `developer` de 23/12 com o #587 (`b7037c6`)**, com a API
-antiga no ar durante a migração, como em produção. Repete os ensaios de 21/12 (para `097997d`) e de 23/12 (8
-migrations para `e14b81b` e 9 para `c1d9c41`), que tiveram o mesmo resultado:
+fictícios, **do commit em produção (`a94bde3`) para a `developer` de 28/12 com o #589 (`e5ad8e6`)**, com a API
+antiga no ar durante a migração, como em produção. Repete os ensaios de 21/12 (para `097997d`), de 23/12 (8
+migrations para `e14b81b` e 9 para `c1d9c41`) e de 28/12 de manhã (10 para `b7037c6`), que tiveram o mesmo resultado:
 
 | Passo | Resultado |
 | --- | --- |
 | Base criada e semeada pela API em produção | 10/10 |
 | SchemaGuard antes / depois, com usuário de runtime restrito | código 10 / código 0, como esperado |
-| Bundle com as 10 migrations | aplicado em 8 s (base pequena; não mede o tempo no Azure); a API antiga respondeu 200 durante toda a migração (11/11) |
-| Script idempotente de novo | sem erro; histórico com 35 migrations antes e depois |
-| Backup, restore, `CHECKDB` e `ValidateRestoredDatabase.sql` (`scripts/local/ensaiar-restauracao.sh`) | 147 verificações (inclui os 3 checks do declínio), 0 violações, 56 tabelas iguais à origem |
+| Bundle com as 12 migrations | aplicado em 22 s (base pequena; não mede o tempo no Azure); a API antiga respondeu 200 durante toda a migração (14/14) |
+| Script idempotente de novo | sem erro; histórico com 37 migrations antes e depois |
+| Backup, restore, `CHECKDB` e `ValidateRestoredDatabase.sql` (`scripts/local/ensaiar-restauracao.sh`) | 148 verificações (inclui os checks do declínio e do log de envios), 0 violações, 57 tabelas iguais à origem; restauração em 60 s |
 | `release_rehearsal.py verify` na API nova | 27/27, inclui isolamento entre clínicas e MFA |
 | Uso do sistema, tabela CBHPM e e-mail de contato na API nova | 9/9: evento 204, SuperAdmin lê o resumo, admin de clínica recebe 403, CBHPM 200, contato gravado |
 | Cirurgia declinada na API nova | 12/12: declinar 204, status Declinada com motivo, filtros, painel e indicadores contam, PUT recusa consolidar (400), clínica B recebe 404 ao declinar e não vê a declinada da A |
 | Descrição do "Outro motivo" na API nova | 14/14: Outro sem descrição, descrição com outro motivo e 501 caracteres recusados (400); ficha e listagem mostram o texto; clínica B recebe 404 igual ao de id inexistente e não vê o texto; trilha registra a alteração sem o texto; desfazer limpa |
+| Log de envios na API nova | convite de primeiro acesso registrado como enviado, com remetente, e entregue só ao MailHog local; falha real do provedor registrada com o motivo; reenvio do convite que falhou entregue (200); repetir o reenvio dá 404 sem novo e-mail; clínica B recebe 404 igual ao de id inexistente e não vê os envios da A; resumo conta envios, falhas e falhas das últimas 24 h; ordenação válida 200 e inválida 400; trilha registra o reenvio |
 | API antiga sobre o schema novo (rollback) | 8/8: login, ler, salvar e criar paciente sem erro; e-mail de contato preservado; clínica B recebe 404 no paciente da A |
 | Declinada na API antiga (rollback) | 7/7: lida como "Não consolidada", salva sem erro, clínica B recebe 404; o declínio continua gravado e a API nova volta a mostrá-la como Declinada |
 | Descrição na API antiga (rollback) | 6/6: lê e salva sem conhecer a coluna nova; clínica B recebe 404; a descrição continua gravada |
+| Log de envios na API antiga (rollback) | 6/6: lê e cria usuário sem conhecer a tabela nova; clínica B recebe 404 no usuário da A; os registros continuam gravados e a API nova volta a listá-los |
 
 Exportação CBHPM pela fila: coberta pelos testes automatizados (`CbhpmExportTests` e afins, 37/37; no front,
 12/12), não pelo ensaio. Não coberto: tempo e bloqueios no Azure SQL, workers, deploy e New Relic.
 
+Achado do ensaio, anterior ao release: na API em produção (`a94bde3`), `POST /api/users/` sem telefone responde 500,
+porque `Users.Telefone` é obrigatória e o handler antigo grava nulo. A `developer` grava texto vazio (telefone
+opcional, `30f3ec5`), então o release corrige; nenhuma das 12 migrations altera `Users`. No rollback, o passo da API
+antiga envia o telefone, como o front em produção.
+
 ## Antes do dia
 
-- [x] Ensaio local com as 10 migrations, incluindo a API antiga sobre o schema novo com paciente declinado e com descrição (acima).
-- [ ] Refazer o ensaio local com a 11ª e a 12ª migrations (`AddRegistrosEnvio` e `AddMotivoFalhaRegistroEnvio`, log de envios de 28/12), que não estavam no ensaio acima.
+- [x] Ensaio local com as 12 migrations, incluindo a API antiga sobre o schema novo com paciente declinado, com descrição e com o log de envios (acima).
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
