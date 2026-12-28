@@ -603,6 +603,8 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/registros-envio` | Adm, SA |
+| `GET` | `/api/registros-envio/resumo` | Adm, SA |
+| `POST` | `/api/registros-envio/{id}/reenviar` | Adm, SA (rate limit `TemporaryAccess`; só convite de primeiro acesso com falha) |
 
 ### Uso do sistema (contagem agregada)
 

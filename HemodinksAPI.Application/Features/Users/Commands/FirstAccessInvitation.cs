@@ -56,10 +56,11 @@ internal static class FirstAccessInvitation
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
+            // Só o tipo do erro: mensagens do provedor podem trazer o endereço do destinatário.
             logger.LogError(
-                exception,
-                "Nao foi possivel enviar o convite de primeiro acesso para o usuario {UserId}",
-                user.Id);
+                "Nao foi possivel enviar o convite de primeiro acesso para o usuario {UserId}: {ErrorType}",
+                user.Id,
+                exception.GetType().Name);
             await PasswordCommandMutations.InvalidateActiveTokensAsync(
                 context,
                 user.Id,

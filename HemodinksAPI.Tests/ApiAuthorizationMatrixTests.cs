@@ -146,6 +146,8 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
                 [Perfil.AdministradorId, Perfil.MedicosId, Perfil.ControllerId, Perfil.SuperAdministradorId, Perfil.EquipeId], BodyKind.EmptyJson),
             Probe("Configuracoes do usuario", "Auditoria", HttpMethod.Get, "/api/auditoria-configuracoes", Administrators),
             Probe("Registros de envio", "Listar", HttpMethod.Get, "/api/registros-envio", Administrators),
+            Probe("Registros de envio", "Resumo", HttpMethod.Get, "/api/registros-envio/resumo", Administrators),
+            Probe("Registros de envio", "Reenviar", HttpMethod.Post, "/api/registros-envio/999999/reenviar", Administrators),
 
             Probe("Pacientes", "Listar", HttpMethod.Get, "/api/pacientes/", AllProfiles),
             Probe("Pacientes", "Calendario solicitacoes", HttpMethod.Get, "/api/pacientes/calendario/solicitacoes?inicio=2026-12-01&fim=2026-12-31", AllProfiles),

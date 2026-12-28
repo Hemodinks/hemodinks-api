@@ -14,6 +14,8 @@ public sealed record RegistrosEnvioFiltros
     public string? Status { get; init; }
     // Nome ou e-mail do destinatário ou do remetente.
     public string? Busca { get; init; }
+    // Ordenação pelos cabeçalhos: data (padrão), tipo, destinatario ou situacao; prefixo "-" = decrescente.
+    public string? Ordem { get; init; }
 }
 
 public sealed record ListarRegistrosEnvioQuery(int Page, int PageSize, RegistrosEnvioFiltros? Filtros = null)
@@ -66,6 +68,7 @@ public sealed class ListarRegistrosEnvioQueryHandler(IRegistroEnvioDbContext db)
         var canal = Normalize(filtros.Canal, RegistroEnvioCanais.Todos, "Canal");
         var tipo = Normalize(filtros.Tipo, RegistroEnvioTipos.Todos, "Tipo");
         var status = Normalize(filtros.Status, RegistroEnvioStatus.Todos, "Situação");
+        var ordem = Normalize(filtros.Ordem, Ordens, "Ordem") ?? "-data";
         var busca = filtros.Busca?.Trim();
         if (busca?.Length > BuscaMaxLength)
             throw new BusinessRuleException($"A busca deve ter no maximo {BuscaMaxLength} caracteres.");
@@ -94,7 +97,7 @@ public sealed class ListarRegistrosEnvioQueryHandler(IRegistroEnvioDbContext db)
         }
 
         var total = await query.CountAsync(ct);
-        var items = await query.OrderByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id)
+        var items = await Ordenar(query, ordem)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize)
             .Select(item => new RegistroEnvioItemDto(item.Id, item.Canal, item.Tipo, item.Status,
                 item.RemetenteUsuarioId, item.RemetenteNome, item.DestinatarioUsuarioId, item.DestinatarioNome,
@@ -102,6 +105,25 @@ public sealed class ListarRegistrosEnvioQueryHandler(IRegistroEnvioDbContext db)
             .ToListAsync(ct);
         return new PagedResult<RegistroEnvioItemDto>(items, request.Page, request.PageSize, total);
     }
+
+    private static readonly IReadOnlySet<string> Ordens = new HashSet<string>(StringComparer.Ordinal)
+        { "data", "-data", "tipo", "-tipo", "destinatario", "-destinatario", "situacao", "-situacao" };
+
+    // Desempate sempre pela data mais recente e pelo id, para a paginação não repetir nem pular linhas.
+    private static IQueryable<HemodinksAPI.Domain.Models.RegistroEnvio> Ordenar(
+        IQueryable<HemodinksAPI.Domain.Models.RegistroEnvio> query, string ordem) => ordem switch
+    {
+        "data" => query.OrderBy(item => item.CriadoEmUtc).ThenBy(item => item.Id),
+        "tipo" => query.OrderBy(item => item.Tipo).ThenByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+        "-tipo" => query.OrderByDescending(item => item.Tipo).ThenByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+        "destinatario" => query.OrderBy(item => item.DestinatarioNome ?? item.DestinatarioEmail)
+            .ThenByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+        "-destinatario" => query.OrderByDescending(item => item.DestinatarioNome ?? item.DestinatarioEmail)
+            .ThenByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+        "situacao" => query.OrderBy(item => item.Status).ThenByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+        "-situacao" => query.OrderByDescending(item => item.Status).ThenByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+        _ => query.OrderByDescending(item => item.CriadoEmUtc).ThenByDescending(item => item.Id),
+    };
 
     private static string? Normalize(string? value, IReadOnlySet<string> allowed, string label)
     {

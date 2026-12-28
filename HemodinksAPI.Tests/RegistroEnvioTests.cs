@@ -99,6 +99,14 @@ public sealed class RegistroEnvioTests : ApiEndpointTestBase
         }
         using var invalid = await client.GetAsync($"{Url}?canal=sms");
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using (var ordered = await client.GetAsync($"{Url}?ordem=destinatario"))
+        {
+            using var json = JsonDocument.Parse(await ordered.Content.ReadAsStringAsync());
+            Assert.Equal(["Destinatario", "Joao Push"], json.RootElement.GetProperty("items").EnumerateArray()
+                .Select(item => item.GetProperty("destinatarioNome").GetString()));
+        }
+        using var invalidOrder = await client.GetAsync($"{Url}?ordem=email");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidOrder.StatusCode);
     }
 
     [Fact]

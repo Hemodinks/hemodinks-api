@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HemodinksAPI.Application.Features.RegistrosEnvio;
 using MediatR;
 
@@ -29,5 +30,22 @@ public static class RegistrosEnvioEndpointExtensions
             .WithName("ResumoRegistrosEnvio")
             .WithSummary("Resumo dos envios da clinica por situacao")
             .RequireAuthorization("Administrador");
+
+        // Só o convite de primeiro acesso que falhou e é o mais recente do destinatário; um pedido repetido depois do
+        // reenvio não manda outro e-mail (o registro deixa de ser o mais recente). Tentativas, inclusive negadas, vão
+        // para a trilha da clínica.
+        app.MapPost("/api/registros-envio/{id:long}/reenviar", async (long id, ClaimsPrincipal user, HttpContext httpContext,
+                IMediator mediator, CancellationToken ct) =>
+            {
+                httpContext.Response.Headers.CacheControl = "no-store";
+                var actor = user.ToCurrentUserContext() ?? throw new UnauthorizedAccessException("Usuario autenticado invalido");
+                return Results.Ok(await mediator.Send(new ReenviarRegistroEnvioCommand(id, actor), ct));
+            })
+            .WithTags("Registros de envio")
+            .WithName("ReenviarRegistroEnvio")
+            .WithSummary("Reenviar convite de primeiro acesso que falhou")
+            .RequireAuthorization("Administrador")
+            .RequireRateLimiting("TemporaryAccess")
+            .WithClinicAudit("registro-envio.reenviar", _ => "registro-envio");
     }
 }

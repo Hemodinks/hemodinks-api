@@ -34,6 +34,9 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
   dos avisos da agenda no sistema e do push. Nunca guarda token, código, conteúdo, anexo ou CPF. Retenção de 90 dias,
   feita quando um envio já acordou o banco (sem job). Rota nova `GET /api/registros-envio`; migration
   `AddRegistrosEnvio`. **Muda o contrato**: a aba nova do front precisa da API nova.
+  Complementos do mesmo dia: motivo da falha e situação "cancelado" (migration `AddMotivoFalhaRegistroEnvio`),
+  resumo por situação (`GET /api/registros-envio/resumo`), link do WhatsApp gerado (só o nome do paciente) e reenvio
+  do convite de primeiro acesso que falhou (`POST /api/registros-envio/{id}/reenviar`, Administrador, auditado).
 - "Repetir cirurgia" com o aviso de cópia em layout novo (hemodinks-front#488), sem mudança de contrato.
 - **Uso do sistema** (#566 e hemodinks-front#476/#477): contagem diária e agregada de telas e ações por clínica, sem
   usuário e sem conteúdo; só o SuperAdministrador lê, em Opções. Migration `AddUsoSistemaContador`.
