@@ -5,8 +5,8 @@ Escrito em 21/12/2026 e atualizado em 29/12/2026. Substitui [release-2026-12-b.m
 
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
-| API | `a94bde3` | `developer` de 29/12 = `ae6109d` (com o #590), que ainda precisa chegar à `main` (hoje `05117c9`) |
-| Front | `795afd2` | `developer` de 29/12 = `21bf0c6` (com o #498), pelo PR hemodinks-front#459 |
+| API | `a94bde3` | `developer` de 29/12 = `4a060c3` (com o #593), que ainda precisa chegar à `main` (hoje `05117c9`) |
+| Front | `795afd2` | `developer` de 29/12 = `a098c40` (com o #499), pelo PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md).
 Para conferir o que entra, rode `python3 -B scripts/release_checklist.py` (o workflow *Checklist do release* só
@@ -43,13 +43,19 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
 - **Exportação CBHPM pela fila** (#568, fecha #567) e exportação da tabela em PDF e planilha (hemodinks-front#481,
   fecha #479). Muda o worker `GenerateFileExport`.
 - E-mail: falha do provedor não gasta mais a cota de envio (#565).
+- **Banco sem acordar às 7h** (#593): a retenção da trilha de auditoria (5 anos) só limpa quando a API recebeu
+  requisição autenticada nos últimos 15 minutos. Antes, o `Start-HemodinksApi` (Azure Automation, segunda a sábado às
+  7h) ligava a API e a limpeza na subida acordava o `HemodinksDB` por uns 20 minutos sem uso (cerca de R$ 6 por mês).
+  Os runbooks de liga e desliga não mudam. O primeiro login depois das 7h espera o banco acordar, como em qualquer
+  outro horário depois da pausa. Sem mudança de contrato, schema ou configuração.
 - Front: tutoriais guiados de todas as telas (#478), cidade em destaque no clima (#480), testes e acessibilidade
   (#482 a #485), dependências de desenvolvimento (#486) e Playwright com 2 workers (#487). Nenhum desses muda
   contrato com a API.
 - Front, de 23 a 29/12: ajuda e teste com API real da cirurgia declinada (#490), status em faixa de largura inteira
   (#491), aviso no CI quando a API fixada fica atrás da `developer` (#492), foco pelo teclado ao declinar ou desfazer
   (#493), descrição do "Outro motivo" e atalhos do painel (#494, precisa da API nova), ficha que leva ao campo que
-  falta ao salvar (#496), aba Envios (#497, precisa da API nova) e menu lateral de seções em Opções (#498).
+  falta ao salvar (#496), aba Envios (#497, precisa da API nova), menu lateral de seções em Opções (#498) e e2e com
+  API real fixado na `developer` da API de 29/12 (#499, só CI).
 - Dependências (Dependabot): imagens base do .NET por digest no `Dockerfile` (#561; a imagem de produção passa a
   Ubuntu 24.04.5 e .NET 10.0.16), agente New Relic 10.59.0 e Scalar 3.5.2 (#562) e `upload-sarif` 4.39.6 no
   `publish-container.yml` (#554, só a versão da action).
@@ -57,8 +63,9 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
   partes (#569, #572, #573), portão com um TRX por parte (#574), este plano e a conferência pós-publicação (#575),
   testes instáveis de auditoria (#577), YamlDotNet 18.1.2 só no AppHost (#578), atualização deste plano (#579) e
   teste do mascaramento de e-mail nos logs (#580), este plano (#581) e bytecode do Python fora do repositório (#582),
-  atualizações deste plano (#584, #585, #588 e #590) e roteiro clicável do smoke manual (#586).
-  Checklist de 29/12 (depois do #590 e do #498): API 29 PRs e 71 commits; front 57 PRs e 146 commits (em 23/12:
+  atualizações deste plano (#584, #585, #588, #590 e #591), roteiro clicável do smoke manual (#586) e ensaio local
+  do smoke (#592).
+  Checklist de 29/12 (depois do #593 e do #499): API 32 PRs e 77 commits; front 58 PRs e 148 commits (em 23/12:
   22/52 e 49/118). Migrations, issues e arquivos sensíveis ao deploy iguais aos de 23/12.
 - Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
   #442, #454, #457, #460, #479 e #518.
@@ -138,7 +145,7 @@ antiga envia o telefone, como o front em produção.
       "Ensaio local do roteiro" abaixo.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
-- [x] Rodar de novo `scripts/release_checklist.py` e comparar com este plano: refeito em 29/12 (depois do #590 e do #498), igual ao acima.
+- [x] Rodar de novo `scripts/release_checklist.py` e comparar com este plano: refeito em 29/12 (depois do #593 e do #499), igual ao acima.
       Rodar mais uma vez perto do dia se entrar algo novo na `developer`.
 - [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
       Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.
