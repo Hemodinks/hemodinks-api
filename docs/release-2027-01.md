@@ -1,12 +1,12 @@
 # Release de janeiro/2027: plano
 
-Escrito em 21/12/2026 e atualizado em 23/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
+Escrito em 21/12/2026 e atualizado em 29/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
 **Nada foi publicado desde 10/12/2026.** Data prevista: por volta de 10/01/2027, fora do horário de uso.
 
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
-| API | `a94bde3` | `developer` de 23/12 = `75ab069` (com o #583), que ainda precisa chegar à `main` (hoje `05117c9`) |
-| Front | `795afd2` | `developer` = `4163787` (com #488 e #489), pelo PR hemodinks-front#459 |
+| API | `a94bde3` | `developer` de 29/12 = `ae6109d` (com o #590), que ainda precisa chegar à `main` (hoje `05117c9`) |
+| Front | `795afd2` | `developer` de 29/12 = `21bf0c6` (com o #498), pelo PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md).
 Para conferir o que entra, rode `python3 -B scripts/release_checklist.py` (o workflow *Checklist do release* só
@@ -46,14 +46,20 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
 - Front: tutoriais guiados de todas as telas (#478), cidade em destaque no clima (#480), testes e acessibilidade
   (#482 a #485), dependências de desenvolvimento (#486) e Playwright com 2 workers (#487). Nenhum desses muda
   contrato com a API.
+- Front, de 23 a 29/12: ajuda e teste com API real da cirurgia declinada (#490), status em faixa de largura inteira
+  (#491), aviso no CI quando a API fixada fica atrás da `developer` (#492), foco pelo teclado ao declinar ou desfazer
+  (#493), descrição do "Outro motivo" e atalhos do painel (#494, precisa da API nova), ficha que leva ao campo que
+  falta ao salvar (#496), aba Envios (#497, precisa da API nova) e menu lateral de seções em Opções (#498).
 - Dependências (Dependabot): imagens base do .NET por digest no `Dockerfile` (#561; a imagem de produção passa a
   Ubuntu 24.04.5 e .NET 10.0.16), agente New Relic 10.59.0 e Scalar 3.5.2 (#562) e `upload-sarif` 4.39.6 no
   `publish-container.yml` (#554, só a versão da action).
 - Operação, sem efeito em produção: checklist do release (#570), ensaio local de restauração (#571), CI em três
   partes (#569, #572, #573), portão com um TRX por parte (#574), este plano e a conferência pós-publicação (#575),
   testes instáveis de auditoria (#577), YamlDotNet 18.1.2 só no AppHost (#578), atualização deste plano (#579) e
-  teste do mascaramento de e-mail nos logs (#580), este plano (#581) e bytecode do Python fora do repositório (#582).
-  Checklist de 23/12 (depois do #583 e do #489): API 22 PRs e 52 commits; front 49 PRs e 118 commits.
+  teste do mascaramento de e-mail nos logs (#580), este plano (#581) e bytecode do Python fora do repositório (#582),
+  atualizações deste plano (#584, #585, #588 e #590) e roteiro clicável do smoke manual (#586).
+  Checklist de 29/12 (depois do #590 e do #498): API 29 PRs e 71 commits; front 57 PRs e 146 commits (em 23/12:
+  22/52 e 49/118). Migrations, issues e arquivos sensíveis ao deploy iguais aos de 23/12.
 - Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
   #442, #454, #457, #460, #479 e #518.
 
@@ -130,7 +136,8 @@ antiga envia o telefone, como o front em produção.
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
-- [ ] Rodar de novo `scripts/release_checklist.py` e comparar com este plano (último: 23/12, depois do #583, igual ao acima).
+- [x] Rodar de novo `scripts/release_checklist.py` e comparar com este plano: refeito em 29/12 (depois do #590 e do #498), igual ao acima.
+      Rodar mais uma vez perto do dia se entrar algo novo na `developer`.
 - [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
       Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.
 - [ ] Opcional, só leitura em produção: `SELECT COUNT(*) FROM Clinicas WHERE Id = 1;` (esperado 1) e o volume de
