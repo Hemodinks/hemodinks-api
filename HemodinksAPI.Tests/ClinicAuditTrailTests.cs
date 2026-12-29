@@ -284,14 +284,14 @@ public sealed class ClinicAuditTrailTests : ApiEndpointTestBase
         }
 
         var service = new ClinicAuditRetentionHostedService(factory.Services, new ClinicAuditRetentionOptions(30, TimeSpan.FromDays(1)),
-            new FixedTimeProvider(now), NullLogger<ClinicAuditRetentionHostedService>.Instance);
+            ActiveSignal(now), new FixedTimeProvider(now), NullLogger<ClinicAuditRetentionHostedService>.Instance);
         Assert.Equal(2, await service.PurgeOnceAsync(CancellationToken.None));
 
         var remaining = await ReadTrailAsync(factory);
         Assert.Equal("recente", Assert.Single(remaining).Acao);
 
         var disabled = new ClinicAuditRetentionHostedService(factory.Services, new ClinicAuditRetentionOptions(0, TimeSpan.FromDays(1)),
-            new FixedTimeProvider(now.AddYears(10)), NullLogger<ClinicAuditRetentionHostedService>.Instance);
+            ActiveSignal(now.AddYears(10)), new FixedTimeProvider(now.AddYears(10)), NullLogger<ClinicAuditRetentionHostedService>.Instance);
         Assert.Equal(0, await disabled.PurgeOnceAsync(CancellationToken.None));
     }
 
@@ -318,12 +318,82 @@ public sealed class ClinicAuditTrailTests : ApiEndpointTestBase
         }
 
         var service = new ClinicAuditRetentionHostedService(factory.Services, options,
-            new FixedTimeProvider(now), NullLogger<ClinicAuditRetentionHostedService>.Instance);
+            ActiveSignal(now), new FixedTimeProvider(now), NullLogger<ClinicAuditRetentionHostedService>.Instance);
         await service.PurgeOnceAsync(CancellationToken.None);
 
         var remaining = (await ReadTrailAsync(factory)).Select(item => item.Acao).ToList();
         Assert.Contains("quatro-anos", remaining);
         Assert.DoesNotContain("seis-anos", remaining);
+    }
+
+    // A API ligada pelo agendamento das 7h, sem usuario, nao pode acordar o banco so para a limpeza.
+    [Fact]
+    public async Task Retencao_ReplicaOciosa_NaoTocaOBanco_NemNaSubidaDoServico()
+    {
+        var now = new DateTime(2026, 12, 29, 10, 3, 0, DateTimeKind.Utc);
+        var services = new ThrowingServiceProvider();
+        var service = new ClinicAuditRetentionHostedService(services, new ClinicAuditRetentionOptions(1825, TimeSpan.FromDays(1)),
+            new RequestActivitySignal(new FixedTimeProvider(now)), new FixedTimeProvider(now),
+            NullLogger<ClinicAuditRetentionHostedService>.Instance);
+
+        Assert.Null(await service.TryPurgeOnceAsync(CancellationToken.None));
+
+        // A primeira volta do laco roda na subida do host: com a replica ociosa ela so agenda a proxima conferencia.
+        await service.StartAsync(CancellationToken.None);
+        await Task.Delay(300);
+        await service.StopAsync(CancellationToken.None);
+        Assert.Equal(0, services.Resolutions);
+    }
+
+    [Fact]
+    public async Task Retencao_ComUsoRecente_Limpa_EDepoisDaJanelaVoltaAPular()
+    {
+        using var factory = new HemodinksApiFactory();
+        using var startup = factory.CreateClient();
+        var now = new DateTime(2026, 12, 29, 13, 0, 0, DateTimeKind.Utc);
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ClinicaContext>().SetPlatformScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.AuditoriasClinica.Add(Row(Clinica.DefaultId, "seis-anos", "1", now.AddDays(-6 * 365)));
+            await db.SaveChangesAsync();
+        }
+        var signal = ActiveSignal(now);
+        var service = new ClinicAuditRetentionHostedService(factory.Services, new ClinicAuditRetentionOptions(1825, TimeSpan.FromDays(1)),
+            signal, new FixedTimeProvider(now), NullLogger<ClinicAuditRetentionHostedService>.Instance);
+
+        Assert.Equal(1, await service.TryPurgeOnceAsync(CancellationToken.None));
+
+        var later = now + ClinicAuditRetentionHostedService.ActivityWindow + TimeSpan.FromSeconds(1);
+        var idle = new ClinicAuditRetentionHostedService(new ThrowingServiceProvider(), new ClinicAuditRetentionOptions(1825, TimeSpan.FromDays(1)),
+            ActiveSignal(now, new FixedTimeProvider(later)), new FixedTimeProvider(later), NullLogger<ClinicAuditRetentionHostedService>.Instance);
+        Assert.Null(await idle.TryPurgeOnceAsync(CancellationToken.None));
+    }
+
+    // Sinal marcado em "markedAt" (uma requisicao autenticada) e lido pelo relogio "readAt".
+    private static RequestActivitySignal ActiveSignal(DateTime markedAt, TimeProvider? readAt = null)
+    {
+        var clock = new SwitchableTimeProvider(markedAt);
+        var signal = new RequestActivitySignal(clock);
+        signal.MarkActive();
+        if (readAt is not null) clock.Now = readAt.GetUtcNow();
+        return signal;
+    }
+
+    private sealed class SwitchableTimeProvider(DateTime utcNow) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(utcNow, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class ThrowingServiceProvider : IServiceProvider
+    {
+        public int Resolutions { get; private set; }
+        public object? GetService(Type serviceType)
+        {
+            Resolutions++;
+            throw new InvalidOperationException($"O banco nao pode ser tocado: {serviceType.Name}");
+        }
     }
 
     private static AuditoriaClinica Row(int clinicId, string action, string resourceId, DateTime? when = null) => new()
