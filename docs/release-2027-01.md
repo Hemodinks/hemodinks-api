@@ -134,6 +134,8 @@ antiga envia o telefone, como o front em produção.
 
 - [x] Ensaio local com as 12 migrations, incluindo a API antiga sobre o schema novo com paciente declinado, com descrição e com o log de envios (acima).
 - [x] Script de conferência depois de publicar (`scripts/smoke_pos_deploy.py`), testado contra a pilha local.
+- [x] Ensaio local do smoke manual na pilha reconstruída em 29/12 (API `9b06d99`, front `a098c40`): ver
+      "Ensaio local do roteiro" abaixo.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
 - [x] Rodar de novo `scripts/release_checklist.py` e comparar com este plano: refeito em 29/12 (depois do #590 e do #498), igual ao acima.
@@ -160,6 +162,16 @@ antiga envia o telefone, como o front em produção.
 Roteiro de uns 20 minutos, na ordem abaixo: primeiro só leitura, depois as gravações que se desfazem. Faça a
 passada completa no desktop (janela maximizada) e repita no celular os passos marcados com 📱. Use só dados de teste.
 Qualquer **Falha** abaixo é motivo para avaliar o rollback.
+
+**Ensaio local do roteiro (29/12/2026):** pilha Docker local com a API e o worker em `9b06d99` e o front em `a098c40`,
+banco de desenvolvimento e usuário fictício (Administrador), roteiro clicado por script no desktop (1920 px) e no
+Pixel 7: **34/34**, sem erro de JavaScript e sem resposta 5xx da API. Cobriu entrada com aceite dos documentos,
+Painel com "Declinadas" e clima, filtro de status, ficha, "Repetir cirurgia" sem salvar, WhatsApp sem enviar,
+"Paciente desistiu" com "Outro motivo" (botão bloqueado sem texto, descrição na ficha, consolidação bloqueada) e
+"Desfazer", "A receber" do histórico, Opções (Configurações, Convênios, menu "Seções" e Envios), "Como usar" e os
+áudios dos tutoriais. `scripts/smoke_pos_deploy.py` contra a pilha local: 15/15. Ficaram para a passada do dia, por
+dependerem de conta ou arquivo de teste: MFA, importação de pacientes, conciliação, carta de recurso com a logo,
+exportação CBHPM e os perfis SuperAdmin, Médico e Equipe.
 
 ### 1. Entrada e Painel
 
@@ -206,6 +218,9 @@ Num paciente de teste com cirurgia **não consolidada**:
 ### 5. Perfis e ajuda
 
 - [ ] Opções > Uso do sistema (SuperAdmin): abre, ordena e pagina. Entrar com outro perfil: a aba não aparece.
+- [ ] 📱 Opções (Administrador): o menu "Seções" mostra os grupos Geral e Segurança e auditoria; em Envios aparecem
+      o resumo, os filtros e a lista da clínica atual. Não usar "Reenviar". **Falha:** aba vazia com erro ou envio
+      de outra clínica.
 - [ ] Com o perfil Médico ou Equipe, gerar uma carta de recurso funciona, mas editar os modelos não aparece.
 - [ ] 📱 "Como usar": abrir os roteiros "Registrar que o paciente desistiu" e "Repetir cirurgia".
 - [ ] 📱 Um tutorial avança até o fim com a voz gravada (Francisca), sem a voz do navegador.
