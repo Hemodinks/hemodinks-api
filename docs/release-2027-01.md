@@ -1,12 +1,12 @@
 # Release de janeiro/2027: plano
 
-Escrito em 21/12/2026 e atualizado em 29/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
+Escrito em 21/12/2026 e atualizado em 30/12/2026. Substitui [release-2026-12-b.md](release-2026-12-b.md), cuja janela (21 a 23/12) foi adiada.
 **Nada foi publicado desde 10/12/2026.** Data prevista: por volta de 10/01/2027, fora do horário de uso.
 
 | | Em produção hoje | A publicar |
 | --- | --- | --- |
-| API | `a94bde3` | `developer` de 29/12 = `4a060c3` (com o #593), que ainda precisa chegar à `main` (hoje `05117c9`) |
-| Front | `795afd2` | `developer` de 29/12 = `a098c40` (com o #499), pelo PR hemodinks-front#459 |
+| API | `a94bde3` | `developer` de 30/12 = `d938d5a` (com o #596), que ainda precisa chegar à `main` (hoje `05117c9`) |
+| Front | `795afd2` | `developer` de 30/12 = `0fca0cc` (com o #503), pelo PR hemodinks-front#459 |
 
 O passo a passo do pipeline está em [production-blue-green-runbook.md](production-blue-green-runbook.md).
 Para conferir o que entra, rode `python3 -B scripts/release_checklist.py` (o workflow *Checklist do release* só
@@ -48,14 +48,25 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
   7h) ligava a API e a limpeza na subida acordava o `HemodinksDB` por uns 20 minutos sem uso (cerca de R$ 6 por mês).
   Os runbooks de liga e desliga não mudam. O primeiro login depois das 7h espera o banco acordar, como em qualquer
   outro horário depois da pausa. Sem mudança de contrato, schema ou configuração.
+- **Temperatura medida agora no clima** (#596 e hemodinks-front#503, pedido de 29/12): o card do Painel passa a
+  mostrar "31° agora" em destaque, com a máxima e a mínima previstas pelo INMET embaixo, e o rodapé diz onde e quando
+  foi medido. Antes, a máxima prevista no lugar da temperatura atual divergia do celular. Rota nova
+  `GET /api/clima/condicao-atual/{codigoIbge}` (autenticada, rate limit `Clima`): aeroporto mais próximo até 100 km
+  pelo METAR público da NOAA, sem chave e sem custo. A estação automática do INMET só entra com `Clima:InmetToken`,
+  **que não será configurado neste release**. Medição com mais de 2 h não aparece. **Muda o contrato**, mas sem a rota
+  o front novo só mostra a previsão, como hoje. Sem migration nem dado de clínica.
 - Front: tutoriais guiados de todas as telas (#478), cidade em destaque no clima (#480), testes e acessibilidade
   (#482 a #485), dependências de desenvolvimento (#486) e Playwright com 2 workers (#487). Nenhum desses muda
   contrato com a API.
 - Front, de 23 a 29/12: ajuda e teste com API real da cirurgia declinada (#490), status em faixa de largura inteira
   (#491), aviso no CI quando a API fixada fica atrás da `developer` (#492), foco pelo teclado ao declinar ou desfazer
   (#493), descrição do "Outro motivo" e atalhos do painel (#494, precisa da API nova), ficha que leva ao campo que
-  falta ao salvar (#496), aba Envios (#497, precisa da API nova), menu lateral de seções em Opções (#498) e e2e com
-  API real fixado na `developer` da API de 29/12 (#499, só CI).
+  falta ao salvar (#496), aba Envios (#497, precisa da API nova), menu lateral de seções em Opções (#498), e2e com
+  API real fixado na `developer` da API de 29/12 (#499, só CI), seções de Opções no submenu do menu principal, com
+  os tutoriais de Opções abrindo direto na seção (#500, substitui o menu do #498), clima com o aviso mais grave das
+  próximas 24 h em destaque e o rótulo "Previsão para esta tarde" (#501) e uma cor por seção no submenu, nos modos
+  do Visual do sistema (#502). Nenhum dos três muda contrato com a API. O card com a temperatura de agora (#503)
+  está no item próprio acima.
 - Dependências (Dependabot): imagens base do .NET por digest no `Dockerfile` (#561; a imagem de produção passa a
   Ubuntu 24.04.5 e .NET 10.0.16), agente New Relic 10.59.0 e Scalar 3.5.2 (#562) e `upload-sarif` 4.39.6 no
   `publish-container.yml` (#554, só a versão da action).
@@ -63,10 +74,12 @@ recurso, extrato do médico, importação de pacientes, senha de quem tem cadast
   partes (#569, #572, #573), portão com um TRX por parte (#574), este plano e a conferência pós-publicação (#575),
   testes instáveis de auditoria (#577), YamlDotNet 18.1.2 só no AppHost (#578), atualização deste plano (#579) e
   teste do mascaramento de e-mail nos logs (#580), este plano (#581) e bytecode do Python fora do repositório (#582),
-  atualizações deste plano (#584, #585, #588, #590 e #591), roteiro clicável do smoke manual (#586) e ensaio local
+  atualizações deste plano (#584, #585, #588, #590, #591, #594 e #595), roteiro clicável do smoke manual (#586) e ensaio local
   do smoke (#592).
-  Checklist de 29/12 (depois do #593 e do #499): API 32 PRs e 77 commits; front 58 PRs e 148 commits (em 23/12:
-  22/52 e 49/118). Migrations, issues e arquivos sensíveis ao deploy iguais aos de 23/12.
+  Checklist de 30/12 (depois do #596 na API e do #503 no front): API 34 PRs e 81 commits; front 62 PRs e 156 commits
+  (em 29/12: 33/79 e 61/154, antes 32/77 e 58/148; em 23/12: 22/52 e 49/118). Migrations (5) e issues iguais aos da
+  contagem anterior; arquivos sensíveis ao deploy passaram de 4 para 6 com o #596 (`appsettings.json` e
+  `docker-compose.yml`; ver a seção Migrations).
 - Issues que fecham com o merge na `main`: api#567 e, no front, #404, #412, #416, #417, #434, #436, #437, #439,
   #442, #454, #457, #460, #479 e #518.
 
@@ -102,8 +115,12 @@ Produção termina em `20261207183638_AddInscricoesPush`. Entram 12, nenhuma des
 - `AddMotivosGlosa` exige a clínica de `Id = 1` (criada pelo seed).
 - Marcadores de schema (`ValidateRestoredDatabase.sql`, `RestoreDatabaseIntegrityTests`, issue #184) conferem com
   a última migration.
-- Configuração nova (variáveis, secrets, appsettings): nenhuma no diff. Arquivos sensíveis ao deploy no diff:
-  `ci.yml`, `release-checklist.yml`, `publish-container.yml` (#554) e `Dockerfile` (#561).
+- Configuração nova (variáveis, secrets, appsettings): só `Clima:InmetToken` (#596), opcional e vazia por padrão.
+  **Não configurar em produção neste release**: o token vai no caminho da URL do INMET e o agente do New Relic grava
+  esse caminho (`http.url`); antes é preciso excluir o atributo e conferir no APM (README, seção do clima). O
+  `appsettings.json` só ganhou o nível de log do client `ClimaInmetEstacoes`; o `docker-compose.yml` é local.
+  Arquivos sensíveis ao deploy no diff: `ci.yml`, `release-checklist.yml`, `publish-container.yml` (#554),
+  `Dockerfile` (#561), `HemodinksAPI.Api/appsettings.json` e `docker-compose.yml` (#596).
 
 ## Ensaio local (28/12/2026, com as 12 migrations)
 
@@ -145,7 +162,7 @@ antiga envia o telefone, como o front em produção.
       "Ensaio local do roteiro" abaixo.
 - [x] Conferir o PITR em produção (7 dias): conferido em 23/12/2026 pela configuração do Azure, sem acordar o
       banco. `HemodinksDB` e `HemodinksDBConfirmation` com 7 dias e diferencial a cada 12 h; ponto mais antigo 16/12.
-- [x] Rodar de novo `scripts/release_checklist.py` e comparar com este plano: refeito em 29/12 (depois do #593 e do #499), igual ao acima.
+- [x] Rodar de novo `scripts/release_checklist.py` e comparar com este plano: refeito em 29/12 (depois do #594 na API e do #502 no front), igual ao acima.
       Rodar mais uma vez perto do dia se entrar algo novo na `developer`.
 - [ ] PR `developer` → `main` da API, CI verde e merge. O push na `main` só gera imagem e bundle (*Publish
       Production* do push); **não publica**. Os artefatos do run 49864009804 (de `05117c9`) deixam de valer.
@@ -175,7 +192,7 @@ banco de desenvolvimento e usuário fictício (Administrador), roteiro clicado p
 Pixel 7: **34/34**, sem erro de JavaScript e sem resposta 5xx da API. Cobriu entrada com aceite dos documentos,
 Painel com "Declinadas" e clima, filtro de status, ficha, "Repetir cirurgia" sem salvar, WhatsApp sem enviar,
 "Paciente desistiu" com "Outro motivo" (botão bloqueado sem texto, descrição na ficha, consolidação bloqueada) e
-"Desfazer", "A receber" do histórico, Opções (Configurações, Convênios, menu "Seções" e Envios), "Como usar" e os
+"Desfazer", "A receber" do histórico, Opções (Configurações, Convênios, menu "Seções" e Envios; o menu "Seções" saiu depois, no hemodinks-front#500), "Como usar" e os
 áudios dos tutoriais. `scripts/smoke_pos_deploy.py` contra a pilha local: 15/15. Ficaram para a passada do dia, por
 dependerem de conta ou arquivo de teste: MFA, importação de pacientes, conciliação, carta de recurso com a logo,
 exportação CBHPM e os perfis SuperAdmin, Médico e Equipe.
@@ -186,6 +203,8 @@ exportação CBHPM e os perfis SuperAdmin, Médico e Equipe.
 - [ ] 📱 Painel abre com os cards, inclusive "Declinadas" e o aviso de prazo de glosa (se houver). **Falha:** card
       vazio com erro ou número negativo.
 - [ ] 📱 Card do clima mostra a cidade da clínica em destaque.
+- [ ] 📱 Card do clima mostra a temperatura "agora" com a hora e o aeroporto da medição, e a máxima e a mínima
+      previstas embaixo. Se aparecer só a máxima, confira se a API nova já está no ar.
 
 ### 2. Pacientes (só leitura)
 
@@ -224,8 +243,9 @@ Num paciente de teste com cirurgia **não consolidada**:
 
 ### 5. Perfis e ajuda
 
-- [ ] Opções > Uso do sistema (SuperAdmin): abre, ordena e pagina. Entrar com outro perfil: a aba não aparece.
-- [ ] 📱 Opções (Administrador): o menu "Seções" mostra os grupos Geral e Segurança e auditoria; em Envios aparecem
+- [ ] Opções > Uso do sistema (SuperAdmin): abre, ordena e pagina. Entrar com outro perfil: o item não aparece no submenu de Opções.
+- [ ] 📱 Opções (Administrador): no menu principal, Opções abre um submenu com os grupos Geral e Segurança e auditoria,
+      cada seção com a sua cor; em Envios aparecem
       o resumo, os filtros e a lista da clínica atual. Não usar "Reenviar". **Falha:** aba vazia com erro ou envio
       de outra clínica.
 - [ ] Com o perfil Médico ou Equipe, gerar uma carta de recurso funciona, mas editar os modelos não aparece.
