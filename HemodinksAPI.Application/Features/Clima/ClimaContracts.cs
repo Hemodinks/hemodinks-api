@@ -50,6 +50,25 @@ public interface IClimaProvider
     Task<IReadOnlyList<AlertaClimaDto>> GetAlertasAsync(int codigoIbge, CancellationToken cancellationToken);
 }
 
+// Temperatura medida há pouco perto do município, para mostrar ao lado da previsão (que só traz máxima e mínima).
+// Fonte "inmet" (estação automática, só com token configurado) ou "aeroporto" (METAR oficial do aeródromo, pela NOAA).
+// Estacao: código da estação do INMET (ex.: A507) ou ICAO do aeroporto (ex.: SBUL). MedidoEm em UTC.
+public sealed record CondicaoAtualClimaDto(
+    int Codigo,
+    string Fonte,
+    string Estacao,
+    string Local,
+    decimal DistanciaKm,
+    DateTimeOffset MedidoEm,
+    decimal Temperatura,
+    int? Umidade);
+
+public interface ICondicaoAtualClimaProvider
+{
+    // null quando não há medição recente (até 2 h) perto do município.
+    Task<CondicaoAtualClimaDto?> GetCondicaoAtualAsync(int codigoIbge, CancellationToken cancellationToken);
+}
+
 // Falha ou indisponibilidade do serviço externo (INMET/IBGE); vira 503 sem detalhes.
 public sealed class ClimaIndisponivelException(string message, Exception? inner = null) : Exception(message, inner);
 

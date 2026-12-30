@@ -581,8 +581,22 @@ Listas paginadas devolvem `{ items, page, pageSize, totalItems, totalPages }`; `
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | `GET` | `/api/clima/alertas/{codigoIbge}` | Autenticado (rate limit `Clima`) |
+| `GET` | `/api/clima/condicao-atual/{codigoIbge}` | Autenticado (rate limit `Clima`) |
 | `GET` | `/api/clima/municipios` | Autenticado (rate limit `Clima`) |
 | `GET` | `/api/clima/previsao/{codigoIbge}` | Autenticado (rate limit `Clima`) |
+
+A condição atual é a temperatura medida mais perto do município (centroide do IBGE): estação automática do INMET
+até 60 km, se houver token, ou o aeroporto mais próximo até 100 km (METAR público da NOAA, sem chave). Medição com
+mais de 2 horas não aparece (404). O token do INMET é opcional e fica desligado por padrão:
+
+```powershell
+dotnet user-secrets set --project HemodinksAPI.Api "Clima:InmetToken" "<token fornecido pelo INMET>"
+```
+
+Em container, a variável é `Clima__InmetToken`. O token vai no caminho da URL do INMET: o client `ClimaInmetEstacoes`
+não registra logs e as falhas só registram o tipo da exceção. **Antes de configurar o token em produção**, confirme
+que o agente do New Relic não guarda a URL completa das chamadas externas (atributo `http.url` dos spans) ou exclua
+esse atributo; sem isso o token pode aparecer no APM.
 
 ### Notícias de saúde (Painel inicial)
 
