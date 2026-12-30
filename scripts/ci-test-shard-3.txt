@@ -12,6 +12,7 @@ HemodinksAPI.Tests.WarmupEndpointTests
 HemodinksAPI.Tests.CartaRecursoGlosaEndpointTests
 HemodinksAPI.Tests.ApiEndpointLegalAcceptanceTests
 HemodinksAPI.Tests.ClimaTests
+HemodinksAPI.Tests.ClimaCondicaoAtualTests
 HemodinksAPI.Tests.ClinicAuditTrailTests
 HemodinksAPI.Tests.TemporaryAccessEndpointTests
 HemodinksAPI.Tests.ApiEndpointPrivacyPreferenceTests

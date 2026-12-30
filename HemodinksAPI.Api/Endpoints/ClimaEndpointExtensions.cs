@@ -3,7 +3,7 @@ using HemodinksAPI.Application.Features.Clima;
 namespace HemodinksAPI.Api;
 
 // Clima no Painel inicial (preferência de cada usuário): qualquer usuário autenticado.
-// Dado público (INMET/IBGE), sem ClinicaId nem dado pessoal; a API intermedeia com cache e limite por usuário.
+// Dado público (INMET/IBGE/NOAA), sem ClinicaId nem dado pessoal; a API intermedeia com cache e limite por usuário.
 public static class ClimaEndpointExtensions
 {
     public const string RateLimitPolicy = "Clima";
@@ -26,6 +26,24 @@ public static class ClimaEndpointExtensions
         group.MapGet("/alertas/{codigoIbge:int}", GetAlertas)
             .WithName("GetClimaAlertas")
             .WithSummary("Avisos meteorologicos ativos e futuros do INMET para um municipio (codigo IBGE)");
+
+        group.MapGet("/condicao-atual/{codigoIbge:int}", GetCondicaoAtual)
+            .WithName("GetClimaCondicaoAtual")
+            .WithSummary("Temperatura medida ha pouco perto de um municipio (estacao do INMET ou aeroporto)");
+    }
+
+    private static async Task<IResult> GetCondicaoAtual(int codigoIbge, ICondicaoAtualClimaProvider provider, CancellationToken cancellationToken)
+    {
+        if (!ClimaRules.IsCodigoMunicipioValido(codigoIbge)) return Results.BadRequest(new { message = "Município inválido." });
+        try
+        {
+            var condicao = await provider.GetCondicaoAtualAsync(codigoIbge, cancellationToken);
+            return condicao == null ? Results.NotFound(new { message = "Sem medição recente perto deste município." }) : Results.Ok(condicao);
+        }
+        catch (ClimaIndisponivelException ex)
+        {
+            return Unavailable(ex.Message);
+        }
     }
 
     private static async Task<IResult> GetAlertas(int codigoIbge, IClimaProvider provider, CancellationToken cancellationToken)

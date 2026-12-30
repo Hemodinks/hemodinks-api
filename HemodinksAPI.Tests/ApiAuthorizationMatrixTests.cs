@@ -140,6 +140,7 @@ public sealed class ApiAuthorizationMatrixTests : ApiEndpointTestBase
             Probe("Clima", "Municipios", HttpMethod.Get, "/api/clima/municipios?uf=XX", AllProfiles),
             Probe("Clima", "Previsao", HttpMethod.Get, "/api/clima/previsao/1", AllProfiles),
             Probe("Clima", "Alertas", HttpMethod.Get, "/api/clima/alertas/1", AllProfiles),
+            Probe("Clima", "CondicaoAtual", HttpMethod.Get, "/api/clima/condicao-atual/1", AllProfiles),
             Probe("Noticias de saude", "Listar", HttpMethod.Get, "/api/noticias-saude", AllProfiles),
             Probe("Noticias de saude", "Google", HttpMethod.Get, "/api/noticias-saude/google?cidade=Recife&uf=PE", AllProfiles),
             Probe("Configuracoes do usuario", "Registrar alteracao", HttpMethod.Post, "/api/configuracoes-usuario/alteracoes",
