@@ -140,6 +140,15 @@ public static partial class ApiServiceCollectionExtensions
             client.DefaultRequestHeaders.UserAgent.ParseAdd("HemoDinks/1.0");
         });
         services.AddSingleton<HemodinksAPI.Application.Features.Clima.IClimaProvider, InmetClimaProvider>();
+        // Condição atual: estação do INMET (só com Clima:InmetToken) ou METAR do aeroporto pela NOAA (sem chave).
+        // O token vai no caminho da URL: este client não registra log nenhum (nem "Start processing HTTP request <uri>").
+        services.Configure<ClimaOptions>(configuration.GetSection(ClimaOptions.SectionName));
+        services.AddHttpClient(CondicaoAtualClimaProvider.HttpClientInmetEstacoes, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("HemoDinks/1.0");
+        }).RemoveAllLoggers();
+        services.AddSingleton<HemodinksAPI.Application.Features.Clima.ICondicaoAtualClimaProvider, CondicaoAtualClimaProvider>();
         // Notícias de saúde do Painel: feeds públicos (Agência Brasil, Ministério da Saúde), sem chave nem custo.
         services.AddHttpClient(NoticiasSaudeProvider.HttpClientName, client =>
         {
